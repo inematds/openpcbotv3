@@ -1,5 +1,9 @@
 # CHANGELOG — openpcbotv3
 
+## 3.44.24 · 28/11/2026
+
+- Alertas e Esperando você exibem data completa e hora no fuso de São Paulo. Rodadas usam o fim, esperas preservam o fim do continua e filas usam a data do erro. Sem registro original, a mensagem identifica a consulta e a ausência da data do evento. Chaves de deduplicação preservadas.
+
 ## 3.44.23 · 28/11/2026
 
 - Jarvis: fonte nova **Rede INEMA** (`src/painel/fontes/rede.ts`), que lê `~/.local/share/inema/rede.json` gravado pelo agente da página de parceiros (repo privado inematds/rede-inema-pro, de hora em hora). Alertas no quadro de pendências: agente parado há mais de 2 h, pasta de dados acima do limite (200 MB), erro na rodada, pedidos aguardando. Sem o arquivo, nada aparece.

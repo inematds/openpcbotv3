@@ -5,6 +5,7 @@
 // Janelas escolhidas para a TV não nascer vermelha com o histórico:
 //   job/rodada falhou → últimas 24 h · fila com erro → item com data nas últimas 48 h
 //   reinício → últimas 6 h · erro de memória da GPU → última hora.
+import { dataHora, comConsulta } from './data-alerta.js';
 import type { AlertaPainel, Grupo, NomeGrupo } from './tipos.js';
 import type { DadosMaquina } from './fontes/maquina.js';
 import type { coletarBots, Falha } from './fontes/bots.js';
@@ -37,7 +38,6 @@ export const LIMITES = { discoPct: 90, memoriaGb: 10, reinicioH: 6, limitePct: 8
 
 interface Regra { id: string; grupo: NomeGrupo; avaliar: (g: GruposColetados, agora: number) => Omit<AlertaPainel, 'grupo'>[] }
 
-const hora = (t: number | null) => (t ? new Date(t * 1000).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '?');
 // "hoje às 10:00", "amanhã às 10:00" ou "sáb 21/11 às 09:00".
 const quando = (t: number) => {
   const d = new Date(t * 1000), h = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
@@ -62,11 +62,11 @@ export const REGRAS: Regra[] = [
     const m = g.maquina.dados?.memoria;
     // A GPU usa a RAM do sistema: com muito cache de disco o driver nega bloco grande mesmo com RAM "disponível".
     const cache = m?.cache_gb != null && m.cache_gb >= 16 ? ` — ${m.cache_gb} GB da RAM presos em cache de disco (a vaga gpu limpa antes de cada trabalho, se a regra de sudo estiver instalada)` : '';
-    return x && x.ultima_hora > 0 ? [{ chave: 'gpu:oom', nivel: 'erro', texto: `Falhas de memória da GPU: ${x.ultima_hora} falha(s) na última hora (último ${hora(x.ultima_em)})${cache}` }] : [];
+    return x && x.ultima_hora > 0 ? [{ chave: 'gpu:oom', nivel: 'erro', texto: `Falhas de memória da GPU: ${x.ultima_hora} falha(s) na última hora (último ${dataHora(x.ultima_em)})${cache}` }] : [];
   } },
   { id: 'reinicio', grupo: 'maquina', avaliar: (g, agora) => {
     const b = g.maquina.dados?.boot_em;
-    return b && agora - b < LIMITES.reinicioH * 3600 ? [{ chave: `reinicio:${b}`, nivel: 'aviso', texto: `A máquina reiniciou às ${hora(b)}` }] : [];
+    return b && agora - b < LIMITES.reinicioH * 3600 ? [{ chave: `reinicio:${b}`, nivel: 'aviso', texto: `A máquina reiniciou em ${dataHora(b)}` }] : [];
   } },
   // Um quadro por bot (11/11): cada regra cai no quadro do seu bot; as chaves não mudaram.
   ...([['openpcbotv3', 'v3'], ['inemaccbot', 'inemaccbot'], ['openpcbot', 'v2']] as const).map(([svc, grupo]): Regra => ({ id: `servico-${grupo}`, grupo, avaliar: (g) => {
@@ -75,19 +75,19 @@ export const REGRAS: Regra[] = [
   } })),
   ...([['v3', 'v3'], ['inemaccbot', 'inemaccbot']] as const).map(([bot, grupo]): Regra => ({ id: `job-falhou-${grupo}`, grupo, avaliar: (g) => {
     const l: Falha[] = (bot === 'v3' ? g.bots.dados?.v3?.falhas_24h : g.bots.dados?.inemaccbot?.falhas_24h) ?? [];
-    return l.map((j) => ({ chave: `job-falhou:${bot}:${j.id}`, nivel: 'erro' as const, quadro: false, texto: `${bot}: job #${j.id} (${j.tarefa}) falhou às ${hora(j.quando)}` }));
+    return l.map((j) => ({ chave: `job-falhou:${bot}:${j.id}`, nivel: 'erro' as const, quadro: false, texto: `${bot}: job #${j.id} (${j.tarefa}) falhou em ${dataHora(j.quando)}` }));
   } })),
   { id: 'rodada-falhou', grupo: 'producao', avaliar: (g) => (g.producao.dados?.falhas ?? [])
-    .map((r) => ({ chave: `rodada-falhou:${r.unidade}:${r.edicao ?? r.fim}`, nivel: 'erro' as const, quadro: false, texto: `Rodada ${r.unidade} falhou às ${hora(r.fim)}${r.motivo ? ': ' + r.motivo : ''}` })) },
+    .map((r) => ({ chave: `rodada-falhou:${r.unidade}:${r.edicao ?? r.fim}`, nivel: 'erro' as const, quadro: false, texto: `Rodada ${r.unidade} falhou em ${dataHora(r.fim)}${r.motivo ? ': ' + r.motivo : ''}` })) },
   { id: 'rodada-presa', grupo: 'producao', avaliar: (g) => (g.producao.dados?.presas ?? [])
-    .map((r) => ({ chave: `rodada-presa:${r.unidade}:${r.inicio}`, nivel: 'erro' as const, texto: `Rodada ${r.unidade} começou às ${hora(r.inicio)} e não terminou` })) },
+    .map((r) => ({ chave: `rodada-presa:${r.unidade}:${r.inicio}`, nivel: 'erro' as const, texto: `Rodada ${r.unidade} começou em ${dataHora(r.inicio)} e não terminou` })) },
   { id: 'rodada-interrompida', grupo: 'producao', avaliar: (g) => (g.producao.dados?.interrompidas ?? [])
-    .map((r) => ({ chave: `rodada-interrompida:${r.unidade}:${r.inicio}`, nivel: 'aviso' as const, quadro: false, texto: `${r.unidade} falhou hoje (a máquina reiniciou no meio)${r.proxima ? ' — vai rodar de novo ' + quando(r.proxima) : ''}` })) },
+    .map((r) => ({ chave: `rodada-interrompida:${r.unidade}:${r.inicio}`, nivel: 'aviso' as const, quadro: false, texto: `${r.unidade} começou em ${dataHora(r.inicio)} e foi interrompida (a máquina reiniciou no meio)${r.proxima ? ' — vai rodar de novo ' + quando(r.proxima) : ''}` })) },
   { id: 'espera', grupo: 'producao', avaliar: (g) => (g.producao.dados?.esperas ?? [])
     .filter((e) => e.passou_teto || (e.estado === 'falhou' && e.recente))
-    .map((e) => ({ chave: `espera:${e.chave}:${e.estado}`, nivel: 'aviso' as const, quadro: false, texto: e.estado === 'falhou' ? `Espera ${e.chave} falhou` : `Espera ${e.chave} passou do teto de ${e.teto_h} h` })) },
+    .map((e) => ({ chave: `espera:${e.chave}:${e.estado}`, nivel: 'aviso' as const, quadro: false, texto: e.estado === 'falhou' ? `Espera ${e.chave} falhou${e.fim != null ? ` em ${dataHora(e.fim)}` : ` (início da espera: ${dataHora(e.desde)}; fim sem registro)`}` : `Espera ${e.chave} passou do teto de ${e.teto_h} h (início: ${dataHora(e.desde)})` })) },
   { id: 'fila-erro', grupo: 'publicacao', avaliar: (g) => (g.publicacao.dados?.filas ?? [])
-    .flatMap((f) => f.erros_recentes.map((e) => ({ chave: `fila-erro:${f.nome}:${e.id}`, nivel: 'aviso' as const, texto: `Fila ${f.nome}: "${e.nome}" deu erro` }))) },
+    .flatMap((f) => f.erros_recentes.map((e) => ({ chave: `fila-erro:${f.nome}:${e.id}`, nivel: 'aviso' as const, texto: `Fila ${f.nome}: "${e.nome}" deu erro em ${dataHora(e.quando)}` }))) },
   // continua com estado.json vazio/corrompido = vigia parado (10/11 00:29: disco cheio zerou o arquivo e ninguém viu).
   { id: 'fila-ilegivel', grupo: 'publicacao', avaliar: (g) => (g.publicacao.dados?.filas_itens ?? [])
     .filter((f) => f.problema && /VAZIO|corrompido/.test(f.problema))
@@ -116,7 +116,12 @@ export const REGRAS: Regra[] = [
     return [];
   }) },
   // Pay e bancos (Nei, 14/11): robô de pagamento parado é sempre erro.
-  { id: 'pay', grupo: 'pay', avaliar: (g) => alertasPay(g.pay?.dados) },
+  { id: 'pay', grupo: 'pay', avaliar: (g) => alertasPay(g.pay?.dados).map((a) => {
+    const p = g.pay?.dados;
+    const robo = p?.robos.find((x) => a.chave === `pay:${x.nome}:${x.estado}`);
+    const t = robo?.ultima_execucao ?? p?.atualizado;
+    return { ...a, texto: `${a.texto} (${robo ? 'última execução' : 'última atualização'}: ${dataHora(t)})` };
+  }) },
   // INEMA.PRO (Nei, 14/11): rotina do cron com erro ou uso-inema parado.
   { id: 'inemapro', grupo: 'inemapro', avaliar: (g) => alertasUso(g.inemapro?.dados) },
   { id: 'terminal-interrompido', grupo: 'terminais', avaliar: (g) => (g.terminais.dados?.interrompidos ?? [])
@@ -126,7 +131,7 @@ export const REGRAS: Regra[] = [
 export function avaliarAlertas(g: GruposColetados, agora: number): AlertaPainel[] {
   const out: AlertaPainel[] = [];
   for (const r of REGRAS) {
-    try { for (const a of r.avaliar(g, agora)) out.push({ ...a, grupo: r.grupo }); } catch { /* regra nunca derruba o painel */ }
+    try { for (const a of r.avaliar(g, agora)) out.push({ ...a, texto: comConsulta(a.texto, agora), grupo: r.grupo }); } catch { /* regra nunca derruba o painel */ }
   }
   return out.sort((a, b) => (a.nivel === b.nivel ? 0 : a.nivel === 'erro' ? -1 : 1));
 }

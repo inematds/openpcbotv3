@@ -40,6 +40,8 @@ When I correct you, or you catch yourself making a mistake: before continuing, a
 
 ## Lessons
 
+- Alertas do painel sempre mostram data e hora; distinguir data do evento da consulta quando a origem não registra o evento. (28/11/2026)
+
 - Comunidade VIP (e-mail/Telegram): preparar no TLGruposVIP para envio manual; no e-mail reutilizar o HTML completo e os banners das campanhas anteriores, nunca substituir por HTML simples. Divulgação aponta para https://inema.club. Ler COMUNIDADE-VIP-ENVIOS.md. (19/09/2026)
 
 - `keep_alive` do Ollama: `-1` é número, não string; durações são `"10m"`. Validar contra a API antes de assumir o formato do plano.

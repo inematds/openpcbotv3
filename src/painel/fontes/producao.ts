@@ -70,7 +70,7 @@ export function montarRodadas(linhas: LinhaRodada[], agora: number, boot: number
 
 /** Espera do continua que falhou/parou só pede você se for recente (as antigas ficam só na lista). */
 export const JANELA_ESPERA_S = 48 * 3600;
-export interface Espera { chave: string; pasta: string; estado: string; desde: number | null; teto_h: number | null; msg: unknown; resultado: string | null; passou_teto: boolean; recente: boolean }
+export interface Espera { chave: string; pasta: string; estado: string; desde: number | null; fim?: number | null; teto_h: number | null; msg: unknown; resultado: string | null; passou_teto: boolean; recente: boolean }
 
 export function lerContinua(estado: Record<string, Record<string, unknown>> | null, agora: number): Espera[] {
   if (!estado || typeof estado !== 'object') return [];
@@ -83,6 +83,7 @@ export function lerContinua(estado: Record<string, Record<string, unknown>> | nu
     const teto = typeof v.teto_h === 'number' ? v.teto_h : null;
     const ultimo = paraEpoch(v.fim) ?? paraEpoch(v.inicio) ?? desde;
     out.push({
+      fim: paraEpoch(v.fim),
       recente: ultimo !== null && agora - ultimo < JANELA_ESPERA_S,
       chave, pasta: String(v.pasta ?? ''), estado: st || 'desconhecido', desde, teto_h: teto, msg: v.msg ?? null,
       resultado: v.resultado ? corta(v.resultado, 200) : null,

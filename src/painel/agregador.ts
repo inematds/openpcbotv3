@@ -2,6 +2,7 @@
 // `ok:false` naquele grupo, nunca 500), deriva "Esperando você" e aplica as
 // regras de alerta. Custo por chamada: leituras de /proc, SQLite com LIMIT,
 // fim de arquivos e comandos curtos com cache.
+import { dataHora, comConsulta } from './data-alerta.js';
 import { avaliarAlertas, type GruposColetados } from './alertas.js';
 import { coletarBots, falhaCompletaV3 } from './fontes/bots.js';
 import { coletarCreditos } from './fontes/creditos.js';
@@ -10,7 +11,7 @@ import { coletarProducao } from './fontes/producao.js';
 import { coletarPublicacao } from './fontes/publicacao.js';
 import { coletarEscada } from './fontes/escada.js';
 import { coletarTendencias, type Oportunidades } from './fontes/tendencias.js';
-import { alertasPay, coletarPay } from './fontes/pay.js';
+import { coletarPay } from './fontes/pay.js';
 import { alertasRede, coletarRede, type DadosRede } from './fontes/rede.js';
 import { alertasUso, coletarInemapro, coletarPortal } from './fontes/uso.js';
 import { coletarRadar } from './fontes/radar.js';
@@ -38,7 +39,7 @@ export function montarEsperando(g: GruposColetados, pendencias: { titulo: string
   // Rede INEMA (Nei, 28/11): agente da página de parceiros parado, pasta de dados acima do limite, erro ou pedido esperando.
   for (const a of alertasRede(rede ?? undefined)) out.push({ tipo: 'falha', nivel: a.nivel, grupo: 'sites', texto: a.texto });
   // Pay e bancos (Nei, 14/11): robô de pagamento com problema vai para o topo.
-  for (const a of alertasPay(g.pay?.dados)) out.push({ tipo: 'falha', nivel: a.nivel, grupo: 'pay', texto: a.texto });
+  for (const a of avaliarAlertas(g, g.pay?.gerado_em ?? g.producao.gerado_em).filter((a) => a.grupo === 'pay')) out.push({ tipo: 'falha', nivel: a.nivel, grupo: 'pay', texto: a.texto });
   // INEMA.PRO (Nei, 14/11): rotina do cron que falhou ou vigia de uso parado.
   for (const a of alertasUso(g.inemapro?.dados)) out.push({ tipo: 'falha', nivel: a.nivel, grupo: 'inemapro', texto: a.texto });
   // Radar de oportunidades (Nei, 13/11): pauta esperando "faz N" no v3, ou erro se não rodou.
@@ -48,18 +49,18 @@ export function montarEsperando(g: GruposColetados, pendencias: { titulo: string
     if (oport.estado === 'erro' || oport.estado === 'nao rodou') out.push({ tipo: 'falha', nivel: 'erro', grupo: 'tendencias', texto: `Radar de oportunidades: ${oport.erro ?? 'erro'}` });
     for (const p of oport.pautas.filter((x) => x.estado === 'falhou')) out.push({ tipo: 'falha', nivel: 'erro', grupo: 'tendencias', texto: `Radar: pauta ${p.slug} falhou — ${p.ultima.replace(/^FALHOU:\s*/, '')}` });
   }
-  for (const f of g.bots.dados?.v3?.falhas_24h ?? []) out.push({ tipo: 'falha', nivel: 'erro', grupo: 'bots', texto: `v3 #${f.id} ${f.tarefa} falhou` });
-  for (const f of g.bots.dados?.inemaccbot?.falhas_24h ?? []) out.push({ tipo: 'falha', nivel: 'erro', grupo: 'bots', texto: `inemaccbot #${f.id} ${f.tarefa} falhou` });
-  for (const r of g.producao.dados?.falhas ?? []) out.push({ tipo: 'falha', nivel: 'erro', grupo: 'producao', texto: `${r.unidade} falhou${r.motivo ? ': ' + r.motivo : ''}` });
-  for (const r of g.producao.dados?.presas ?? []) out.push({ tipo: 'presa', nivel: 'erro', grupo: 'producao', texto: `${r.unidade} parada há ${r.aberta_min} min` });
-  for (const e of g.producao.dados?.esperas ?? []) if (((e.estado === 'falhou' || e.estado === 'parado') && e.recente) || e.passou_teto) out.push({ tipo: 'espera', nivel: 'aviso', grupo: 'producao', texto: `Espera ${e.chave}: ${e.passou_teto ? 'passou do teto' : e.estado}` });
+  for (const f of g.bots.dados?.v3?.falhas_24h ?? []) out.push({ tipo: 'falha', nivel: 'erro', grupo: 'bots', texto: `v3 #${f.id} ${f.tarefa} falhou em ${dataHora(f.quando)}` });
+  for (const f of g.bots.dados?.inemaccbot?.falhas_24h ?? []) out.push({ tipo: 'falha', nivel: 'erro', grupo: 'bots', texto: `inemaccbot #${f.id} ${f.tarefa} falhou em ${dataHora(f.quando)}` });
+  for (const r of g.producao.dados?.falhas ?? []) out.push({ tipo: 'falha', nivel: 'erro', grupo: 'producao', texto: `${r.unidade} falhou em ${dataHora(r.fim)}${r.motivo ? ': ' + r.motivo : ''}` });
+  for (const r of g.producao.dados?.presas ?? []) out.push({ tipo: 'presa', nivel: 'erro', grupo: 'producao', texto: `${r.unidade} parada há ${r.aberta_min} min (início: ${dataHora(r.inicio)})` });
+  for (const e of g.producao.dados?.esperas ?? []) if (((e.estado === 'falhou' || e.estado === 'parado') && e.recente) || e.passou_teto) out.push({ tipo: 'espera', nivel: 'aviso', grupo: 'producao', texto: `Espera ${e.chave}: ${e.passou_teto ? 'passou do teto' : e.estado} (${e.fim != null ? 'fim' : 'início da espera'}: ${dataHora(e.fim ?? e.desde)})` });
   for (const a of aguardandoOk) out.push({ tipo: 'ok', nivel: 'aviso', grupo: 'bots', texto: `inemaccbot aguarda seu OK: ${a.slug} (${a.fase})` });
   // Sessão viva que terminou a vez com pergunta (Nei, 13/11): vira item e aviso do navegador.
   for (const t of g.terminais.dados?.vivos ?? []) { const q = t.transcript?.pergunta; if (q) out.push({ tipo: 'pergunta', nivel: 'aviso', grupo: 'terminais', texto: `${t.projeto} pergunta: ${q}` }); }
   for (const t of g.terminais.dados?.interrompidos ?? []) out.push({ tipo: 'terminal', nivel: 'aviso', grupo: 'terminais', texto: `Terminal interrompido em ${t.projeto}` });
   for (const a of g.creditos.dados?.avisos ?? []) out.push({ tipo: 'manual', nivel: a.vencido || a.nivel === 'erro' ? 'erro' : a.nivel === 'info' ? 'info' : 'aviso', grupo: 'creditos', texto: a.ate && /^\d{4}-\d{2}-\d{2}/.test(a.ate) ? `${a.titulo} até ${a.ate.slice(8, 10)}/${a.ate.slice(5, 7)}` : a.ate ? `${a.titulo} até ${a.ate}` : a.titulo });
   for (const p of pendencias ?? []) out.push({ tipo: 'pendencia', nivel: 'info', grupo: 'esperando', texto: p.titulo });
-  return out;
+  return out.map((a) => a.nivel === 'info' || a.tipo === 'ok' || a.tipo === 'pergunta' ? a : { ...a, texto: comConsulta(a.texto, g.producao.gerado_em) });
 }
 
 export interface Painel {

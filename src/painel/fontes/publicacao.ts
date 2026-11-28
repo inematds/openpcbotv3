@@ -32,7 +32,7 @@ export function lerHistorico(texto: string): Upload[] {
   return out.sort((a, b) => b.quando - a.quando);
 }
 
-export interface ResumoFila { nome: string; total: number; por_estado: Record<string, number>; erros_recentes: { id: string; nome: string; erro: string }[]; proximo: string | null }
+export interface ResumoFila { nome: string; total: number; por_estado: Record<string, number>; erros_recentes: { id: string; nome: string; erro: string; quando?: number }[]; proximo: string | null }
 
 export function resumirFila(nome: string, itens: unknown, agora: number): ResumoFila | null {
   const lista = Array.isArray(itens) ? itens : (itens && typeof itens === 'object' && Array.isArray((itens as { itens?: unknown[] }).itens) ? (itens as { itens: unknown[] }).itens : null);
@@ -45,7 +45,7 @@ export function resumirFila(nome: string, itens: unknown, agora: number): Resumo
     por[st] = (por[st] ?? 0) + 1;
     if (st === 'erro') {
       const t = paraEpoch(x.erro_em ?? x.quando ?? x.atualizado_em);
-      if (t !== null && agora - t < JANELA_ERRO_FILA_S) erros.push({ id: String(x.id ?? ''), nome: corta(x.nome ?? x.titulo ?? '', 80), erro: corta(String(x.erro ?? '').trim(), 160) });
+      if (t !== null && agora - t < JANELA_ERRO_FILA_S) erros.push({ quando: t, id: String(x.id ?? ''), nome: corta(x.nome ?? x.titulo ?? '', 80), erro: corta(String(x.erro ?? '').trim(), 160) });
     }
     if (!proximo && (st === 'pendente' || st === 'na_fila' || st === 'agendado')) proximo = corta(x.nome ?? x.titulo ?? x.id ?? '', 80);
   }
