@@ -1,5 +1,9 @@
 # CHANGELOG — openpcbotv3
 
+## 3.44.23 · 28/11/2026
+
+- Jarvis: fonte nova **Rede INEMA** (`src/painel/fontes/rede.ts`), que lê `~/.local/share/inema/rede.json` gravado pelo agente da página de parceiros (repo privado inematds/rede-inema-pro, de hora em hora). Alertas no quadro de pendências: agente parado há mais de 2 h, pasta de dados acima do limite (200 MB), erro na rodada, pedidos aguardando. Sem o arquivo, nada aparece.
+
 ## 3.43.23 · 21/11/2026
 
 - Jarvis, modo Ícones: um quadro por conta (**Claude nei**, **Claude inematds**, **Codex inematds**) com a cota e os dias até zerar no mesmo quadro (pedido do Nei). Conta sem leitura há mais de 7 dias some do painel (fora do ar — hoje o Codex nei) e volta quando for usada.

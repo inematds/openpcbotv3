@@ -11,6 +11,7 @@ import { coletarPublicacao } from './fontes/publicacao.js';
 import { coletarEscada } from './fontes/escada.js';
 import { coletarTendencias, type Oportunidades } from './fontes/tendencias.js';
 import { alertasPay, coletarPay } from './fontes/pay.js';
+import { alertasRede, coletarRede, type DadosRede } from './fontes/rede.js';
 import { alertasUso, coletarInemapro, coletarPortal } from './fontes/uso.js';
 import { coletarRadar } from './fontes/radar.js';
 import { coletarVps } from './fontes/vps.js';
@@ -32,8 +33,10 @@ async function grupo<T>(d: DepsPainel, f: () => Promise<{ dados: T; ausentes: st
 
 export interface ItemEsperando { tipo: string; texto: string; nivel: 'erro' | 'aviso' | 'info'; grupo: NomeGrupo }
 
-export function montarEsperando(g: GruposColetados, pendencias: { titulo: string }[] | null, aguardandoOk: { fluxo_id: number; fase: string; slug: string }[], oport: Oportunidades | null = null): ItemEsperando[] {
+export function montarEsperando(g: GruposColetados, pendencias: { titulo: string }[] | null, aguardandoOk: { fluxo_id: number; fase: string; slug: string }[], oport: Oportunidades | null = null, rede: DadosRede | null = null): ItemEsperando[] {
   const out: ItemEsperando[] = [];
+  // Rede INEMA (Nei, 28/11): agente da página de parceiros parado, pasta de dados acima do limite, erro ou pedido esperando.
+  for (const a of alertasRede(rede ?? undefined)) out.push({ tipo: 'falha', nivel: a.nivel, grupo: 'sites', texto: a.texto });
   // Pay e bancos (Nei, 14/11): robô de pagamento com problema vai para o topo.
   for (const a of alertasPay(g.pay?.dados)) out.push({ tipo: 'falha', nivel: a.nivel, grupo: 'pay', texto: a.texto });
   // INEMA.PRO (Nei, 14/11): rotina do cron que falhou ou vigia de uso parado.
@@ -88,7 +91,7 @@ export async function montarPainel(d: DepsPainel): Promise<Painel> {
   const g: GruposColetados = { maquina, bots, producao, publicacao, creditos, sites, terminais, vps, apis, pay, inemapro };
   const esperando = await grupo(d, () => {
     const pend = coletarPendencias(d);
-    return { dados: { itens: montarEsperando(g, pend, bots.dados?.inemaccbot?.aguardando_ok ?? [], tendencias.dados?.oportunidades ?? null) }, ausentes: pend === null ? ['pendencias.md'] : [] };
+    return { dados: { itens: montarEsperando(g, pend, bots.dados?.inemaccbot?.aguardando_ok ?? [], tendencias.dados?.oportunidades ?? null, ((r) => (r.ausentes.length ? null : r.dados))(coletarRede(d))) }, ausentes: pend === null ? ['pendencias.md'] : [] };
   });
   const alertas = avaliarAlertas(g, d.agora());
   if (d.enviarTelegram) {
