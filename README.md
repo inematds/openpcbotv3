@@ -200,6 +200,15 @@ Todo job com `chat_id` avisa o chat ao terminar (sucesso ou falha). Se o envio f
 
 **Loop de aprendizado de skills**: rascunhos vão para `skills/_rascunhos/`; nunca são promovidos sozinhos.
 
+**Roteiro direto (`rtexd`)**: [skill](skills/rtexd/SKILL.md) criada por pedido do Nei. Explica a novidade, o problema concreto e a saída prática, preservando a linguagem aprovada. Não cria um novo motor de vídeo.
+
+O processo, do início ao fim (rtexd):
+
+1. 🧠 Nei pede `use a skill rtexd: <tema>` no chat ou CLI.
+2. 🧠 O agente lê `skills/rtexd/SKILL.md` e sua referência, escreve a fala e confere as afirmações nas fontes pertinentes.
+3. ⚙️ Para validar a instalação local: `node --input-type=module -e "import {listarSkills} from './dist/orquestrador/skills.js'; console.log(listarSkills().find(s => s.id === 'rtexd'))"`. O serviço mantém o catálogo em cache; uma instalação nova aparece nele após reiniciar em janela segura, sem interromper jobs.
+4. 🧠 O agente entrega o roteiro. Quando o pedido incluir vídeo ou publicação, segue o motor e a fila autorizados para aquela peça, com revisão antes de gerar o avatar.
+
 ---
 
 ## 7. Gestor do Ollama (`src/ollama/`)

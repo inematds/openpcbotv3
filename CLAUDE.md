@@ -40,6 +40,8 @@ When I correct you, or you catch yourself making a mistake: before continuing, a
 
 ## Lessons
 
+- Roteiro rtexd: explicar a novidade, a consequência para você e a saída prática; não substituir a mensagem por inventário técnico. Texto aprovado é referência de linguagem, não evidência de assinatura obrigatória ou perda de dados. (29/11/2026)
+
 - Alertas do painel sempre mostram data e hora; distinguir data do evento da consulta quando a origem não registra o evento. (28/11/2026)
 
 - Comunidade VIP (e-mail/Telegram): preparar no TLGruposVIP para envio manual; no e-mail reutilizar o HTML completo e os banners das campanhas anteriores, nunca substituir por HTML simples. Divulgação aponta para https://inema.club. Ler COMUNIDADE-VIP-ENVIOS.md. (19/09/2026)
