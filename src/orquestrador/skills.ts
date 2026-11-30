@@ -36,8 +36,14 @@ function lerDir(dir: string, rascunho: boolean): SkillInfo[] {
   try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return []; }
   const out: SkillInfo[] = [];
   for (const e of entries) {
-    if (!e.isDirectory() || e.name.startsWith('_')) continue;
+    if (e.name.startsWith('_')) continue;
     const skillDir = path.join(dir, e.name);
+    // Aceita pasta ou link para pasta (skill que mora em projeto próprio, ex.: rtexd).
+    let ehPasta = e.isDirectory();
+    if (!ehPasta && e.isSymbolicLink()) {
+      try { ehPasta = fs.statSync(skillDir).isDirectory(); } catch { ehPasta = false; }
+    }
+    if (!ehPasta) continue;
     let md: string;
     try { md = fs.readFileSync(path.join(skillDir, 'SKILL.md'), 'utf8'); } catch { continue; }
     const meta = parseSkillFrontMatter(md);

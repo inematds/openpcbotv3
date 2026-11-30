@@ -1,5 +1,9 @@
 # CHANGELOG — openpcbotv3
 
+## 3.44.25 · 30/11/2026
+
+- Catálogo de skills aceita link para pasta: a skill rtexd saiu para o projeto próprio `~/projetos/rtexd` e `skills/rtexd` virou link.
+
 ## 3.44.24 · 28/11/2026
 
 - Alertas e Esperando você exibem data completa e hora no fuso de São Paulo. Rodadas usam o fim, esperas preservam o fim do continua e filas usam a data do erro. Sem registro original, a mensagem identifica a consulta e a ausência da data do evento. Chaves de deduplicação preservadas.
