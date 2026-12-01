@@ -47,4 +47,11 @@ DET.pendencias=function(d){return bloco('Abertas: '+(d.abertas||0)+(d.novas_7d?'
 DET.motores=function(d){var m=d.motores||[];return'<p class="dica">O nível é seu: edite '+esc(d.arquivo_nivel)+' (ex.: "rtex": "AL4"). Quarentena = o modelo ou o motor da etapa mudou; sai com '+d.limpas_para_sair+' execuções limpas seguidas (uma falha zera) ou com o seu OK: no terminal, '+esc(d.comando_ok||'motor-ok')+'. Janela: '+d.janela_dias+' dias.</p>'
   +m.map(function(x){return bloco(x.projeto+' · '+(x.nivel||'sem nível')+(x.quarentena.length?' · EM QUARENTENA':''),lnt('último uso',dia(x.ultimo)+(x.ultimo_ok?'':' · com erro'),x.ultimo_ok?'':'erro')+lnt('7 dias',x.execucoes_7d+' execuções · '+plural(x.falhas_7d,'falha','falhas'),x.falhas_7d?'aviso':'')+lnt('modelos',x.modelos.join(', ')||'–')
     +x.quarentena.map(function(q){return lnt('quarentena · '+q.etapa,q.de+' → '+q.para+' em '+dia(q.desde)+' · '+q.limpas+' de '+q.precisa+' limpas','aviso')}).join(''))}).join('')};
+
+// Ordem dos ícones (Nei, 01/12): Normal = ordem fixa; Alertas no topo = o mais grave primeiro.
+var IC_ORDEM=LS.get('jarvis.icOrdem','normal')==='alertas'?'alertas':'normal';
+function sisIcones(){var s=sistemas();if(IC_ORDEM!=='alertas')return s;var o={erro:0,aviso:1,semdados:2,rodando:3,ok:4};
+  return s.map(function(x,i){return{x:x,i:i}}).sort(function(a,b){return(o[a.x.estado]-o[b.x.estado])||(a.i-b.i)}).map(function(z){return z.x})}
+function barraOrdemIcones(){return'<div class="icbar"><span class="seg" role="group" aria-label="Ordem dos ícones"><button type="button" data-icord="normal" aria-pressed="'+(IC_ORDEM==='normal')+'">Normal</button><button type="button" data-icord="alertas" aria-pressed="'+(IC_ORDEM==='alertas')+'">Alertas no topo</button></span></div>'}
+document.addEventListener('click',function(ev){var b=ev.target.closest('button[data-icord]');if(!b)return;IC_ORDEM=b.dataset.icord;LS.set('jarvis.icOrdem',IC_ORDEM);desenhar()});
 `;

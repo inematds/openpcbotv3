@@ -1,5 +1,9 @@
 # CHANGELOG — openpcbotv3
 
+## 3.47.25 · 01/12/2026
+
+- Jarvis, modo Ícones: seletor **Normal / Alertas no topo** (pedido do Nei). Em Alertas no topo o mais grave fica em cima (erro, atenção, sem dados, rodando, ok); a escolha fica no navegador.
+
 ## 3.46.25 · 01/12/2026
 
 - Quarentena dos motores sai com **10 execuções limpas seguidas** ou com o **OK do Nei** (pedido do Nei). O OK é gravado pelo comando `motor-ok <projeto> [etapa]` do hub em `~/.config/inema/motores-quarentena-ok.json` e vale para as trocas feitas até a hora do OK. A janela de leitura subiu para 90 dias (etapa semanal leva 10 semanas para provar).
