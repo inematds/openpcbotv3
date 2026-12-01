@@ -338,8 +338,13 @@ Não gasta token nem modelo: só lê `/proc`, `statfs`, o banco do v3, o `inemac
 5. 🧠 Avisos manuais (ex.: "OAuth YouTube: conferir") em `~/.config/inema/painel-avisos.json` (`[{titulo, ate, nivel}]`).
 6. 🧠 Vagas: o Nei muda no detalhe de Vagas (−/+) ou no terminal com `vagas <classe> <n>`. O painel chama o mesmo comando (`execFile`, sem shell); exige `DASHBOARD_TOKEN_V3` e o token no cabeçalho Bearer. Sem token, a tela fica só leitura.
 7. ⚙️ Alerta no Telegram: pronto e DESLIGADO (`PAINEL_ALERTA_TELEGRAM=1` liga; nunca repete a mesma chave, estado em `store/painel-avisados.json`).
+8. ⚙️ Ocorrências (3.45.25): cada alerta e item de "Esperando você" tem chave fixa; `ocorrencias.ts` guarda em `store/painel-ocorrencias.json` desde quando a ocorrência atual existe. Item que some por 15 min numa leitura válida e volta ganha ocorrência nova.
+9. 🧠 No Jarvis, cada item tem **Visto** (fica na lista, apagado, sem cobrar), **Depois** (esconde por 3 h) e **Feito** (sai da lista e só volta se o erro surgir de novo). As marcas ficam no navegador.
+10. 🧠 Nível dos motores: o Nei define o nível de autonomia de cada motor em `~/.config/inema/motores-nivel.json` (ex.: `"rtex": "AL4"`). O card **Motores e níveis** mostra o nível, as execuções de 7 dias e a **quarentena**: etapa cujo modelo ou motor mudou fica marcada até 5 execuções limpas seguidas (uma falha zera). A quarentena não muda o nível.
 
-**Versão JARVIS (3.14.7):** `/jarvis` mostra os mesmos dados no visual HUD do kit jarvis-painel (núcleo com anéis, bom dia falado, teclas 1–4). Mesmo login; botão "Versão Jarvis" no painel e "Painel clássico" para voltar. Só lê.
+Cards de rotina (3.45.25): **Relatórios da manhã** (chegou hoje ou não, com a hora prevista), **Zelador** (pauta semanal com as propostas sem decisão e o link do painel dele), **Vigias** (todo timer com "vigia" ou "continua" no nome: ligado, última rodada, próxima), **EngineBridge** (conta ativa do Claude e do Codex, contas suspensas por cota, modelo de cada nível do `modelos.env`, execuções de 24 h lidas dos `ia-execucoes.jsonl`). O card do Codex lista toda pasta `~/.codex*` com login; conta sem uso há mais de 7 dias aparece como parada.
+
+**Versão JARVIS (3.14.7):** `/jarvis` mostra os mesmos dados no visual HUD do kit jarvis-painel (núcleo com anéis, bom dia falado, teclas 1–4). Mesmo login. Desde 20/11 o clássico está desativado (`/` e `/painel` levam ao Jarvis) e o botão "Painel clássico" saiu em 3.45.25. Só lê.
 
 **Terminais (3.15.7):** cada sessão mostra quem abriu (👤 você no terminal × 🤖 agente: timer, bot, outra sessão), modelo, contexto, custo e último pedido, lidos do retrato que a statusline grava em `~/.local/share/inema/terminais/estado/` e do transcript. A conversa abre só para leitura (`/api/painel/terminal`, segredos mascarados).
 
