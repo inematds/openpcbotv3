@@ -18,6 +18,8 @@ import type { coletarVps } from './fontes/vps.js';
 import type { coletarApis } from './fontes/apis.js';
 import { alertasPay, type DadosPay } from './fontes/pay.js';
 import { alertasUso, type DadosUso } from './fontes/uso.js';
+import type { coletarRelatorios, coletarVigias, coletarZelador } from './fontes/rotinas.js';
+import type { coletarEngineBridge } from './fontes/motores.js';
 
 type D<F extends (...a: never[]) => unknown> = Awaited<ReturnType<F>> extends { dados: infer X } ? X : never;
 export interface GruposColetados {
@@ -32,6 +34,10 @@ export interface GruposColetados {
   apis: Grupo<D<typeof coletarApis>>;
   pay?: Grupo<DadosPay>;
   inemapro?: Grupo<DadosUso>;
+  relatorios?: Grupo<D<typeof coletarRelatorios>>;
+  zelador?: Grupo<D<typeof coletarZelador>>;
+  vigias?: Grupo<D<typeof coletarVigias>>;
+  enginebridge?: Grupo<D<typeof coletarEngineBridge>>;
 }
 
 export const LIMITES = { discoPct: 90, memoriaGb: 10, reinicioH: 6, limitePct: 80 };
@@ -124,6 +130,30 @@ export const REGRAS: Regra[] = [
   }) },
   // INEMA.PRO (Nei, 14/11): rotina do cron com erro ou uso-inema parado.
   { id: 'inemapro', grupo: 'inemapro', avaliar: (g) => alertasUso(g.inemapro?.dados) },
+  // Relatórios da manhã (Nei, 01/12): rotina que falhou ou relatório que não chegou 45 min depois da hora.
+  { id: 'relatorio', grupo: 'relatorios', avaliar: (g, agora) => {
+    const r = g.relatorios?.dados;
+    if (!r) return [];
+    const meia = Date.parse(r.hoje + 'T00:00:00-03:00') / 1000;
+    return r.relatorios.flatMap((x) => {
+      if (!x.existe) return [];
+      if (x.falhou) return [{ chave: `relatorio-falhou:${x.nome}:${x.ultima}`, nivel: 'aviso' as const, quadro: false, texto: `${x.rotulo}: a rotina ${x.nome} terminou com erro em ${dataHora(x.ultima)}` }];
+      const [hh, mm] = x.hora.split(':').map(Number);
+      if (!x.chegou && !x.rodando && agora > meia + hh * 3600 + mm * 60 + 45 * 60) return [{ chave: `relatorio-atrasado:${x.nome}:${r.hoje}`, nivel: 'aviso' as const, quadro: false, texto: `${x.rotulo} não chegou hoje (previsto às ${x.hora})` }];
+      return [];
+    });
+  } },
+  // Vigias (Nei, 01/12): timer desligado ou última rodada com erro.
+  { id: 'vigia', grupo: 'vigias', avaliar: (g) => (g.vigias?.dados?.vigias ?? []).flatMap((v) => {
+    if (!v.ligado) return [{ chave: `vigia-desligado:${v.nome}`, nivel: 'aviso' as const, texto: `Vigia ${v.nome}: o timer está desligado` }];
+    if (!v.ok && !v.rodando) return [{ chave: `vigia-falhou:${v.nome}:${v.fim}`, nivel: 'aviso' as const, texto: `Vigia ${v.nome} terminou com erro em ${dataHora(v.fim)} (código ${v.codigo ?? '?'})` }];
+    return [];
+  }) },
+  // EngineBridge (Nei, 01/12): conta suspensa por cota ou bloqueada à mão não recebe trabalho.
+  { id: 'enginebridge', grupo: 'enginebridge', avaliar: (g) => (g.enginebridge?.dados?.pools ?? []).flatMap((p) => [
+    ...(p.bloqueada ? [{ chave: `eb-bloqueada:${p.pool}`, nivel: 'aviso' as const, texto: `EngineBridge: ${p.pool} bloqueada à mão (não recebe trabalho)` }] : []),
+    ...(p.suspensa_ate ? [{ chave: `eb-suspensa:${p.pool}`, nivel: 'aviso' as const, texto: `EngineBridge: ${p.pool} suspensa por cota até ${dataHora(p.suspensa_ate)}` }] : []),
+  ]) },
   { id: 'terminal-interrompido', grupo: 'terminais', avaliar: (g) => (g.terminais.dados?.interrompidos ?? [])
     .map((t) => ({ chave: `terminal-interrompido:${t.session_id}`, nivel: 'aviso' as const, texto: `Terminal interrompido em ${t.projeto}` })) },
 ];

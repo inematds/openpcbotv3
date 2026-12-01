@@ -1,4 +1,5 @@
 import { PWA_HEAD } from '../pwa.js';
+import { JARVIS_EXTRA_JS } from './jarvis-extra.js';
 // Versão JARVIS do painel (3.14.7): o visual HUD do kit jarvis-painel (núcleo com
 // anéis, partida "bom dia", voz em português, barra de comando) com os dados de
 // verdade do /api/painel. Mesmo login e mesmas rotas de dados do painel clássico;
@@ -584,6 +585,7 @@ async function partida(){await ler();var c=D?contagem():null;
   var hs=decodeURIComponent(location.hash.slice(1));if(/^(sis|term):[\w-]+$/.test(hs))abrirDet(hs);
   if(D)falar(saudacao()+', '+NOME+'. '+(c.erros?plural(c.erros,'erro pedindo','erros pedindo')+' atenção.':'Sistemas no ar.'),'online');
   setInterval(ler,15000)}
+`+JARVIS_EXTRA_JS+String.raw`
 partida();
 })();`;
 

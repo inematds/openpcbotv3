@@ -20,6 +20,8 @@ import { coletarApis } from './fontes/apis.js';
 import { coletarSites } from './fontes/sites.js';
 import { coletarPendencias, coletarTerminais } from './fontes/terminais.js';
 import { coletarVagas } from './fontes/vagas.js';
+import { coletarRelatorios, coletarVigias, coletarZelador } from './fontes/rotinas.js';
+import { coletarEngineBridge, coletarMotores } from './fontes/motores.js';
 import { avisarNovos } from './telegram-alerta.js';
 import { marcarOcorrencias } from './ocorrencias.js';
 import type { AlertaPainel, DepsPainel, Grupo, NomeGrupo } from './tipos.js';
@@ -60,19 +62,23 @@ export function montarEsperando(g: GruposColetados, pendencias: { titulo: string
   for (const t of g.terminais.dados?.vivos ?? []) { const q = t.transcript?.pergunta; if (q) out.push({ chave: `pergunta:${t.session_id}:${q.slice(0, 80)}`, tipo: 'pergunta', nivel: 'aviso', grupo: 'terminais', texto: `${t.projeto} pergunta: ${q}` }); }
   for (const t of g.terminais.dados?.interrompidos ?? []) out.push({ chave: `terminal-interrompido:${t.session_id}`, tipo: 'terminal', nivel: 'aviso', grupo: 'terminais', texto: `Terminal interrompido em ${t.projeto}` });
   for (const a of g.creditos.dados?.avisos ?? []) out.push({ chave: `manual:${a.titulo}`, tipo: 'manual', nivel: a.vencido || a.nivel === 'erro' ? 'erro' : a.nivel === 'info' ? 'info' : 'aviso', grupo: 'creditos', texto: a.ate && /^\d{4}-\d{2}-\d{2}/.test(a.ate) ? `${a.titulo} até ${a.ate.slice(8, 10)}/${a.ate.slice(5, 7)}` : a.ate ? `${a.titulo} até ${a.ate}` : a.titulo });
+  // Pauta semanal do zelador esperando decisão e relatórios da manhã que chegaram (Nei, 01/12): marque Feito ao ler.
+  const z = g.zelador?.dados;
+  if (z && z.pendentes > 0 && z.semana) out.push({ chave: `zelador-pauta:${z.semana}`, tipo: 'ok', nivel: 'aviso', grupo: 'zelador', texto: `Pauta semanal do zelador (${z.semana}): ${z.pendentes} de ${z.total} propostas esperando sua decisão — ${z.link ?? 'painel do zelador'}` });
+  for (const r of g.relatorios?.dados?.relatorios ?? []) if (r.chegou && r.onde !== 'v3') out.push({ chave: `relatorio-chegou:${r.nome}:${g.relatorios?.dados?.hoje}`, tipo: 'ok', nivel: 'info', grupo: 'relatorios', texto: `${r.rotulo} de hoje chegou: ${r.resumo} (${r.onde})` });
   for (const p of pendencias ?? []) out.push({ chave: `pendencia:${p.titulo}`, tipo: 'pendencia', nivel: 'info', grupo: 'esperando', texto: p.titulo });
   return out.map((a) => a.nivel === 'info' || a.tipo === 'ok' || a.tipo === 'pergunta' ? a : { ...a, texto: comConsulta(a.texto, g.producao.gerado_em) });
 }
 
 export interface Painel {
   versao: string; gerado_em: number; ms: number;
-  grupos: GruposColetados & { vagas: Grupo<Awaited<ReturnType<typeof coletarVagas>>['dados']>; radar: Grupo<ReturnType<typeof coletarRadar>['dados']>; escada: Grupo<ReturnType<typeof coletarEscada>['dados']>; tendencias: Grupo<ReturnType<typeof coletarTendencias>['dados']>; pay: Grupo<ReturnType<typeof coletarPay>['dados']>; portal: Grupo<ReturnType<typeof coletarPortal>['dados']>; esperando: Grupo<{ itens: ItemEsperando[] }>; v3: Grupo<unknown>; inemaccbot: Grupo<unknown>; v2: Grupo<unknown> };
+  grupos: GruposColetados & { vagas: Grupo<Awaited<ReturnType<typeof coletarVagas>>['dados']>; radar: Grupo<ReturnType<typeof coletarRadar>['dados']>; escada: Grupo<ReturnType<typeof coletarEscada>['dados']>; tendencias: Grupo<ReturnType<typeof coletarTendencias>['dados']>; pay: Grupo<ReturnType<typeof coletarPay>['dados']>; motores: Grupo<Awaited<ReturnType<typeof coletarMotores>>['dados']>; portal: Grupo<ReturnType<typeof coletarPortal>['dados']>; esperando: Grupo<{ itens: ItemEsperando[] }>; v3: Grupo<unknown>; inemaccbot: Grupo<unknown>; v2: Grupo<unknown> };
   alertas: AlertaPainel[];
 }
 
 export async function montarPainel(d: DepsPainel): Promise<Painel> {
   const t0 = Date.now();
-  const [maquina, bots, producao, publicacao, creditos, sites, vagas, terminais, radar, vps, apis, escada, tendencias, pay, inemapro, portal] = await Promise.all([
+  const [maquina, bots, producao, publicacao, creditos, sites, vagas, terminais, radar, vps, apis, escada, tendencias, pay, inemapro, portal, relatorios, zelador, vigias, enginebridge, motores] = await Promise.all([
     grupo(d, async () => ({ dados: await coletarMaquina(d), ausentes: [] })),
     grupo(d, () => coletarBots(d)),
     grupo(d, () => coletarProducao(d)),
@@ -89,8 +95,13 @@ export async function montarPainel(d: DepsPainel): Promise<Painel> {
     grupo(d, () => coletarPay(d)),
     grupo(d, () => coletarInemapro(d)),
     grupo(d, () => coletarPortal(d)),
+    grupo(d, () => coletarRelatorios(d)),
+    grupo(d, () => coletarZelador(d)),
+    grupo(d, () => coletarVigias(d)),
+    grupo(d, () => coletarEngineBridge(d)),
+    grupo(d, () => coletarMotores(d)),
   ]);
-  const g: GruposColetados = { maquina, bots, producao, publicacao, creditos, sites, terminais, vps, apis, pay, inemapro };
+  const g: GruposColetados = { maquina, bots, producao, publicacao, creditos, sites, terminais, vps, apis, pay, inemapro, relatorios, zelador, vigias, enginebridge };
   const esperando = await grupo(d, () => {
     const pend = coletarPendencias(d);
     return { dados: { itens: montarEsperando(g, pend, bots.dados?.inemaccbot?.aguardando_ok ?? [], tendencias.dados?.oportunidades ?? null, ((r) => (r.ausentes.length ? null : r.dados))(coletarRede(d))) }, ausentes: pend === null ? ['pendencias.md'] : [] };
@@ -111,7 +122,7 @@ export async function montarPainel(d: DepsPainel): Promise<Painel> {
   const v3 = fatia((b) => ({ servico: b.servicos.openpcbotv3 ?? 'desconhecido', bot: b.v3 }));
   const inemaccbot = fatia((b) => ({ servico: b.servicos.inemaccbot ?? 'desconhecido', bot: b.inemaccbot }));
   const v2 = fatia((b) => ({ servico: b.servicos.openpcbot ?? 'desconhecido', bot: b.v2 }));
-  return { versao: d.versao, gerado_em: d.agora(), ms: Date.now() - t0, grupos: { ...g, vagas, radar, escada, tendencias, pay, portal, esperando, v3, inemaccbot, v2 }, alertas };
+  return { versao: d.versao, gerado_em: d.agora(), ms: Date.now() - t0, grupos: { ...g, vagas, radar, escada, tendencias, pay, portal, esperando, v3, inemaccbot, v2, motores }, alertas };
 }
 
 export { falhaCompletaV3 };

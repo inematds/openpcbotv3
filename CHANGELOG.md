@@ -1,5 +1,12 @@
 # CHANGELOG — openpcbotv3
 
+## 3.45.25 · 01/12/2026
+
+- Jarvis, **Esperando você** com três marcas (pedido do Nei): **Visto** deixa na lista, apagado, sem cobrar; **Depois** esconde por 3 h; **Feito** tira da lista e só volta se o erro surgir de novo. A marca agora é pela chave fixa do item (antes o texto com "consultado em <agora>" mudava a cada leitura e a marca se perdia). O servidor guarda o início de cada ocorrência em `store/painel-ocorrencias.json`; o item que some por 15 min numa leitura válida e volta ganha ocorrência nova.
+- Codex: toda pasta `~/.codex*` com login vira conta (o **inematec**, `~/.codex-tec`, não tinha card). Conta com login e sem uso há mais de 7 dias aparece como **parada**, não some.
+- Cards novos: **Relatórios da manhã** (madrugada do zelador 04:20, críticos 07:00, vistoria 08:00: chegou hoje ou não), **Zelador** (pauta semanal para aprovar: propostas sem decisão e link do painel dele), **Vigias** (timer ligado, última rodada, próxima), **EngineBridge** (conta ativa do Claude e do Codex, contas suspensas, modelo de cada nível, execuções em 24 h) e **Motores e níveis** (nível de autonomia que o Nei define em `~/.config/inema/motores-nivel.json` e **quarentena**: etapa cujo modelo ou motor mudou fica marcada até 5 execuções limpas seguidas; a quarentena não muda o nível).
+- Saiu o botão **Painel clássico** do Jarvis: desde 20/11 o `/painel` já levava ao Jarvis.
+
 ## 3.44.25 · 30/11/2026
 
 - Catálogo de skills aceita link para pasta: a skill rtexd saiu para o projeto próprio `~/projetos/rtexd` e `skills/rtexd` virou link.
