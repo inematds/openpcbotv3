@@ -107,13 +107,18 @@ function sessoesCodex(raiz: string, max = 12): string[] {
   return out.sort((a, b) => b.m - a.m).slice(0, max).map((x) => x.f);
 }
 
-export function lerCodex(raiz: string, agora: number): { pct: number; reset_em: number | null; janela_h: number | null; plano: string | null; idade_s: number | null } | null {
+export interface JanelaCodex { pct: number; reset_em: number | null; janela_h: number | null }
+
+export function lerCodex(raiz: string, agora: number): { pct: number; reset_em: number | null; janela_h: number | null; janelas: JanelaCodex[]; plano: string | null; idade_s: number | null } | null {
   // Sessão recém-aberta ainda não tem "rate_limits": segue para a anterior (10/11: o quadro perdia o Codex à toa).
   for (const arq of sessoesCodex(raiz)) {
     const rl = extrairRateLimits(lerFim(arq, 96 * 1024) ?? '');
     const pri = rl?.primary as { used_percent?: number; resets_at?: number; window_minutes?: number } | undefined;
     if (!pri || typeof pri.used_percent !== 'number') continue;
-    return { pct: Math.round(pri.used_percent), reset_em: paraEpoch(pri.resets_at), janela_h: pri.window_minutes ? Math.round(pri.window_minutes / 60) : null, plano: typeof rl?.plan_type === 'string' ? rl.plan_type : null, idade_s: idadeArquivo(arq, agora) };
+    // Plano Plus: primária = 5 h, secundária = semana (01/12: o inematec ficava sem data de zerar). Business: primária já é a semana.
+    const jan = (w: { used_percent?: number; resets_at?: number; window_minutes?: number } | undefined): JanelaCodex[] => (w && typeof w.used_percent === 'number' ? [{ pct: Math.round(w.used_percent), reset_em: paraEpoch(w.resets_at), janela_h: w.window_minutes ? Math.round(w.window_minutes / 60) : null }] : []);
+    const janelas = [...jan(pri), ...jan(rl?.secondary as typeof pri)].sort((a, b) => (b.janela_h ?? 0) - (a.janela_h ?? 0));
+    return { pct: Math.round(pri.used_percent), reset_em: paraEpoch(pri.resets_at), janela_h: pri.window_minutes ? Math.round(pri.window_minutes / 60) : null, janelas, plano: typeof rl?.plan_type === 'string' ? rl.plan_type : null, idade_s: idadeArquivo(arq, agora) };
   }
   return null;
 }
@@ -172,8 +177,12 @@ export async function coletarCreditos(d: DepsPainel) {
       continue;
     }
     // Leitura velha cuja janela já passou: a cota zerou e não houve uso depois (Codex parado há dias).
-    const zerou = x.reset_em !== null && x.reset_em < agora;
-    contas.push({ servico: 'Codex', conta: nome, limites: [{ nome: (x.janela_h ? `Janela de ${x.janela_h} h` : 'Janela') + (zerou ? ' (zerou)' : ''), pct: zerou ? 0 : x.pct, reset_em: zerou ? null : x.reset_em, dias: zerou ? null : diasAte(x.reset_em, agora) }], idade_s: x.idade_s, plano: x.plano });
+    const limites = x.janelas.map((j) => {
+      const zerou = j.reset_em !== null && j.reset_em < agora;
+      const nomeJ = j.janela_h === 168 ? 'Semana' : j.janela_h ? `Janela de ${j.janela_h} h` : 'Janela';
+      return { nome: nomeJ + (zerou ? ' (zerou)' : ''), pct: zerou ? 0 : j.pct, reset_em: zerou ? null : j.reset_em, dias: zerou ? null : diasAte(j.reset_em, agora) };
+    });
+    contas.push({ servico: 'Codex', conta: nome, limites, idade_s: x.idade_s, plano: x.plano });
   }
   return { dados: { claude, codex, contas, custo_hoje: porProvedor, avisos: lerAvisos(avj, agora) }, ausentes };
 }

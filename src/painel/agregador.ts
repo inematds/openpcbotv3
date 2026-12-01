@@ -18,7 +18,7 @@ import { coletarRadar } from './fontes/radar.js';
 import { coletarVps } from './fontes/vps.js';
 import { coletarApis } from './fontes/apis.js';
 import { coletarSites } from './fontes/sites.js';
-import { coletarPendencias, coletarTerminais } from './fontes/terminais.js';
+import { coletarCardPendencias, coletarPendencias, coletarTerminais } from './fontes/terminais.js';
 import { coletarVagas } from './fontes/vagas.js';
 import { coletarRelatorios, coletarVigias, coletarZelador } from './fontes/rotinas.js';
 import { coletarEngineBridge, coletarMotores } from './fontes/motores.js';
@@ -72,13 +72,13 @@ export function montarEsperando(g: GruposColetados, pendencias: { titulo: string
 
 export interface Painel {
   versao: string; gerado_em: number; ms: number;
-  grupos: GruposColetados & { vagas: Grupo<Awaited<ReturnType<typeof coletarVagas>>['dados']>; radar: Grupo<ReturnType<typeof coletarRadar>['dados']>; escada: Grupo<ReturnType<typeof coletarEscada>['dados']>; tendencias: Grupo<ReturnType<typeof coletarTendencias>['dados']>; pay: Grupo<ReturnType<typeof coletarPay>['dados']>; motores: Grupo<Awaited<ReturnType<typeof coletarMotores>>['dados']>; portal: Grupo<ReturnType<typeof coletarPortal>['dados']>; esperando: Grupo<{ itens: ItemEsperando[] }>; v3: Grupo<unknown>; inemaccbot: Grupo<unknown>; v2: Grupo<unknown> };
+  grupos: GruposColetados & { vagas: Grupo<Awaited<ReturnType<typeof coletarVagas>>['dados']>; radar: Grupo<ReturnType<typeof coletarRadar>['dados']>; escada: Grupo<ReturnType<typeof coletarEscada>['dados']>; tendencias: Grupo<ReturnType<typeof coletarTendencias>['dados']>; pay: Grupo<ReturnType<typeof coletarPay>['dados']>; motores: Grupo<Awaited<ReturnType<typeof coletarMotores>>['dados']>; pendencias: Grupo<ReturnType<typeof coletarCardPendencias>['dados']>; portal: Grupo<ReturnType<typeof coletarPortal>['dados']>; esperando: Grupo<{ itens: ItemEsperando[] }>; v3: Grupo<unknown>; inemaccbot: Grupo<unknown>; v2: Grupo<unknown> };
   alertas: AlertaPainel[];
 }
 
 export async function montarPainel(d: DepsPainel): Promise<Painel> {
   const t0 = Date.now();
-  const [maquina, bots, producao, publicacao, creditos, sites, vagas, terminais, radar, vps, apis, escada, tendencias, pay, inemapro, portal, relatorios, zelador, vigias, enginebridge, motores] = await Promise.all([
+  const [maquina, bots, producao, publicacao, creditos, sites, vagas, terminais, radar, vps, apis, escada, tendencias, pay, inemapro, portal, relatorios, zelador, vigias, enginebridge, motores, pendencias] = await Promise.all([
     grupo(d, async () => ({ dados: await coletarMaquina(d), ausentes: [] })),
     grupo(d, () => coletarBots(d)),
     grupo(d, () => coletarProducao(d)),
@@ -100,6 +100,7 @@ export async function montarPainel(d: DepsPainel): Promise<Painel> {
     grupo(d, () => coletarVigias(d)),
     grupo(d, () => coletarEngineBridge(d)),
     grupo(d, () => coletarMotores(d)),
+    grupo(d, () => coletarCardPendencias(d)),
   ]);
   const g: GruposColetados = { maquina, bots, producao, publicacao, creditos, sites, terminais, vps, apis, pay, inemapro, relatorios, zelador, vigias, enginebridge };
   const esperando = await grupo(d, () => {
@@ -122,7 +123,7 @@ export async function montarPainel(d: DepsPainel): Promise<Painel> {
   const v3 = fatia((b) => ({ servico: b.servicos.openpcbotv3 ?? 'desconhecido', bot: b.v3 }));
   const inemaccbot = fatia((b) => ({ servico: b.servicos.inemaccbot ?? 'desconhecido', bot: b.inemaccbot }));
   const v2 = fatia((b) => ({ servico: b.servicos.openpcbot ?? 'desconhecido', bot: b.v2 }));
-  return { versao: d.versao, gerado_em: d.agora(), ms: Date.now() - t0, grupos: { ...g, vagas, radar, escada, tendencias, pay, portal, esperando, v3, inemaccbot, v2, motores }, alertas };
+  return { versao: d.versao, gerado_em: d.agora(), ms: Date.now() - t0, grupos: { ...g, vagas, radar, escada, tendencias, pay, portal, esperando, v3, inemaccbot, v2, motores, pendencias }, alertas };
 }
 
 export { falhaCompletaV3 };

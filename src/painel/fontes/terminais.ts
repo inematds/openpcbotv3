@@ -50,7 +50,8 @@ export function lerPendencias(texto: string | null, max = 8): { titulo: string }
   const out: { titulo: string }[] = [];
   for (const l of texto.split('\n')) {
     if (/^##\s+Resolvidas/i.test(l)) break;
-    let m = /^- \*\*(.+?)\*\*/.exec(l);
+    // Formatos do hub: "- [ ] **título**" (novo), "- **título**" (antigo) e "### título". Riscado (~~) ou [x] = resolvida.
+    let m = /^- (?:\[ \] )?\*\*(.+?)\*\*/.exec(l);
     if (!m) m = /^###\s+(.+)/.exec(l);
     if (!m) continue;
     // "07/11/2026 — assunto" vira "07/11 · assunto" (o ano come espaço na TV).
@@ -63,4 +64,18 @@ export function lerPendencias(texto: string | null, max = 8): { titulo: string }
 
 export function coletarPendencias(d: DepsPainel) {
   return lerPendencias(lerTexto(d.caminhos.pendencias));
+}
+
+/** Card Pendências (Nei, 01/12: "quero um card de pendências, número"): todas as abertas do hub. */
+export function coletarCardPendencias(d: DepsPainel) {
+  const l = lerPendencias(lerTexto(d.caminhos.pendencias), 1000);
+  if (l === null) return { dados: { abertas: 0, novas_7d: 0, itens: [] as { titulo: string }[] }, ausentes: ['pendencias.md'] };
+  const agora = d.agora(), ano = new Date(agora * 1000).getFullYear();
+  const novas = l.filter((p) => {
+    const m = /^(\d{2})\/(\d{2})/.exec(p.titulo.replace(/^\D*?(?=\d{2}\/\d{2})/, ''));
+    if (!m) return false;
+    const t = Date.parse(`${ano}-${m[2]}-${m[1]}T12:00:00-03:00`) / 1000;
+    return t <= agora + 86400 && agora - t <= 7 * 86400;
+  }).length;
+  return { dados: { abertas: l.length, novas_7d: novas, itens: l.slice(0, 40) }, ausentes: [] };
 }

@@ -91,6 +91,19 @@ describe('cotas por conta', () => {
     caminhos.ccLimitesPasta = mkdtempSync(join(tmpdir(), 'cotas-vazio-'));
     const d = { versao: 't', caminhos, exec: semExec, agora: () => AGORA, cache: new Cache(), concorrenciaV3: {}, fetch: fetch, sitesLigado: false } as unknown as DepsPainel;
     const { dados } = await coletarCreditos(d);
-    expect(dados.contas[0].limites[0]).toMatchObject({ nome: 'Janela de 168 h (zerou)', pct: 0, dias: null });
+    expect(dados.contas[0].limites[0]).toMatchObject({ nome: 'Semana (zerou)', pct: 0, dias: null });
+  });
+
+  it('plano Plus: lê a semana da janela secundária (o inematec ficava sem data de zerar)', async () => {
+    const home = mkdtempSync(join(tmpdir(), 'cotas-home3-'));
+    const cx = join(home, '.codex', 'sessions', '2026', '10', '01');
+    mkdirSync(cx, { recursive: true });
+    writeFileSync(join(cx, 's.jsonl'), JSON.stringify({ payload: { rate_limits: { primary: { used_percent: 0, window_minutes: 300, resets_at: AGORA - 3600 }, secondary: { used_percent: 77, window_minutes: 10080, resets_at: AGORA + 86400 } } } }) + '\n');
+    const caminhos = caminhosPadrao(home, home);
+    caminhos.ccLimitesPasta = mkdtempSync(join(tmpdir(), 'cotas-vazio3-'));
+    const d = { versao: 't', caminhos, exec: semExec, agora: () => AGORA, cache: new Cache(), concorrenciaV3: {}, fetch: fetch, sitesLigado: false } as unknown as DepsPainel;
+    const { dados } = await coletarCreditos(d);
+    expect(dados.contas[0].limites[0]).toMatchObject({ nome: 'Semana', pct: 77, reset_em: AGORA + 86400 });
+    expect(dados.contas[0].limites[1]).toMatchObject({ nome: 'Janela de 5 h (zerou)', pct: 0 });
   });
 });

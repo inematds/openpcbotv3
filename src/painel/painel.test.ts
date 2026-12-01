@@ -40,7 +40,7 @@ afterAll(() => fecharAccbot());
 describe('agregador', () => {
   it('com TODAS as fontes ausentes não quebra e não inventa alerta de fonte ausente', async () => {
     const p = await montarPainel(deps());
-    expect(Object.keys(p.grupos).sort()).toEqual(['apis', 'bots', 'creditos', 'enginebridge', 'escada', 'esperando', 'inemaccbot', 'inemapro', 'maquina', 'motores', 'pay', 'portal', 'producao', 'publicacao', 'radar', 'relatorios', 'sites', 'tendencias', 'terminais', 'v2', 'v3', 'vagas', 'vigias', 'vps', 'zelador']);
+    expect(Object.keys(p.grupos).sort()).toEqual(['apis', 'bots', 'creditos', 'enginebridge', 'escada', 'esperando', 'inemaccbot', 'inemapro', 'maquina', 'motores', 'pay', 'pendencias', 'portal', 'producao', 'publicacao', 'radar', 'relatorios', 'sites', 'tendencias', 'terminais', 'v2', 'v3', 'vagas', 'vigias', 'vps', 'zelador']);
     for (const g of Object.values(p.grupos)) { expect(g.ok).toBe(true); expect(typeof g.gerado_em).toBe('number'); }
     expect(p.grupos.bots.ausentes).toContain('inemaccbot.db');
     expect(p.grupos.producao.ausentes).toContain('rodadas.jsonl');

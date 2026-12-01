@@ -85,7 +85,7 @@ export interface Config {
 
 export function lerConfig(): Config {
   return {
-    versao: '3.45.25',
+    versao: '3.46.25',
     instancia: `${hostname()}:${process.pid}`,
     telegramToken: process.env.TELEGRAM_BOT_TOKEN_V3 || undefined,
     chatPermitido: process.env.ALLOWED_CHAT_ID || undefined,

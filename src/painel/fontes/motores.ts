@@ -3,7 +3,9 @@
 // (SUPER/TOPO/EXECUTOR/MENOR do modelos.env) e as execuções das últimas 24 h (ia-execucoes.jsonl).
 // Motores: cada projeto que chama o motor de IA, com o nível de autonomia (AL) que o Nei define
 // em ~/.config/inema/motores-nivel.json, e a QUARENTENA: o modelo ou o motor de uma etapa mudou e
-// ainda não teve QUARENTENA_LIMPAS execuções limpas. A quarentena não muda o nível, só põe tarja.
+// ainda não teve QUARENTENA_LIMPAS execuções limpas seguidas, nem o OK do Nei (Nei, 01/12: "sai com ok ou após 10 limpas").
+// O OK fica em ~/.config/inema/motores-quarentena-ok.json ({"projeto" ou "projeto/etapa": data do OK}), gravado pelo
+// comando motor-ok do hub; vale para trocas até a data do OK. A quarentena não muda o nível, só põe tarja.
 import { statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
@@ -11,8 +13,9 @@ import { abrirSomenteLeitura } from './bots.js';
 import type { DepsPainel } from '../tipos.js';
 import { lerFim, lerJson, lerTexto } from '../util.js';
 
-export const QUARENTENA_LIMPAS = 5;
-const DIAS_MOTORES = 14;
+export const QUARENTENA_LIMPAS = 10;
+// Janela longa: etapa semanal leva 10 semanas para somar 10 limpas; a troca não pode sair da janela antes.
+const DIAS_MOTORES = 90;
 
 interface Exec { data: string; t: number; etapa: string; motor: string; modelo: string; esforco: string; status: string; erro?: string; projeto: string }
 
@@ -79,7 +82,7 @@ export async function coletarEngineBridge(d: DepsPainel) {
 export interface Quarentena { etapa: string; de: string; para: string; desde: number; limpas: number; precisa: number }
 
 /** Mudou motor/modelo/esforço na etapa e ainda não teve QUARENTENA_LIMPAS execuções limpas depois disso. */
-export function quarentenas(ex: Exec[]): Quarentena[] {
+export function quarentenas(ex: Exec[], ok: (etapa: string) => number | null = () => null): Quarentena[] {
   const porEtapa = new Map<string, Exec[]>();
   for (const e of ex) { const l = porEtapa.get(e.etapa) ?? []; l.push(e); porEtapa.set(e.etapa, l); }
   const out: Quarentena[] = [];
@@ -92,6 +95,8 @@ export function quarentenas(ex: Exec[]): Quarentena[] {
     const depois = l.slice(i), uf = depois.map((e) => e.status !== 'ok').lastIndexOf(true);
     const limpas = depois.length - 1 - uf;
     if (limpas >= QUARENTENA_LIMPAS) continue;
+    const okEm = ok(etapa);
+    if (okEm !== null && okEm >= l[i].t) continue;              // o Nei deu OK depois da troca
     out.push({ etapa, de: sig(l[i - 1]), para: sig(l[i]), desde: Math.round(l[i].t), limpas, precisa: QUARENTENA_LIMPAS });
   }
   return out;
@@ -101,6 +106,11 @@ export async function coletarMotores(d: DepsPainel) {
   const agora = d.agora(), ausentes: string[] = [];
   const arqNivel = join(d.caminhos.home, '.config/inema/motores-nivel.json');
   const niveis = lerJson<Record<string, string>>(arqNivel);
+  const oks = lerJson<Record<string, string>>(join(d.caminhos.home, '.config/inema/motores-quarentena-ok.json')) ?? {};
+  const okDe = (projeto: string) => (etapa: string) => {
+    const t = [oks[`${projeto}/${etapa}`], oks[projeto]].map((v) => (v ? Date.parse(v) / 1000 : NaN)).filter(Number.isFinite);
+    return t.length ? Math.max(...t) : null;
+  };
   if (!niveis) ausentes.push('motores-nivel.json');
   const ex = await d.cache.obter('motores:exec', 600_000, () => lerExecucoes(d, DIAS_MOTORES));
   const porProj = new Map<string, Exec[]>();
@@ -111,8 +121,8 @@ export async function coletarMotores(d: DepsPainel) {
     return {
       projeto, nivel: niveis?.[projeto] || null, ultimo: Math.round(ult.t), ultimo_ok: ult.status === 'ok',
       execucoes_7d: sete.length, falhas_7d: falhas, etapas: [...new Set(l.map((e) => e.etapa))].length,
-      modelos: [...new Set(sete.map((e) => `${e.motor} ${e.modelo}`))], quarentena: quarentenas(l),
+      modelos: [...new Set(sete.map((e) => `${e.motor} ${e.modelo}`))], quarentena: quarentenas(l, okDe(projeto)),
     };
   }).sort((a, b) => (b.quarentena.length - a.quarentena.length) || (b.ultimo - a.ultimo));
-  return { dados: { motores, arquivo_nivel: '~/.config/inema/motores-nivel.json', limpas_para_sair: QUARENTENA_LIMPAS, janela_dias: DIAS_MOTORES }, ausentes };
+  return { dados: { motores, arquivo_nivel: '~/.config/inema/motores-nivel.json', limpas_para_sair: QUARENTENA_LIMPAS, comando_ok: 'motor-ok <projeto> [etapa]', janela_dias: DIAS_MOTORES }, ausentes };
 }

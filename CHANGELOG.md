@@ -1,5 +1,11 @@
 # CHANGELOG — openpcbotv3
 
+## 3.46.25 · 01/12/2026
+
+- Quarentena dos motores sai com **10 execuções limpas seguidas** ou com o **OK do Nei** (pedido do Nei). O OK é gravado pelo comando `motor-ok <projeto> [etapa]` do hub em `~/.config/inema/motores-quarentena-ok.json` e vale para as trocas feitas até a hora do OK. A janela de leitura subiu para 90 dias (etapa semanal leva 10 semanas para provar).
+- Codex: o card lê as duas janelas de cota. No plano Plus a semana vem na janela secundária, e o **inematec** ficava sem data de zerar.
+- Card novo **Pendências**: quantas estão abertas no hub, quantas entraram em 7 dias e as mais recentes. O leitor passou a reconhecer o formato `- [ ] **título**`; antes só lia `- **título**` e as pendências novas não chegavam ao painel.
+
 ## 3.45.25 · 01/12/2026
 
 - Jarvis, **Esperando você** com três marcas (pedido do Nei): **Visto** deixa na lista, apagado, sem cobrar; **Depois** esconde por 3 h; **Feito** tira da lista e só volta se o erro surgir de novo. A marca agora é pela chave fixa do item (antes o texto com "consultado em <agora>" mudava a cada leitura e a marca se perdia). O servidor guarda o início de cada ocorrência em `store/painel-ocorrencias.json`; o item que some por 15 min numa leitura válida e volta ganha ocorrência nova.
