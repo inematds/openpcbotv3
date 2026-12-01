@@ -2,6 +2,7 @@
 | 2026-11-20 | Painel acusou erro no v3 por job #133315 (pergunta do Nei no chat do painel) cortado no reinício do serviço às 03:02 | falhas_24h ignora "interrompido no encerramento do serviço" (a2d6fea) | infra |
 | 2026-11-20 | Placar conservava falha antiga após confirmação de publicação | aceitar retificação por unidade e edição sem duplicar a rodada | infra |
 # Falhas — openpcbotv3
+| 2026-12-01 | Jarvis: marca Visto se perdia em item sem data (o texto ganhava "consultado em <agora>" a cada leitura e o id mudava) | marcar pela chave fixa do item + início da ocorrência no servidor | infra |
 | 2026-11-29 | Roteiro do app do Claude virou lista técnica e a sugestão seguinte exagerou assinatura obrigatória e perda de dados | skill rtexd preserva a lógica do Nei e separa revisão de clareza da checagem factual | prompt |
 | 2026-11-29 | Validador recusou dois-pontos na descrição YAML da skill rtexd | colocar a descrição entre aspas e revalidar | prompt |
 
