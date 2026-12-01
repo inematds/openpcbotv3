@@ -88,7 +88,8 @@ export async function coletarZelador(d: DepsPainel) {
   const porPrio: Record<string, number> = {};
   for (const i of itens) if (!dec[i.id]?.decisao) porPrio[i.prioridade || 'sem'] = (porPrio[i.prioridade || 'sem'] ?? 0) + 1;
   const toml = lerTexto(join(h, '.config/zelador/zelador.toml')) ?? '';
-  const link = toml.match(/\[painel\][^[]*?link\s*=\s*"([^"]+)"/)?.[1] ?? 'http://127.0.0.1:8810/';
+  const secao = toml.split(/^\[painel\]\s*$/m)[1]?.split(/^\[[^\]]+\]\s*$/m)[0] ?? '';
+  const link = secao.match(/^link\s*=\s*"([^"]+)"/m)?.[1] || 'http://127.0.0.1:8810/';
   const un = await d.cache.obter('rotinas:zelador', 60_000, () => lerUnidades(d, ['zelador-pauta', 'zelador-noite']));
   const pauta = un.find((u) => u.nome === 'zelador-pauta');
   return { dados: { semana: p?.semana ?? null, gerada: p?.gerada ?? null, total: itens.length, decididos, pendentes: itens.length - decididos, por_prioridade: porPrio, resumo: (typeof p?.resumo === 'string' ? p.resumo : p?.resumo?.texto ?? '').slice(0, 600), link: /^https?:\/\//.test(link) ? link : null, proxima_pauta: pauta?.proxima ?? null, servicos: un }, ausentes };
