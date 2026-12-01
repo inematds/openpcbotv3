@@ -1,7 +1,8 @@
 // Contratos do painel: dependências injetadas (para o bot e para o servidor de
 // teste isolado) e o formato de cada grupo do /api/painel.
+import { existsSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import type Database from 'better-sqlite3';
 
 import { Cache, executar, type Executor } from './util.js';
@@ -35,6 +36,8 @@ export interface Caminhos {
   inemaccbotDb: string;
   inemaccbotFilas: string;
   estadoTelegram: string;
+  /** Início de cada ocorrência de alerta/item (Feito some até o item voltar). */
+  ocorrencias: string;
   vpsInventario: string;
   vpsCpuHist: string;
   sshDir: string;
@@ -46,6 +49,14 @@ export interface Caminhos {
   pay: string;
   rede: string;
   uso: string;
+}
+
+/** Toda pasta ~/.codex ou ~/.codex-<nome> com login (auth.json) é uma conta (Nei, 01/12: o inematec, ~/.codex-tec, não tinha card). */
+export function pastasCodex(home: string): string[] {
+  let nomes: string[] = [];
+  try { nomes = readdirSync(home).filter((n) => /^\.codex(-[\w.-]+)?$/.test(n)).sort(); } catch { /* sem home */ }
+  const com = nomes.map((n) => resolve(home, n)).filter((p) => existsSync(join(p, 'auth.json')));
+  return com.length ? com : [resolve(home, '.codex'), resolve(home, '.codex-2')];
 }
 
 export function caminhosPadrao(home = homedir(), raizBot = process.cwd()): Caminhos {
@@ -64,7 +75,7 @@ export function caminhosPadrao(home = homedir(), raizBot = process.cwd()): Camin
     ccLimitesPasta: '/tmp',
     home,
     codexSessoes: h('.codex-2/sessions'),
-    codexHomes: [h('.codex'), h('.codex-2')],
+    codexHomes: pastasCodex(home),
     avisos: h('.config/inema/painel-avisos.json'),
     sites: h('.config/inema/painel-sites.json'),
     // Mesmo override do comando `vagas` (VAGAS_ARQ troca o arquivo).
@@ -78,6 +89,7 @@ export function caminhosPadrao(home = homedir(), raizBot = process.cwd()): Camin
     inemaccbotDb: h('projetos/inemaccbot/inemaccbot.db'),
     inemaccbotFilas: h('projetos/inemaccbot/src/fila/filas.ts'),
     estadoTelegram: resolve(raizBot, 'store/painel-avisados.json'),
+    ocorrencias: resolve(raizBot, 'store/painel-ocorrencias.json'),
     vpsInventario: h('projetos/ccdashboard/telemetria/painel/vps.json'),
     vpsCpuHist: h('.local/share/inema/painel-vps-cpu.json'),
     sshDir: h('.ssh'),
@@ -151,4 +163,6 @@ export interface AlertaPainel {
   /** false = falha de um trabalho (vídeo, job, rodada): vai à lista de erros e ao Telegram, mas não pinta o quadro.
    *  O quadro só fica vermelho quando o sistema cai ou trava (Nei, 21/11). */
   quadro?: boolean;
+  /** Início da ocorrência atual (epoch s), posto pelo agregador. */
+  desde?: number;
 }

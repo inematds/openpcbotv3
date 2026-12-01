@@ -3,7 +3,7 @@
 // provedor e avisos manuais (`painel-avisos.json`). `contas` traz cada login do
 // Claude e cada CODEX_HOME com os dias até zerar. Do auth.json do Codex só lê o
 // e-mail do payload do id_token; nenhum token é usado nem sai daqui.
-import { readdirSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { DepsPainel } from '../tipos.js';
@@ -25,7 +25,7 @@ export function rotuloConta(email: string | null | undefined, reserva: string): 
 /** Leitura mais velha que isso = conta fora do ar: some do painel e volta quando for usada. */
 export const CONTA_PARADA_S = 7 * 86400;
 
-export interface ContaCota { servico: 'Claude' | 'Codex'; conta: string; limites: Limite[]; idade_s: number | null; plano?: string | null }
+export interface ContaCota { servico: 'Claude' | 'Codex'; conta: string; limites: Limite[]; idade_s: number | null; plano?: string | null; parada?: boolean }
 
 /** Um cache de cota por pasta de login: cc_limits_<uid>.json (~/.claude) e cc_limits_<uid>_<pasta>.json. */
 export function descobrirContasClaude(pasta: string, uid: number, home: string): { arquivo: string; cfg: string; reserva: string }[] {
@@ -163,10 +163,14 @@ export async function coletarCreditos(d: DepsPainel) {
   }
   for (const ch of d.caminhos.codexHomes) {
     const x = await d.cache.obter(`cred:codex:${ch}`, 60_000, () => lerCodex(join(ch, 'sessions'), agora));
-    if (!x) continue;
-    // Conta sem uso há mais de 7 dias não está no ar (Nei, 21/11: "o codex nei não está no ar").
-    if (x.idade_s !== null && x.idade_s > CONTA_PARADA_S) continue;
     const nome = rotuloConta(emailCodex(lerJson(join(ch, 'auth.json'))), ch.split('/').pop() || ch);
+    // Conta com login mas sem uso há mais de 7 dias (ou sem leitura de cota): aparece como parada, não some
+    // (Nei, 21/11: "o codex nei não está no ar"; 01/12: o inematec não tinha card).
+    if (!x || (x.idade_s !== null && x.idade_s > CONTA_PARADA_S)) {
+      if (!existsSync(join(ch, 'auth.json'))) continue;
+      contas.push({ servico: 'Codex', conta: nome, limites: [], idade_s: x?.idade_s ?? null, plano: x?.plano ?? null, parada: true });
+      continue;
+    }
     // Leitura velha cuja janela já passou: a cota zerou e não houve uso depois (Codex parado há dias).
     const zerou = x.reset_em !== null && x.reset_em < agora;
     contas.push({ servico: 'Codex', conta: nome, limites: [{ nome: (x.janela_h ? `Janela de ${x.janela_h} h` : 'Janela') + (zerou ? ' (zerou)' : ''), pct: zerou ? 0 : x.pct, reset_em: zerou ? null : x.reset_em, dias: zerou ? null : diasAte(x.reset_em, agora) }], idade_s: x.idade_s, plano: x.plano });

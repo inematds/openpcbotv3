@@ -16,9 +16,10 @@ describe('tela JARVIS', () => {
     expect(JARVIS_JS).not.toContain('${');
   });
 
-  it('a página lê /api/painel, volta ao clássico e só escreve pelo Assumir e pela conversa (com X-Painel)', () => {
+  it('a página lê /api/painel, não tem mais o botão do clássico e só escreve pelo Assumir e pela conversa (com X-Painel)', () => {
     expect(JARVIS_HTML).toContain("fetch('/api/painel'");
-    expect(JARVIS_HTML).toContain('href="/painel"');
+    // Clássico desativado em 20/11 (/painel leva ao Jarvis): o botão ficou sem função e saiu em 01/12.
+    expect(JARVIS_HTML).not.toContain('href="/painel"');
     expect(JARVIS_JS).not.toContain('/api/vagas');
     expect(JARVIS_JS.match(/method:'POST'/g)?.length).toBe(2);
     expect(JARVIS_JS).toMatch(/fetch\('\/api\/painel\/chat',\{method:'POST'[^}]*'X-Painel':'1'/);

@@ -161,20 +161,27 @@ var REDUZ=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matc
 var NOME='Nei';
 var D=null,falando=false,ondaAte=0,vozLigada=LS.get('jarvis.voz','1')==='1',marcas={},falados={},primeira=true,partiu=false;
 try{marcas=JSON.parse(LS.get('jarvis.marcas','{}'))||{}}catch(e){marcas={}}
-// Visto = some da lista (Nei, 13/11). Depois = esconde por DEPOIS_H horas e volta. Marcas antigas ('aprovado'/'depois') são convertidas.
-var DEPOIS_H=3,verOcultos=false;
-Object.keys(marcas).forEach(function(k){var v=marcas[k];if(v==='aprovado')marcas[k]={m:'visto',em:Date.now()};else if(v==='depois')marcas[k]={m:'depois',ate:Date.now()+DEPOIS_H*3600e3};else if(!v||typeof v!=='object')delete marcas[k]});
+// Três marcas (Nei, 01/12): Visto = fica na lista, apagado, e para de cobrar; Depois = esconde por DEPOIS_H horas e volta;
+// Feito = sai da lista e só volta se o erro surgir de novo. A marca é pela chave fixa do item e vale para a ocorrência
+// atual: o servidor dá um desde novo quando o item some e reaparece, e aí a marca antiga deixa de valer.
+var DEPOIS_H=3,verOcultos=false,DESDE={};
+Object.keys(marcas).forEach(function(k){var v=marcas[k];if(!v||typeof v!=='object'||!v.m||(v.em&&Date.now()-v.em>30*86400e3))delete marcas[k]});
 function salvarMarcas(){LS.set('jarvis.marcas',JSON.stringify(marcas))}
 salvarMarcas();
-function oculto(id){var m=marcas[id];if(!m)return false;if(m.m==='visto')return true;if(m.m==='depois'&&m.ate>Date.now())return true;delete marcas[id];salvarMarcas();return false}
-// Alerta marcado Visto/Depois não pinta quadro, contagem nem o círculo de vermelho (Nei, 14/11): o painel só cobra o que ainda está aberto.
-function alertasAbertos(){return(D&&D.alertas||[]).filter(function(a){return!oculto(idDe(a.texto))})}
-function rotMarca(m){return!m?'não':m.m==='visto'?'Visto':'Depois — volta às '+new Date(m.ate).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}
+function marcaValida(id){var m=marcas[id];if(!m)return null;var d=DESDE[id];if(d&&m.em&&m.em<d*1000){delete marcas[id];salvarMarcas();return null}
+  if(m.m==='depois'&&!(m.ate>Date.now())){delete marcas[id];salvarMarcas();return null}return m}
+function oculto(id){var m=marcaValida(id);return!!m&&(m.m==='feito'||m.m==='depois')}
+function calado(id){return!!marcaValida(id)}
+function semConsulta(t){return String(t).replace(/ \(consultado em [^)]*\)$/,'')}
+function idAlerta(a){return a.chave||idDe(semConsulta(a.texto))}
+// Alerta marcado (Visto, Depois ou Feito) não pinta quadro, contagem nem o círculo de vermelho (Nei, 14/11): o painel só cobra o que ainda está aberto.
+function alertasAbertos(){return(D&&D.alertas||[]).filter(function(a){var id=idAlerta(a);if(a.desde)DESDE[id]=a.desde;return!calado(id)})}
+function rotMarca(m){return!m?'não':m.m==='visto'?'Visto':m.m==='feito'?'Feito — volta se o erro surgir de novo':'Depois — volta às '+new Date(m.ate).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}
 // Aviso do sistema (notificação do navegador) para o que precisa de você: pergunta de sessão, OK do inemaccbot, erro.
 var AV={ligado:LS.get('jarvis.avisos','0')==='1',avisados:{}};
 function avisoPode(){return'Notification'in window&&Notification.permission==='granted'&&AV.ligado}
 function urgente(x){return x.tipo==='pergunta'||x.tipo==='ok'||x.nivel==='erro'}
-function avisarNovos(lista,primeiraVez){lista.forEach(function(x){if(AV.avisados[x.id])return;AV.avisados[x.id]=1;if(primeiraVez||!urgente(x)||oculto(x.id)||!avisoPode())return;
+function avisarNovos(lista,primeiraVez){lista.forEach(function(x){if(AV.avisados[x.id])return;AV.avisados[x.id]=1;if(primeiraVez||!urgente(x)||calado(x.id)||!avisoPode())return;
   try{var nt=new Notification(x.tipo==='pergunta'?'Sessão pedindo sua resposta':x.tipo==='ok'?'Esperando seu OK':'Erro no painel',{body:x.texto,tag:x.id,requireInteraction:x.tipo==='pergunta'});nt.onclick=function(){window.focus();nt.close()}}catch(e){}})}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function n(v,c){return v==null||isNaN(v)?'–':Number(v).toLocaleString('pt-BR',{maximumFractionDigits:c==null?1:c})}
@@ -204,7 +211,7 @@ var FRASE={
   producao:function(d){var h=d.hoje||[],p=(d.presas||[]).length,f=(d.falhas||[]).length,prox=(d.timers||[]).filter(function(t){return t.proxima}).sort(function(a,b){return a.proxima-b.proxima}).filter(function(t){return!/watchdog|vigia|ocioso|continua|-producao$/.test(t.unidade)})[0];
     return plural(h.length,'rodada','rodadas')+' hoje · '+p+' presas · '+f+' falhas'+(prox?' · próxima: '+prox.unidade+' às '+hm(prox.proxima):'')},
   publicacao:function(d){var s=d.semana_por_canal||{},t=0;Object.keys(s).forEach(function(k){t+=s[k]});return plural(d.hoje||0,'vídeo','vídeos')+' hoje · '+t+' na semana'},
-  creditos:function(d){if(d.contas&&d.contas.length)return d.contas.map(function(k){var l=k.servico==='Claude'?(k.limites.filter(function(z){return/todos/.test(z.nome)})[0]||k.limites[0]):k.limites[0];return l?k.servico+' '+k.conta+' '+n(l.pct,0)+'%'+(l.dias==null?'':' ('+(l.dias===0?'hoje':l.dias+' d')+')'):''}).filter(Boolean).join(' · ');var c=(d.claude&&d.claude.limites)||[],x=d.codex||{};return c.filter(function(l){return/todos/.test(l.nome)}).map(function(l){return String(l.nome).replace(/^Semana \(todos\)$/,'Claude semana').replace(/^Semana · /,'')+' '+n(l.pct,0)+'%'}).join(' · ')+(x.pct!=null?' · Codex '+n(x.pct,0)+'%':'')},
+  creditos:function(d){if(d.contas&&d.contas.length)return d.contas.map(function(k){if(k.parada)return k.servico+' '+k.conta+' parada';var l=k.servico==='Claude'?(k.limites.filter(function(z){return/todos/.test(z.nome)})[0]||k.limites[0]):k.limites[0];return l?k.servico+' '+k.conta+' '+n(l.pct,0)+'%'+(l.dias==null?'':' ('+(l.dias===0?'hoje':l.dias+' d')+')'):''}).filter(Boolean).join(' · ');var c=(d.claude&&d.claude.limites)||[],x=d.codex||{};return c.filter(function(l){return/todos/.test(l.nome)}).map(function(l){return String(l.nome).replace(/^Semana \(todos\)$/,'Claude semana').replace(/^Semana · /,'')+' '+n(l.pct,0)+'%'}).join(' · ')+(x.pct!=null?' · Codex '+n(x.pct,0)+'%':'')},
   sites:function(d){if(d.desligado)return'checagem desligada';var s=d.sites||[];if(!s.length)return d.checando?'checando agora…':'sem leitura ainda';var ok=s.filter(function(x){return x.ok}).length,ruins=s.filter(function(x){return!x.ok}).map(function(x){return String(x.url).replace(/^https?:\/\//,'')});return ok+' de '+s.length+' no ar'+(ruins.length?' · fora: '+ruins.join(', '):'')},
   vagas:function(d){return(d.classes||[]).filter(function(c){return c.ocupadas||c.esperando||c.classe==='gpu'||c.classe==='render'}).map(function(c){return c.classe+' '+c.ocupadas+'/'+c.vagas+(c.dono?' ('+c.dono+')':'')+(c.esperando?' +'+c.esperando+' esperando':'')}).join(' · ')},
   terminais:function(d){var v=d.vivos||[],f=v.filter(function(t){return t.origem&&t.origem.tipo==='fisica'}).length;return plural(v.length,'sessão viva','sessões vivas')+': '+f+' sua'+(f===1?'':'s')+' · '+(v.length-f)+' de agente'+(v.length-f===1?'':'s')+' · '+plural((d.interrompidos||[]).length,'interrompida','interrompidas')}
@@ -214,11 +221,11 @@ function sistemas(){var al=alertasAbertos();return Object.keys(NOMES).map(functi
   if(st==='ok'&&nome==='vagas'&&g&&g.dados&&(g.dados.classes||[]).some(function(c){return c.ocupadas}))st='rodando';
   return{nome:nome,estado:st,frase:fr}})}
 function esperando(){var it=(D.grupos.esperando&&D.grupos.esperando.ok&&D.grupos.esperando.dados.itens)||[],vistos={},out=[];
-  it.concat(D.alertas||[]).forEach(function(x){var k=x.texto;if(vistos[k])return;vistos[k]=1;out.push({id:idDe(k),texto:k,nivel:x.nivel||'info',tipo:x.tipo||'alerta'})});
+  it.concat(D.alertas||[]).forEach(function(x){var k=idAlerta(x);if(vistos[k])return;vistos[k]=1;if(x.desde)DESDE[k]=x.desde;out.push({id:k,texto:x.texto,nivel:x.nivel||'info',tipo:x.tipo||'alerta',desde:x.desde})});
   var ordem={erro:0,aviso:1,info:2};out.sort(function(a,b){return(ordem[a.nivel]-ordem[b.nivel])});return out}
 function contagem(){var al=alertasAbertos(),er=al.filter(function(a){return a.nivel==='erro'}).length,pub=(D.grupos.publicacao&&D.grupos.publicacao.dados&&D.grupos.publicacao.dados.hoje)||0;
   var v=(D.grupos.vagas&&D.grupos.vagas.dados&&D.grupos.vagas.dados.classes)||[],oc=0;v.forEach(function(c){oc+=c.ocupadas||0});
-  var sis=sistemas();return{erros:er,avisos:al.length-er,publicados:pub,ocupadas:oc,ok:sis.filter(function(s){return s.estado==='ok'||s.estado==='rodando'}).length,total:sis.length,abertos:esperando().filter(function(x){return!oculto(x.id)}).length}}
+  var sis=sistemas();return{erros:er,avisos:al.length-er,publicados:pub,ocupadas:oc,ok:sis.filter(function(s){return s.estado==='ok'||s.estado==='rodando'}).length,total:sis.length,abertos:esperando().filter(function(x){return!calado(x.id)}).length}}
 // ---------- modos visuais (lista / ícones / gráficos) ----------
 var MODO=LS.get('jarvis.modo','lista');if(['lista','icones','graficos'].indexOf(MODO)<0)MODO='lista';
 var GLIFO={maquina:'⚙',bots:'◉',v3:'◉',inemaccbot:'◎',v2:'○',producao:'▶',publicacao:'▲',creditos:'◔',sites:'◎',vagas:'▦',radar:'◈',escada:'⟰',tendencias:'↗',pay:'$',inemapro:'◆',portal:'◇',terminais:'▭',vps:'▣',apis:'⌁'};
@@ -356,7 +363,7 @@ var DET={
       +bloco('Semana por canal',Object.keys(sc).sort(function(a,b){return sc[b]-sc[a]}).map(function(k){return lnt(k,plural(sc[k],'vídeo','vídeos'))}).join(''))
       +bloco('Últimos',(d.ultimos||[]).slice(0,12).map(function(u){return ln(u.canal+' · '+ha(u.quando),/^https:\/\/(www\.)?youtube\.com\//.test(u.url||'')?'<a href="'+esc(u.url)+'" target="_blank" rel="noopener">'+esc(u.titulo||u.video_id)+'</a>':esc(u.titulo||u.video_id))}).join(''))},
   creditos:function(d){var c=d.claude||{},x=d.codex||{};
-    if(d.contas&&d.contas.length)return d.contas.map(function(k){return bloco(k.servico+' · '+k.conta,k.limites.map(function(l){return lnt(l.nome,n(l.pct,0)+'% usado · zera '+quando(l.reset_em).replace(/ \(.*\)$/,'')+(l.dias==null?'':l.dias===0?' · hoje':l.dias===1?' · falta 1 dia':' · faltam '+l.dias+' dias'),l.pct>=80?'aviso':'')}).join('')+(k.plano?lnt('plano',k.plano):'')+(k.idade_s!=null?lnt('lido',ha(Date.now()/1000-k.idade_s)):''))}).join('')
+    if(d.contas&&d.contas.length)return d.contas.map(function(k){return bloco(k.servico+' · '+k.conta,(k.parada?lnt('situação',k.idade_s!=null?'parada — último uso '+ha(Date.now()/1000-k.idade_s):'login feito, sem uso registrado'):'')+k.limites.map(function(l){return lnt(l.nome,n(l.pct,0)+'% usado · zera '+quando(l.reset_em).replace(/ \(.*\)$/,'')+(l.dias==null?'':l.dias===0?' · hoje':l.dias===1?' · falta 1 dia':' · faltam '+l.dias+' dias'),l.pct>=80?'aviso':'')}).join('')+(k.plano?lnt('plano',k.plano):'')+(k.idade_s!=null?lnt('lido',ha(Date.now()/1000-k.idade_s)):''))}).join('')
       +bloco('Custo de API hoje',(d.custo_hoje||[]).map(function(k){return lnt(k.provedor,'US$ '+Number(k.usd||0).toFixed(2)+' · '+k.chamadas+' chamadas')}).join(''))
       +bloco('Avisos com prazo',(d.avisos||[]).map(function(a){return lnt(a.titulo,'até '+a.ate+(a.vencido?' · VENCIDO':' · faltam '+plural(a.dias,'dia','dias')),a.vencido?'erro':a.nivel==='aviso'?'aviso':'')}).join(''));
     return bloco('Claude',(c.limites||[]).map(function(l){return lnt(l.nome,n(l.pct,0)+'% usado · zera '+quando(l.reset_em).replace(/ \(.*\)$/,''),l.pct>=80?'aviso':'')}).join('')+(c.idade_s!=null?lnt('lido',ha(Date.now()/1000-c.idade_s)):''))
@@ -376,7 +383,7 @@ function abrirDet(chave){if(!D)return;var p=chave.split(':'),tit='',h='',fala=''
     var al=(D.alertas||[]).filter(function(a){return a.grupo===nome});if(al.length)h+=bloco('Alertas',al.map(function(a){return lnt(a.nivel==='erro'?'erro':'atenção',a.texto,a.nivel)}).join(''));
     try{h+=g&&g.ok?DET[nome](g.dados||{}):lnt('fonte',(g&&g.erro)||'sem dados','aviso')}catch(e){h+=lnt('erro ao ler',e.message,'erro')}
     if(g&&g.ausentes&&g.ausentes.length)h+=bloco('Fontes sem dados',lnt('arquivos',g.ausentes.join(', '),'aviso'))}
-  else if(p[0]==='esp'){var x=esperando().filter(function(i){return i.id===p[1]})[0];if(!x)return;tit='Esperando você';fala=x.texto;
+  else if(p[0]==='esp'){var eid=decodeURIComponent(chave.slice(4)),x=esperando().filter(function(i){return i.id===eid})[0];if(!x)return;tit='Esperando você';fala=x.texto;
     var o={alerta:'Alerta automático do painel: uma regra viu algo fora do normal agora.',manual:'Aviso manual com prazo, guardado em ~/.config/inema/painel-avisos.json.',pendencia:'Pendência anotada no hub ~/projetos/wifi/pendencias.md (o que você pediu para olhar depois).',falha:'Falha de um trabalho dos bots nas últimas 24 h.'};
     h='<p class="exp">'+esc(x.texto)+'</p>'+lnt('tipo',o[x.tipo]||x.tipo)+lnt('nível',x.nivel==='erro'?'erro':x.nivel==='aviso'?'atenção':'informação',x.nivel)+lnt('marcado na tela',oculto(x.id)?rotMarca(marcas[x.id]):'não');
     var it=(D.grupos.esperando&&D.grupos.esperando.dados&&D.grupos.esperando.dados.itens)||[],orig=it.concat(D.alertas||[]).filter(function(i){return i.texto===x.texto})[0];
@@ -438,17 +445,17 @@ function desenhar(){if(!D)return;var c=contagem(),sis=sistemas(),ordem={erro:0,a
   $('listaTim').innerHTML=tm.filter(function(t){return t.proxima&&t.proxima>agora-60&&!/watchdog|vigia|ocioso|^continua$|-producao$/.test(t.unidade)}).sort(function(a,b){return a.proxima-b.proxima}).slice(0,8).map(function(t){return'<li data-det="sis:producao" tabindex="0"><span class="ponto info" aria-hidden="true"></span><span class="nome">'+esc(t.unidade)+'</span><span class="rot">'+hm(t.proxima)+'</span><span class="acao">última: '+esc(t.ultima?ha(t.ultima):'ainda não rodou')+'</span></li>'}).join('')||'<li><span></span><span class="acao">nenhum timer à vista</span></li>';
   var ult=(D.grupos.publicacao&&D.grupos.publicacao.dados&&D.grupos.publicacao.dados.ultimos)||[];
   $('listaPub').innerHTML=ult.slice(0,5).map(function(u,i){return'<li data-det="pub:'+i+'" tabindex="0"><span class="ponto" aria-hidden="true"></span><span class="nome" title="'+esc(u.titulo)+'">'+esc(u.titulo||u.video_id)+'</span><span class="rot">'+esc(u.canal)+'</span><span class="acao">'+ha(u.quando)+'</span></li>'}).join('')||'<li><span></span><span class="acao">nada publicado ainda</span></li>';
-  var esp=esperando(),nOc=esp.length-c.abertos;avisarNovos(esp,!AV.iniciado);AV.iniciado=true;
-  $('subEsp').textContent=plural(c.abertos,'aberto','abertos')+(nOc?' · '+plural(nOc,'escondido','escondidos'):'');
+  var esp=esperando(),nOc=esp.filter(function(x){return oculto(x.id)}).length,nVis=esp.length-c.abertos-nOc;avisarNovos(esp,!AV.iniciado);AV.iniciado=true;
+  $('subEsp').textContent=plural(c.abertos,'aberto','abertos')+(nVis?' · '+plural(nVis,'visto','vistos'):'')+(nOc?' · '+plural(nOc,'escondido','escondidos'):'');
   var mostra=esp.filter(function(x){return verOcultos||!oculto(x.id)});
-  $('listaEsp').innerHTML=(mostra.map(function(x){var oc=oculto(x.id);return'<li class="'+(oc?'marcado':'')+(x.tipo==='pergunta'?' pergunta':'')+'" data-det="esp:'+x.id+'" tabindex="0"><span class="ponto '+x.nivel+'" aria-hidden="true"></span><span class="titulo '+x.nivel+'">'+(x.tipo==='pergunta'?'❓ ':'')+esc(x.texto)+'</span><span class="botoes">'+(oc?'<span class="marca-tela">'+esc(rotMarca(marcas[x.id]))+'</span><button type="button" data-id="'+x.id+'" data-m="">Desfazer</button>':'<button type="button" data-id="'+x.id+'" data-m="visto" title="Some da lista">Visto</button><button type="button" data-id="'+x.id+'" data-m="depois" title="Esconde por '+DEPOIS_H+' h e volta">Depois</button>')+'</span></li>'}).join('')||'<li><span></span><span class="titulo">Nada esperando você.</span></li>')
+  $('listaEsp').innerHTML=(mostra.map(function(x){var oc=calado(x.id),xi=esc(x.id);return'<li class="'+(oc?'marcado':'')+(x.tipo==='pergunta'?' pergunta':'')+'" data-det="esp:'+esc(encodeURIComponent(x.id))+'" tabindex="0"><span class="ponto '+x.nivel+'" aria-hidden="true"></span><span class="titulo '+x.nivel+'">'+(x.tipo==='pergunta'?'❓ ':'')+esc(x.texto)+'</span><span class="botoes">'+(oc?'<span class="marca-tela">'+esc(rotMarca(marcas[x.id]))+'</span><button type="button" data-id="'+xi+'" data-m="">Desfazer</button>'+(marcas[x.id]&&marcas[x.id].m==='visto'?'<button type="button" data-id="'+xi+'" data-m="feito" title="Sai da lista e só volta se o erro surgir de novo">Feito</button>':''):'<button type="button" data-id="'+xi+'" data-m="visto" title="Fica na lista, apagado, e para de cobrar">Visto</button><button type="button" data-id="'+xi+'" data-m="depois" title="Esconde por '+DEPOIS_H+' h e volta">Depois</button><button type="button" data-id="'+xi+'" data-m="feito" title="Sai da lista e só volta se o erro surgir de novo">Feito</button>')+'</span></li>'}).join('')||'<li><span></span><span class="titulo">Nada esperando você.</span></li>')
     +(nOc?'<li><span></span><span class="titulo"><button type="button" class="link" data-ver="1">'+(verOcultos?'esconder os marcados':'mostrar '+plural(nOc,'escondido','escondidos'))+'</button></span></li>':'');
   $('contas').innerHTML='<span class="'+(c.erros?'er':'')+'"><b>'+c.erros+'</b> erros</span><span class="al"><b>'+c.avisos+'</b> avisos</span><span><b>'+c.publicados+'</b> publicados hoje</span><span><b>'+c.ocupadas+'</b> vagas ocupadas</span>';
   if(!falando&&partiu)$('status').textContent=c.erros?plural(c.erros,'erro','erros')+' pedindo atenção':c.avisos?plural(c.avisos,'aviso','avisos'):'tudo em ordem';
   var sair=$('sair'),ss=D.sessao;if(sair)sair.hidden=!ss||ss.via!=='senha'}
 $('listaEsp').addEventListener('click',function(ev){var v=ev.target.closest('button[data-ver]');if(v){ev.stopPropagation();verOcultos=!verOcultos;desenhar();return}
   var b=ev.target.closest('button[data-id]');if(!b)return;ev.stopPropagation();var m=b.dataset.m;
-  if(m==='visto')marcas[b.dataset.id]={m:'visto',em:Date.now()};else if(m==='depois')marcas[b.dataset.id]={m:'depois',ate:Date.now()+DEPOIS_H*3600e3};else delete marcas[b.dataset.id];
+  if(m==='visto'||m==='feito')marcas[b.dataset.id]={m:m,em:Date.now()};else if(m==='depois')marcas[b.dataset.id]={m:'depois',em:Date.now(),ate:Date.now()+DEPOIS_H*3600e3};else delete marcas[b.dataset.id];
   salvarMarcas();desenhar()});
 // Botão "Avisos no PC": pede a permissão do navegador uma vez. Só funciona em https ou 127.0.0.1 (a 3143 por IP da rede não deixa).
 function pintarAvisos(){var b=$('bAvisos');if(!b)return;var ok='Notification'in window&&window.isSecureContext;b.disabled=!ok;b.title=ok?'Aviso do sistema quando uma sessão perguntar algo, o inemaccbot pedir OK ou der erro':'Este endereço não permite aviso (use 127.0.0.1:3142 ou ccc.inema.pro)';
@@ -492,7 +499,7 @@ function falar(texto,rotulo,falado){digitar(texto);ondaAte=performance.now()+Mat
   try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(pronuncia(falado||texto));u.lang=vozPt?vozPt.lang:'pt-BR';u.volume=1;if(vozPt)u.voice=vozPt;u.rate=VEL;
     var vigia=setTimeout(fim,Math.max(3000,90*texto.length/VEL));u.onend=u.onerror=function(){clearTimeout(vigia);fim()};falando=true;speechSynthesis.speak(u)}catch(e){fim()}}
 function saudacao(){var h=new Date().getHours();return h<5?'Boa madrugada':h<12?'Bom dia':h<18?'Boa tarde':'Boa noite'}
-function textoBomDia(){var c=contagem(),esp=esperando().filter(function(x){return!oculto(x.id)}),prod=D.grupos.producao&&D.grupos.producao.dados,prox=null;
+function textoBomDia(){var c=contagem(),esp=esperando().filter(function(x){return!calado(x.id)}),prod=D.grupos.producao&&D.grupos.producao.dados,prox=null;
   if(prod)prox=(prod.timers||[]).filter(function(t){return t.proxima&&/diario|publicar|dia$/.test(t.unidade)}).sort(function(a,b){return a.proxima-b.proxima})[0];
   return saudacao()+', '+NOME+'. '+c.ok+' de '+c.total+' sistemas em ordem'+(c.erros?', '+plural(c.erros,'erro','erros'):'')+(c.avisos?', '+plural(c.avisos,'aviso','avisos'):'')+'. '
     +plural(c.publicados,'vídeo publicado','vídeos publicados')+' hoje. '+(prox?'Próxima rodada: '+prox.unidade.replace(/-/g,' ')+' às '+hm(prox.proxima)+'. ':'')
@@ -500,7 +507,7 @@ function textoBomDia(){var c=contagem(),esp=esperando().filter(function(x){retur
 var CMDS={
   bomdia:function(){falar(textoBomDia(),'bom dia')},
   status:function(){var s=sistemas().map(function(x){return NOMES[x.nome]+': '+x.frase}).slice(0,5).join('. ');falar('Status. '+s+'. Leitura '+ha(D.gerado_em)+'.','status')},
-  espera:function(){var ab=esperando().filter(function(x){return!oculto(x.id)});if(!ab.length)return falar('Nada esperando você. Tudo marcado.','livre');
+  espera:function(){var ab=esperando().filter(function(x){return!calado(x.id)});if(!ab.length)return falar('Nada esperando você. Tudo marcado.','livre');
     falar(plural(ab.length,'coisa esperando','coisas esperando')+' você. '+ab.slice(0,3).map(function(x,i){return(i+1)+': '+x.texto}).join('. ')+'.','esperando você')},
   modo:function(){var ms=['lista','icones','graficos'],m=ms[(ms.indexOf(MODO)+1)%3];trocarModo(m);falar('Visão: '+{lista:'lista',icones:'ícones',graficos:'gráficos'}[m]+'.','visão')},
   avisos:function(){if(!('Notification'in window)||!window.isSecureContext)return falar('Este endereço não permite aviso do sistema. Abra pelo 127.0.0.1 ou pelo ccc.inema.pro.','avisos');
@@ -598,7 +605,6 @@ export const JARVIS_HTML = `<!doctype html>
     <button class="selo" id="voz" type="button" aria-pressed="true">Voz: ligada</button>
     <button class="selo" id="vel" type="button" title="Velocidade da fala (clique para trocar)">Velocidade: 1,3×</button>
     <button class="selo" id="vozSel" type="button">Voz: …</button>
-    <a class="selo" href="/painel" title="Voltar ao painel com os cartões">Painel clássico</a>
     <span id="sair" hidden><form class="in" method="post" action="/logout"><button class="selo" type="submit">Sair</button></form></span>
   </header>
   <main>
@@ -624,7 +630,7 @@ export const JARVIS_HTML = `<!doctype html>
       <h2 id="hEsp">Esperando você</h2>
       <p class="sub" id="subEsp">lendo…</p>
       <div class="rolar"><ul class="lista esp" id="listaEsp"></ul></div>
-      <p class="aviso-rod">Visto tira da lista. Depois esconde por 3 h e volta. Fica neste navegador; nada é executado.</p>
+      <p class="aviso-rod">Visto deixa na lista, apagado, sem cobrar. Depois esconde por 3 h. Feito tira da lista até o erro surgir de novo. Fica neste navegador; nada é executado.</p>
     </section>
   </main>
   <footer>
