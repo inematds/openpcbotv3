@@ -80,10 +80,8 @@ function ultimoDir(p: string): string | null {
   } catch { return null; }
 }
 
-/** Extrai o último objeto `"rate_limits":{…}` de um texto (chaves balanceadas). */
-export function extrairRateLimits(texto: string): Record<string, unknown> | null {
-  const i = texto.lastIndexOf('"rate_limits":{');
-  if (i < 0) return null;
+/** Extrai o objeto `"rate_limits":{…}` (chaves balanceadas) num ponto do texto. */
+function rateLimitsEm(texto: string, i: number): Record<string, unknown> | null {
   let p = i + '"rate_limits":'.length, prof = 0, emStr = false;
   for (let k = p; k < texto.length; k++) {
     const c = texto[k];
@@ -93,6 +91,19 @@ export function extrairRateLimits(texto: string): Record<string, unknown> | null
     else if (c === '}') { prof--; if (prof === 0) { try { return JSON.parse(texto.slice(p, k + 1)) as Record<string, unknown>; } catch { return null; } } }
   }
   return null;
+}
+
+/** Último `"rate_limits"` COM cota (primary). 01/12: o Codex passou a gravar por último um bloco
+ *  `limit_id:"premium"` com primary null; lendo só o último, o inematec sumia do painel. */
+export function extrairRateLimits(texto: string): Record<string, unknown> | null {
+  let primeiro: Record<string, unknown> | null = null;
+  for (let i = texto.lastIndexOf('"rate_limits":{'); i >= 0; i = i > 0 ? texto.lastIndexOf('"rate_limits":{', i - 1) : -1) {
+    const rl = rateLimitsEm(texto, i);
+    if (!rl) continue;
+    if (rl.primary && typeof rl.primary === 'object') return rl;
+    primeiro ??= rl;
+  }
+  return primeiro;
 }
 
 /** Últimos .jsonl de sessão do Codex (ano/mês/dia), do mais novo para o mais velho, olhando até 3 dias. */

@@ -257,6 +257,9 @@ describe('pequenos parsers e a tela', () => {
     const rl = extrairRateLimits('xx{"payload":{"rate_limits":{"primary":{"used_percent":18.0,"resets_at":1794405623},"plan_type":"p"}}}\n');
     expect((rl?.primary as { used_percent: number }).used_percent).toBe(18);
     expect(extrairRateLimits('nada')).toBeNull();
+    // 01/12: bloco "premium" vazio gravado por último não esconde a cota do bloco "codex"
+    const dois = '{"rate_limits":{"limit_id":"codex","primary":{"used_percent":98.0},"plan_type":"plus"}}\n{"rate_limits":{"limit_id":"premium","primary":null,"plan_type":null}}\n';
+    expect((extrairRateLimits(dois)?.primary as { used_percent: number }).used_percent).toBe(98);
     const p = lerPendencias('# x\n## Abertas\n- **Um**: a\n  - [ ] sub\n### Dois\n- **Três**\n## Resolvidas\n- **Velha**\n');
     expect(p?.map((x) => x.titulo)).toEqual(['Um', 'Dois', 'Três']);
     expect(lerPendencias(null)).toBeNull();
