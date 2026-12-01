@@ -50,8 +50,10 @@ DET.motores=function(d){var m=d.motores||[];return'<p class="dica">O nível é s
 
 // Ordem dos ícones (Nei, 01/12): Normal = ordem fixa; Alertas no topo = o mais grave primeiro.
 var IC_ORDEM=LS.get('jarvis.icOrdem','normal')==='alertas'?'alertas':'normal';
-function sisIcones(){var s=sistemas();if(IC_ORDEM!=='alertas')return s;var o={erro:0,aviso:1,semdados:2,rodando:3,ok:4};
-  return s.map(function(x,i){return{x:x,i:i}}).sort(function(a,b){return(o[a.x.estado]-o[b.x.estado])||(a.i-b.i)}).map(function(z){return z.x})}
+// Cada ícone conta sozinho (as contas de Claude/Codex são vários ícones de um sistema só).
+function ordenarIcones(htmls){var bs=[];htmls.forEach(function(h){(h||'').split(/(?=<button )/).forEach(function(x){if(x)bs.push(x)})});
+  if(IC_ORDEM!=='alertas')return bs.join('');var o={erro:0,aviso:1,semdados:2,rodando:3,ok:4},est=function(x){var m=/class="ic ([a-z]+)/.exec(x);return m&&m[1] in o?o[m[1]]:4};
+  return bs.map(function(x,i){return{x:x,i:i,e:est(x)}}).sort(function(a,b){return(a.e-b.e)||(a.i-b.i)}).map(function(z){return z.x}).join('')}
 function barraOrdemIcones(){return'<div class="icbar"><span class="seg" role="group" aria-label="Ordem dos ícones"><button type="button" data-icord="normal" aria-pressed="'+(IC_ORDEM==='normal')+'">Normal</button><button type="button" data-icord="alertas" aria-pressed="'+(IC_ORDEM==='alertas')+'">Alertas no topo</button></span></div>'}
 document.addEventListener('click',function(ev){var b=ev.target.closest('button[data-icord]');if(!b)return;IC_ORDEM=b.dataset.icord;LS.set('jarvis.icOrdem',IC_ORDEM);desenhar()});
 `;
