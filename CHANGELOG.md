@@ -1,5 +1,9 @@
 # CHANGELOG — openpcbotv3
 
+## 3.50.25 · 02/12/2026
+
+- Painel (pedido do Nei: "apareça também o % do consumo das 5 horas do Codex e do Claude"): no Jarvis, cada ícone de conta mostra "5 h X%" ao lado da semana (a cor segue a maior das duas), há a fila de anéis **Cota das 5 horas** com a hora em que zera, e o resumo do card cita as 5 h. Claude sem uso na janela aparece com 0% em vez de sumir. Codex Business (nei) não tem janela de 5 h, só a semana.
+
 ## 3.49.25 · 02/12/2026
 
 - Card novo **Agendados (cron e timers)** no Jarvis (pedido do Nei: "os crons não estão na lista do exb"): 23 trabalhos agendados que chamam IA, com quando rodam (timer/cron), plataforma, modelo e esforço de cada etapa, conta e botão para trocar a plataforma de um agendado ou de todos. Imagem, API e conector MCP ficam fixos.

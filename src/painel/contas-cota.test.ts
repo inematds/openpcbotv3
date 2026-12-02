@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { coletarCreditos, descobrirContasClaude, diasAte, emailCodex, rotuloConta } from './fontes/creditos.js';
+import { coletarCreditos, descobrirContasClaude, diasAte, emailCodex, lerLimitesClaude, rotuloConta } from './fontes/creditos.js';
 import { caminhosPadrao, type DepsPainel } from './tipos.js';
 import { Cache, type Executor } from './util.js';
 
@@ -105,5 +105,17 @@ describe('cotas por conta', () => {
     const { dados } = await coletarCreditos(d);
     expect(dados.contas[0].limites[0]).toMatchObject({ nome: 'Semana', pct: 77, reset_em: AGORA + 86400 });
     expect(dados.contas[0].limites[1]).toMatchObject({ nome: 'Janela de 5 h (zerou)', pct: 0 });
+  });
+});
+
+describe('janela de 5 horas do Claude', () => {
+  it('five_hour null (sem uso na janela) vira 5 horas 0%', () => {
+    const l = lerLimitesClaude({ five_hour: null, limits: [{ kind: 'weekly_all', percent: 19, resets_at: '2026-12-05T10:00:00Z' }] });
+    expect(l.map((x) => x.nome)).toEqual(['Semana (todos)', '5 horas']);
+    expect(l[1]).toMatchObject({ pct: 0, reset_em: null });
+  });
+  it('não duplica quando a sessão já veio na lista', () => {
+    const l = lerLimitesClaude({ five_hour: { utilization: 89 }, limits: [{ kind: 'session', percent: 89 }, { kind: 'weekly_all', percent: 72 }] });
+    expect(l.filter((x) => x.nome === '5 horas')).toHaveLength(1);
   });
 });

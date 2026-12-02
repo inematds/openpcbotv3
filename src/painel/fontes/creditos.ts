@@ -69,6 +69,8 @@ export function lerLimitesClaude(j: Record<string, unknown> | null): Limite[] {
     const fh = j.five_hour as { utilization?: number; resets_at?: string } | null;
     if (fh && typeof fh.utilization === 'number') out.push({ nome: '5 horas', pct: Math.round(fh.utilization), reset_em: paraEpoch(fh.resets_at) });
   }
+  // five_hour null = janela de 5 h sem uso: mostra 0% em vez de sumir (Nei, 02/12: "% das 5 horas no painel").
+  if (out.length && !out.some((l) => l.nome === '5 horas') && 'five_hour' in j && j.five_hour === null) out.push({ nome: '5 horas', pct: 0, reset_em: null });
   return out;
 }
 
