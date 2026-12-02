@@ -1,5 +1,11 @@
 # CHANGELOG — openpcbotv3
 
+## 3.49.25 · 02/12/2026
+
+- Card novo **Agendados (cron e timers)** no Jarvis (pedido do Nei: "os crons não estão na lista do exb"): 23 trabalhos agendados que chamam IA, com quando rodam (timer/cron), plataforma, modelo e esforço de cada etapa, conta e botão para trocar a plataforma de um agendado ou de todos. Imagem, API e conector MCP ficam fixos.
+- Alerta quando uma etapa MCP está numa conta sem login no conector (hoje: metricool-pub2 na conta inematds do Claude).
+- O continua saiu da lista de serviços do card EngineBridge e foi para o card Agendados.
+
 ## 3.48.25 · 02/12/2026
 
 - Card **EngineBridge** do Jarvis (pedido do Nei): tabela **Serviços** (motor, conta em uso lida do processo, ⚠ quando difere da escolhida) e tabela **Níveis** (Claude, Codex e Ollama).

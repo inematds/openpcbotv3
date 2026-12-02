@@ -21,7 +21,7 @@ import { coletarSites } from './fontes/sites.js';
 import { coletarCardPendencias, coletarPendencias, coletarTerminais } from './fontes/terminais.js';
 import { coletarVagas } from './fontes/vagas.js';
 import { coletarRelatorios, coletarVigias, coletarZelador } from './fontes/rotinas.js';
-import { coletarEngineBridge, coletarMotores } from './fontes/motores.js';
+import { coletarAgendados, coletarEngineBridge, coletarMotores } from './fontes/motores.js';
 import { avisarNovos } from './telegram-alerta.js';
 import { marcarOcorrencias } from './ocorrencias.js';
 import type { AlertaPainel, DepsPainel, Grupo, NomeGrupo } from './tipos.js';
@@ -78,7 +78,7 @@ export interface Painel {
 
 export async function montarPainel(d: DepsPainel): Promise<Painel> {
   const t0 = Date.now();
-  const [maquina, bots, producao, publicacao, creditos, sites, vagas, terminais, radar, vps, apis, escada, tendencias, pay, inemapro, portal, relatorios, zelador, vigias, enginebridge, motores, pendencias] = await Promise.all([
+  const [maquina, bots, producao, publicacao, creditos, sites, vagas, terminais, radar, vps, apis, escada, tendencias, pay, inemapro, portal, relatorios, zelador, vigias, enginebridge, motores, pendencias, agendados] = await Promise.all([
     grupo(d, async () => ({ dados: await coletarMaquina(d), ausentes: [] })),
     grupo(d, () => coletarBots(d)),
     grupo(d, () => coletarProducao(d)),
@@ -101,8 +101,9 @@ export async function montarPainel(d: DepsPainel): Promise<Painel> {
     grupo(d, () => coletarEngineBridge(d)),
     grupo(d, () => coletarMotores(d)),
     grupo(d, () => coletarCardPendencias(d)),
+    grupo(d, () => coletarAgendados(d)),
   ]);
-  const g: GruposColetados = { maquina, bots, producao, publicacao, creditos, sites, terminais, vps, apis, pay, inemapro, relatorios, zelador, vigias, enginebridge };
+  const g: GruposColetados = { maquina, bots, producao, publicacao, creditos, sites, terminais, vps, apis, pay, inemapro, relatorios, zelador, vigias, enginebridge, agendados };
   const esperando = await grupo(d, () => {
     const pend = coletarPendencias(d);
     return { dados: { itens: montarEsperando(g, pend, bots.dados?.inemaccbot?.aguardando_ok ?? [], tendencias.dados?.oportunidades ?? null, ((r) => (r.ausentes.length ? null : r.dados))(coletarRede(d))) }, ausentes: pend === null ? ['pendencias.md'] : [] };

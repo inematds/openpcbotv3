@@ -3,13 +3,14 @@
 // e usa os ajudantes dele (esc, n, hm, ha, plural, ln, lnt, bloco, quando, emQuanto).
 // Sem crase nem "${" aqui dentro: o texto vai num String.raw.
 export const JARVIS_EXTRA_JS = String.raw`
-NOMES.relatorios='Relatórios da manhã';NOMES.zelador='Zelador';NOMES.vigias='Vigias';NOMES.enginebridge='EngineBridge';NOMES.motores='Motores e níveis';NOMES.pendencias='Pendências';
-GLIFO.relatorios='☀';GLIFO.zelador='✎';GLIFO.vigias='◍';GLIFO.enginebridge='⇄';GLIFO.motores='⚑';GLIFO.pendencias='☰';
+NOMES.relatorios='Relatórios da manhã';NOMES.zelador='Zelador';NOMES.vigias='Vigias';NOMES.enginebridge='EngineBridge';NOMES.motores='Motores e níveis';NOMES.pendencias='Pendências';NOMES.agendados='Agendados (cron e timers)';
+GLIFO.relatorios='☀';GLIFO.zelador='✎';GLIFO.vigias='◍';GLIFO.enginebridge='⇄';GLIFO.motores='⚑';GLIFO.pendencias='☰';GLIFO.agendados='⏲';
 EXPLICA.relatorios='O que chega de manhã: a madrugada do zelador (04:20), o relatório dos críticos com as notas dos vídeos (07:00) e a vistoria do dia no v3 (08:00). Mostra se cada um chegou hoje.';
 EXPLICA.zelador='A pauta semanal do zelador (segunda 07:45): propostas de melhoria para você aprovar, recusar ou adiar no painel dele. O que fica sem decisão acumula para a semana seguinte.';
 EXPLICA.vigias='Os vigias da máquina (continua, longrun, vistorias, rede INEMA e os vigias de canal): se o timer está ligado, como terminou a última rodada e quando roda de novo.';
 EXPLICA.enginebridge='O EngineBridge escolhe o motor de IA de cada etapa pela assinatura. Mostra a conta ativa do Claude e do Codex, contas suspensas por cota, o modelo de cada nível (SUPER, TOPO, EXECUTOR, MENOR) e as execuções das últimas 24 h.';
 EXPLICA.motores='Cada motor (projeto que chama a IA) com o nível de autonomia que VOCÊ define e a quarentena: quando o modelo ou o motor de uma etapa muda, ela fica em quarentena até 10 execuções limpas seguidas ou o seu OK. A quarentena não muda o nível, só marca.';
+EXPLICA.agendados='Os trabalhos que rodam sozinhos (timers do systemd e cron) e chamam IA: em que plataforma (Claude ou Codex), com qual modelo e esforço cada etapa roda, e por qual conta. Dá para trocar a plataforma de um agendado ou de todos; etapa que gera imagem, por API ou com conector MCP fica fixa. A troca vale na próxima execução, sem reiniciar nada.';
 EXPLICA.pendencias='O que você pediu para olhar depois, no hub de pendências (~/projetos/wifi/pendencias.md): quantas estão abertas, quantas entraram nos últimos 7 dias e as mais recentes.';
 var FRASE_EXTRA={
   relatorios:function(d){var l=d.relatorios||[],c=l.filter(function(r){return r.chegou});var f=l.filter(function(r){return!r.chegou});return c.length+' de '+l.length+' chegaram hoje'+(f.length?' · falta: '+f.map(function(r){return r.rotulo.replace(/ \(.*\)$/,'')+' ('+r.hora+')'}).join(', '):'')},
@@ -17,6 +18,7 @@ var FRASE_EXTRA={
   vigias:function(d){var v=d.vigias||[],ok=v.filter(function(x){return x.ok&&x.ligado}),r=v.filter(function(x){return!(x.ok&&x.ligado)});return ok.length+' de '+v.length+' vigias ok'+(r.length?' · ver: '+r.map(function(x){return x.nome}).join(', '):'')},
   enginebridge:function(d){var e=d.execucoes_24h||[],ok=0,er=0;e.forEach(function(x){ok+=x.ok;er+=x.erro});var s=(d.pools||[]).filter(function(p){return p.suspensa_ate||p.bloqueada});return'Claude '+(d.conta_claude||'?')+' · Codex '+(d.conta_codex||'?').replace(/^\.codex-?/,'')+' · '+ok+' execuções ok'+(er?', '+er+' com erro':'')+' em 24 h'+(s.length?' · '+s.length+' conta(s) parada(s)':'')},
   pendencias:function(d){return plural(d.abertas||0,'pendência aberta','pendências abertas')+(d.novas_7d?' · '+d.novas_7d+' nos últimos 7 dias':'')+((d.itens||[])[0]?' · última: '+d.itens[0].titulo.slice(0,60):'')},
+  agendados:function(d){var a=d.agendados||[],cx=a.filter(function(x){return x.motor==='codex'||x.motor==='misto'}).length,al=a.filter(function(x){return(x.alertas||[]).length});return a.length+' agendados com IA · '+(a.length-cx)+' no Claude · '+cx+' com Codex'+(al.length?' · '+al.length+' com conector sem login':'')},
   motores:function(d){var m=d.motores||[],q=m.filter(function(x){return x.quarentena.length}),sn=m.filter(function(x){return!x.nivel});return m.length+' motores · '+q.length+' em quarentena'+(sn.length?' · '+sn.length+' sem nível definido':'')}
 };
 Object.keys(FRASE_EXTRA).forEach(function(k){FRASE[k]=FRASE_EXTRA[k]});
@@ -27,6 +29,7 @@ numero=function(nome){var d=dg(nome);if(!d||!FRASE_EXTRA[nome])return numeroBase
   if(nome==='vigias'){var v=d.vigias||[];return[v.filter(function(x){return x.ok&&x.ligado}).length+'/'+v.length,'vigias ok']}
   if(nome==='enginebridge'){var t=0;(d.execucoes_24h||[]).forEach(function(x){t+=x.ok+x.erro});return[String(t),'execuções 24 h']}
   if(nome==='pendencias')return[String(d.abertas||0),'pendências abertas'];
+  if(nome==='agendados'){var a=d.agendados||[];return[String(a.filter(function(x){return x.motor==='claude'}).length)+'/'+a.length,'no Claude']}
   return[String((d.motores||[]).filter(function(x){return x.quarentena.length}).length),'em quarentena']};
 function dia(t){return t?new Date(t*1000).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'–'}
 DET.relatorios=function(d){return bloco('Hoje ('+(d.hoje||'').split('-').reverse().join('/')+')',(d.relatorios||[]).map(function(r){return lnt(r.rotulo+' · '+r.hora,(r.chegou?'chegou · ':r.rodando?'gerando agora · ':r.falhou?'FALHOU · ':'não chegou · ')+r.resumo,r.falhou?'erro':r.chegou?'':'aviso')}).join(''))
@@ -54,23 +57,37 @@ function ebTabelas(d){var sv=d.servicos||[],ct=d.contas||{},cl=(ct.claude||{}).e
   h+='<h4>Níveis de modelo (modelos.env, mudou '+esc(dia(d.modelos_mudou_em))+')</h4><div class="ebw"><table class="ebt"><thead><tr><th>Nível</th><th>Claude</th><th>Codex</th><th>Ollama</th></tr></thead><tbody>'+(d.niveis||[]).map(function(x){return'<tr><td>'+esc(x.nivel)+'</td><td>'+ebEsf(x.claude,x.claude_esforco)+'</td><td>'+ebEsf(x.codex,x.codex_esforco)+'</td><td>'+esc(x.ollama||'–')+'</td></tr>'}).join('')+'</tbody></table></div>';
   return h+'<p id="ebMsg" aria-live="polite"></p>'}
 function ebResumo(j){var p=[];if(j.mudou)p.push(j.mudou.length?'motor trocado em: '+j.mudou.join(', '):'motor já estava assim');if(j.conta)p.push('conta: '+Object.keys(j.conta).map(function(k){return k+' '+j.conta[k]}).join(', '));if(j.reiniciando&&j.reiniciando.length)p.push('reiniciando em 3 s: '+j.reiniciando.join(', '));var pu=j.pulados||{};Object.keys(pu).forEach(function(k){p.push(k+' NÃO reiniciado ('+pu[k]+') — reinicie depois')});return p.join(' · ')}
-async function ebEnviar(corpo){var m=document.getElementById('ebMsg');if(m)m.textContent='aplicando…';
+async function ebEnviar(corpo,det){det=det||'sis:enginebridge';var m=document.getElementById('ebMsg');if(m)m.textContent='aplicando…';
   try{var hd={'Content-Type':'application/json','X-Painel':'1'},t=LS.get('painel.token','');if(t)hd.Authorization='Bearer '+t;
     var r=await fetch('/api/motores/trocar',{method:'POST',credentials:'same-origin',headers:hd,body:JSON.stringify(corpo)});var j=await r.json();
     var txt=r.ok?'feito às '+new Date().toLocaleTimeString('pt-BR')+' — '+ebResumo(j):'não foi: '+(j.erro||('HTTP '+r.status))+(j.saida?' ('+j.saida+')':'');
-    var volta=function(){ler().then(function(){abrirDet('sis:enginebridge');var m2=document.getElementById('ebMsg');if(m2)m2.textContent=txt})};
+    var volta=function(){ler().then(function(){abrirDet(det);var m2=document.getElementById('ebMsg');if(m2)m2.textContent=txt})};
     if(m)m.textContent=txt;setTimeout(volta,j.reiniciando&&j.reiniciando.indexOf('openpcbotv3')>=0?9000:800)}catch(e){if(m)m.textContent='não foi: '+e.message}}
 document.addEventListener('change',function(ev){if(ev.target&&ev.target.id==='eb-tp'){var c=document.getElementById('eb-tc');if(c)c.innerHTML=ebOpts(EB_CONTAS[ev.target.value]||[],'inematds')}});
 document.addEventListener('click',function(ev){var b=ev.target.closest&&ev.target.closest('button[data-eb]');if(!b)return;
   if(!b.classList.contains('conf')){document.querySelectorAll('button[data-eb].conf').forEach(function(x){x.classList.remove('conf');x.textContent=x.dataset.rot});b.dataset.rot=b.textContent;b.classList.add('conf');b.textContent='Confirmar?';return}
   b.classList.remove('conf');b.textContent=b.dataset.rot;var a=b.dataset.eb,v=function(id){var e=document.getElementById(id);return e?e.value:''};
-  if(a==='motor')ebEnviar({acao:'motor',servico:b.dataset.sv,motor:v('eb-m-'+b.dataset.sv)});
+  if(a==='motor')ebEnviar({acao:'motor',servico:b.dataset.sv,motor:v('eb-m-'+b.dataset.sv)},b.dataset.det);
   else if(a==='conta')ebEnviar({acao:'conta',plataforma:b.dataset.pl,conta:v(b.dataset.pl==='claude'?'eb-cc':'eb-cx')});
   else if(a==='tudo')ebEnviar({acao:'tudo',plataforma:v('eb-tp'),conta:v('eb-tc')})});
 DET.enginebridge=function(d){return ebTabelas(d)
   +bloco('Pools',(d.pools||[]).map(function(p){return lnt(p.pool,p.bloqueada?'bloqueada à mão':p.suspensa_ate?'suspensa até '+dia(p.suspensa_ate):'livre',p.bloqueada||p.suspensa_ate?'aviso':'')}).join('')||lnt('pools','nenhuma'))
   +bloco('Execuções em 24 h',(d.execucoes_24h||[]).map(function(x){return lnt(x.motor,x.ok+' ok'+(x.erro?' · '+x.erro+' com erro':''),x.erro?'aviso':'')}).join('')||lnt('24 h','nenhuma'))
   +bloco('Últimos erros',(d.erros_24h||[]).map(function(e){return lnt(e.projeto+' · '+e.etapa+' · '+dia(e.quando),e.motor+' '+e.modelo+' — '+e.erro,'erro')}).join(''))};
+// Card Agendados (Nei, 02/12/2026): plataforma e modelo de cada cron/timer que chama IA.
+function agModelos(et){var g={},ordem=[];(et||[]).forEach(function(e){var k=e.motor+'|'+(e.modelo||'–')+'|'+(e.esforco||'')+'|'+(e.trocavel?'':'fixo');if(!g[k]){g[k]={e:e,n:0};ordem.push(k)}g[k].n++});
+  return ordem.map(function(k){var x=g[k],e=x.e;return'<div>'+esc(e.motor)+' · '+esc(e.modelo||'–')+(e.esforco?' <span style="color:var(--mut)">'+esc(e.esforco)+'</span>':'')+(x.n>1?' ×'+x.n:'')+(e.trocavel?'':' <span style="color:var(--mut)" title="'+esc(e.motivo||'')+'">· fixo</span>')+'</div>'}).join('')}
+DET.agendados=function(d){var a=d.agendados||[];
+  var h='<p class="dica">Troca a plataforma das etapas de texto, agente e visão. Imagem, API e conector MCP (Metricool) ficam fixos. Vale na próxima execução; o botão pede um segundo clique.</p>';
+  h+='<h4>Todos os agendados</h4><div class="ebc"><select id="eb-m-agendados" aria-label="Plataforma de todos os agendados">'+ebOpts(['claude','codex'],'claude')+'</select><button type="button" data-eb="motor" data-sv="agendados" data-det="sis:agendados">Trocar todos</button></div>';
+  var al=[];a.forEach(function(x){(x.alertas||[]).forEach(function(t){al.push(x.nome+' — '+t)})});
+  if(al.length)h+=bloco('Atenção',al.map(function(t){return lnt('conector',t,'aviso')}).join(''));
+  h+='<h4>Agendados</h4><div class="ebw"><table class="ebt"><thead><tr><th>Agendado</th><th>Quando</th><th>Plataforma · modelo</th><th>Conta</th><th>Trocar</th></tr></thead><tbody>'+a.map(function(x){
+    var q=(x.timers||[]).map(function(t){return'⏲ '+esc(t)}).concat((x.cron||[]).map(function(c){return'cron '+esc(c)})).join('<br>');
+    var ct=Object.keys(x.conta||{}).map(function(k){return esc(k)+' '+esc(x.conta[k])}).join('<br>');
+    var tr=x.trocavel?'<select id="eb-m-ag:'+esc(x.id)+'" aria-label="Plataforma de '+esc(x.nome)+'">'+ebOpts(['claude','codex'],x.motor==='codex'?'codex':'claude')+'</select> <button type="button" data-eb="motor" data-sv="ag:'+esc(x.id)+'" data-det="sis:agendados">Aplicar</button>':'<span style="color:var(--mut)">'+esc(x.motivo||'fixo')+'</span>';
+    return'<tr><td>'+esc(x.nome)+((x.alertas||[]).length?' <span class="dv">⚠</span>':'')+'</td><td style="font-size:11.5px;white-space:normal">'+q+'</td><td style="white-space:normal">'+agModelos(x.etapas)+'</td><td>'+ct+'</td><td>'+tr+'</td></tr>'}).join('')+'</tbody></table></div>';
+  return h+'<p id="ebMsg" aria-live="polite"></p>'};
 DET.pendencias=function(d){return bloco('Abertas: '+(d.abertas||0)+(d.novas_7d?' ('+d.novas_7d+' nos últimos 7 dias)':''),(d.itens||[]).map(function(p,i){return lnt(String(i+1),p.titulo)}).join('')||lnt('pendências','nenhuma'))+((d.abertas||0)>(d.itens||[]).length?'<p class="dica">Mostrando as '+(d.itens||[]).length+' mais recentes. Todas em ~/projetos/wifi/pendencias.md.</p>':'')};
 DET.motores=function(d){var m=d.motores||[];return'<p class="dica">O nível é seu: edite '+esc(d.arquivo_nivel)+' (ex.: "rtex": "AL4"). Quarentena = o modelo ou o motor da etapa mudou; sai com '+d.limpas_para_sair+' execuções limpas seguidas (uma falha zera) ou com o seu OK: no terminal, '+esc(d.comando_ok||'motor-ok')+'. Janela: '+d.janela_dias+' dias.</p>'
   +m.map(function(x){return bloco(x.projeto+' · '+(x.nivel||'sem nível')+(x.quarentena.length?' · EM QUARENTENA':''),lnt('último uso',dia(x.ultimo)+(x.ultimo_ok?'':' · com erro'),x.ultimo_ok?'':'erro')+lnt('7 dias',x.execucoes_7d+' execuções · '+plural(x.falhas_7d,'falha','falhas'),x.falhas_7d?'aviso':'')+lnt('modelos',x.modelos.join(', ')||'–')

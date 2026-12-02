@@ -19,7 +19,7 @@ import type { coletarApis } from './fontes/apis.js';
 import { alertasPay, type DadosPay } from './fontes/pay.js';
 import { alertasUso, type DadosUso } from './fontes/uso.js';
 import type { coletarRelatorios, coletarVigias, coletarZelador } from './fontes/rotinas.js';
-import type { coletarEngineBridge } from './fontes/motores.js';
+import type { coletarAgendados, coletarEngineBridge } from './fontes/motores.js';
 
 type D<F extends (...a: never[]) => unknown> = Awaited<ReturnType<F>> extends { dados: infer X } ? X : never;
 export interface GruposColetados {
@@ -38,6 +38,7 @@ export interface GruposColetados {
   zelador?: Grupo<D<typeof coletarZelador>>;
   vigias?: Grupo<D<typeof coletarVigias>>;
   enginebridge?: Grupo<D<typeof coletarEngineBridge>>;
+  agendados?: Grupo<D<typeof coletarAgendados>>;
 }
 
 export const LIMITES = { discoPct: 90, memoriaGb: 10, reinicioH: 6, limitePct: 80 };
@@ -154,6 +155,9 @@ export const REGRAS: Regra[] = [
     ...(p.bloqueada ? [{ chave: `eb-bloqueada:${p.pool}`, nivel: 'aviso' as const, texto: `EngineBridge: ${p.pool} bloqueada à mão (não recebe trabalho)` }] : []),
     ...(p.suspensa_ate ? [{ chave: `eb-suspensa:${p.pool}`, nivel: 'aviso' as const, texto: `EngineBridge: ${p.pool} suspensa por cota até ${dataHora(p.suspensa_ate)}` }] : []),
   ]) },
+  // Agendados (Nei, 02/12): etapa MCP numa conta sem login no conector vai recusar (não publica).
+  { id: 'agendados', grupo: 'agendados', avaliar: (g) => (g.agendados?.dados?.agendados ?? []).flatMap((a) => (a.alertas ?? [])
+    .map((t) => ({ chave: `agendado-conector:${a.id}:${t.split(':')[0]}`, nivel: 'aviso' as const, texto: `Agendado ${a.nome}: ${t}` }))) },
   { id: 'terminal-interrompido', grupo: 'terminais', avaliar: (g) => (g.terminais.dados?.interrompidos ?? [])
     .map((t) => ({ chave: `terminal-interrompido:${t.session_id}`, nivel: 'aviso' as const, texto: `Terminal interrompido em ${t.projeto}` })) },
 ];

@@ -22,12 +22,14 @@ describe('motor-troca no painel', () => {
     expect((await trocarMotor(d, '{"acao":"motor","servico":"v3","motor":"codex"}')).status).toBe(200);
     expect((await trocarMotor(d, '{"acao":"tudo","plataforma":"claude","conta":"inematds"}')).status).toBe(200);
     expect((await trocarMotor(d, '{"acao":"conta","plataforma":"codex","conta":"tec"}')).status).toBe(200);
-    expect(ch).toEqual([['motor', 'v3', 'codex'], ['tudo', 'claude', 'inematds'], ['conta', 'codex', 'tec']]);
+    expect((await trocarMotor(d, '{"acao":"motor","servico":"ag:clima","motor":"claude"}')).status).toBe(200);
+    expect((await trocarMotor(d, '{"acao":"motor","servico":"agendados","motor":"codex"}')).status).toBe(200);
+    expect(ch).toEqual([['motor', 'v3', 'codex'], ['tudo', 'claude', 'inematds'], ['conta', 'codex', 'tec'], ['motor', 'ag:clima', 'claude'], ['motor', 'agendados', 'codex']]);
     for (const ruim of ['{"acao":"motor","servico":"traducao","motor":"codex"}', '{"acao":"conta","plataforma":"claude","conta":"tec"}',
-      '{"acao":"motor","servico":"v3;rm -rf","motor":"claude"}', '{"acao":"motor","servico":"v3","motor":"openrouter"}', 'nada']) {
+      '{"acao":"motor","servico":"v3;rm -rf","motor":"claude"}', '{"acao":"motor","servico":"ag:../etc","motor":"claude"}', '{"acao":"motor","servico":"ag:","motor":"claude"}', '{"acao":"motor","servico":"v3","motor":"openrouter"}', 'nada']) {
       expect((await trocarMotor(d, ruim)).status).toBe(400);
     }
-    expect(ch.length).toBe(3);
+    expect(ch.length).toBe(5);
   });
 
   it('na 3142 o POST exige Bearer', async () => {

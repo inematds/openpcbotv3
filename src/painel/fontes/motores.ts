@@ -73,10 +73,7 @@ export async function coletarEngineBridge(d: DepsPainel) {
     ollama: env[`INEMA_OLLAMA_${n}`] || null,
   }));
   // Serviços × motor × conta em uso (02/12): o motor-troca lê os arquivos e o ambiente de cada processo.
-  const st = await d.cache.obter('motores:troca', 15_000, async () => {
-    const r = await d.exec(d.caminhos.scriptMotorTroca, ['status'], 10_000);
-    try { return r.ok ? (JSON.parse(r.stdout) as StatusTroca) : null; } catch { return null; }
-  });
+  const st = await lerStatusTroca(d);
   if (!st) ausentes.push('motor-troca status');
   const ex = await d.cache.obter('motores:exec', 600_000, () => lerExecucoes(d, DIAS_MOTORES));
   const dia = ex.filter((e) => e.t >= agora - 86400);
@@ -87,13 +84,31 @@ export async function coletarEngineBridge(d: DepsPainel) {
     servicos: st?.servicos ?? [], contas: st?.contas ?? null, modelos_mudou_em: envMudou, execucoes_24h: Object.entries(porMotor).map(([k, v]) => ({ motor: k, ...v })).sort((a, b) => b.ok + b.erro - a.ok - a.erro), erros_24h: erros }, ausentes };
 }
 
+function lerStatusTroca(d: DepsPainel): Promise<StatusTroca | null> {
+  return d.cache.obter('motores:troca', 15_000, async () => {
+    const r = await d.exec(d.caminhos.scriptMotorTroca, ['status'], 15_000);
+    try { return r.ok ? (JSON.parse(r.stdout) as StatusTroca) : null; } catch { return null; }
+  });
+}
+
+export interface EtapaAgendada { etapa: string; motor: string; modelo: string | null; esforco: string | null; capacidade?: string | null; trocavel: boolean; motivo: string | null; alerta?: string | null }
+export interface Agendado { id: string; nome: string; timers: string[]; cron: string[]; motor: string | null; trocavel: boolean; etapas: EtapaAgendada[]; conta: Record<string, string>; alertas?: string[]; motivo?: string; arquivo?: string }
+
+/** Card Agendados (Nei, 02/12/2026): cron e timers que chamam IA, com plataforma, modelo e esforço de cada etapa. */
+export async function coletarAgendados(d: DepsPainel) {
+  const st = await lerStatusTroca(d);
+  return { dados: { agendados: st?.agendados ?? [], contas: st?.contas ?? null }, ausentes: st ? [] : ['motor-troca status'] };
+}
+
 interface StatusTroca {
+  agendados: Agendado[];
   servicos: { id: string; nome: string; motor: string | null; conta: string | null; diverge: boolean; trocavel: boolean; motivo: string | null; arquivo: string }[];
   contas: Record<string, { escolhida: string; opcoes: string[] }>;
 }
 
 // Lista FECHADA do que o painel pode pedir (a rota sai por ccc.inema.pro): nada de texto livre.
-const SERV_TROCA = new Set(['exb', 'v3', 'inemaccbot', 'aventuras', 'continua', 'todos']);
+const SERV_TROCA = new Set(['exb', 'v3', 'inemaccbot', 'aventuras', 'todos', 'agendados']);
+const AG_ID = /^ag:[a-z0-9-]{1,40}$/;  // o motor-troca confere o id na lista fechada dele
 const MOTOR_TROCA = new Set(['claude', 'codex']);
 const CONTA_TROCA: Record<string, Set<string>> = { claude: new Set(['nei', 'inematds']), codex: new Set(['nei', 'inematds', 'tec']) };
 
@@ -104,7 +119,7 @@ export async function trocarMotor(d: DepsPainel, corpoBruto: string): Promise<{ 
   try { b = JSON.parse(corpoBruto || '{}') as Record<string, unknown>; } catch { return { status: 400, corpo: { erro: 'JSON inválido' } }; }
   const s = (k: string) => (typeof b[k] === 'string' ? (b[k] as string) : '');
   let args: string[];
-  if (s('acao') === 'motor' && SERV_TROCA.has(s('servico')) && MOTOR_TROCA.has(s('motor'))) args = ['motor', s('servico'), s('motor')];
+  if (s('acao') === 'motor' && (SERV_TROCA.has(s('servico')) || AG_ID.test(s('servico'))) && MOTOR_TROCA.has(s('motor'))) args = ['motor', s('servico'), s('motor')];
   else if ((s('acao') === 'conta' || s('acao') === 'tudo') && MOTOR_TROCA.has(s('plataforma')) && CONTA_TROCA[s('plataforma')].has(s('conta'))) args = [s('acao'), s('plataforma'), s('conta')];
   else return { status: 400, corpo: { erro: 'pedido fora da lista (serviço, motor ou conta)' } };
   const r = await d.exec(d.caminhos.scriptMotorTroca, args, 30_000);
