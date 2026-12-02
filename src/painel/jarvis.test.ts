@@ -16,12 +16,14 @@ describe('tela JARVIS', () => {
     expect(JARVIS_JS).not.toContain('${');
   });
 
-  it('a página lê /api/painel, não tem mais o botão do clássico e só escreve pelo Assumir e pela conversa (com X-Painel)', () => {
+  it('a página lê /api/painel, não tem mais o botão do clássico e só escreve pelo Assumir, pela conversa e pela troca de motor do EngineBridge (com X-Painel)', () => {
     expect(JARVIS_HTML).toContain("fetch('/api/painel'");
     // Clássico desativado em 20/11 (/painel leva ao Jarvis): o botão ficou sem função e saiu em 01/12.
     expect(JARVIS_HTML).not.toContain('href="/painel"');
     expect(JARVIS_JS).not.toContain('/api/vagas');
-    expect(JARVIS_JS.match(/method:'POST'/g)?.length).toBe(2);
+    expect(JARVIS_JS.match(/method:'POST'/g)?.length).toBe(3);
+    // 02/12: troca de motor/conta no card EngineBridge; o cabeçalho X-Painel vai no objeto hd.
+    expect(JARVIS_JS).toMatch(/hd=\{'Content-Type':'application\/json','X-Painel':'1'\}[\s\S]{0,200}fetch\('\/api\/motores\/trocar',\{method:'POST'[^}]*headers:hd/);
     expect(JARVIS_JS).toMatch(/fetch\('\/api\/painel\/chat',\{method:'POST'[^}]*'X-Painel':'1'/);
     expect(JARVIS_JS).toMatch(/fetch\('\/api\/painel\/terminal\/enviar',\{method:'POST'[^}]*'X-Painel':'1'/);
   });

@@ -70,13 +70,47 @@ export async function coletarEngineBridge(d: DepsPainel) {
     nivel: n,
     claude: env[`INEMA_CLAUDE_${n}`] || null, claude_esforco: env[`INEMA_CLAUDE_${n}_EFFORT`] || null,
     codex: env[`INEMA_CODEX_${n}`] || null, codex_esforco: env[`INEMA_CODEX_${n}_EFFORT`] || null,
+    ollama: env[`INEMA_OLLAMA_${n}`] || null,
   }));
+  // Serviços × motor × conta em uso (02/12): o motor-troca lê os arquivos e o ambiente de cada processo.
+  const st = await d.cache.obter('motores:troca', 15_000, async () => {
+    const r = await d.exec(d.caminhos.scriptMotorTroca, ['status'], 10_000);
+    try { return r.ok ? (JSON.parse(r.stdout) as StatusTroca) : null; } catch { return null; }
+  });
+  if (!st) ausentes.push('motor-troca status');
   const ex = await d.cache.obter('motores:exec', 600_000, () => lerExecucoes(d, DIAS_MOTORES));
   const dia = ex.filter((e) => e.t >= agora - 86400);
   const porMotor: Record<string, { ok: number; erro: number; seg?: number }> = {};
   for (const e of dia) { const k = e.motor + ' · ' + e.modelo; porMotor[k] = porMotor[k] ?? { ok: 0, erro: 0 }; if (e.status === 'ok') porMotor[k].ok++; else porMotor[k].erro++; }
   const erros = dia.filter((e) => e.status !== 'ok').slice(-10).reverse().map((e) => ({ quando: Math.round(e.t), projeto: e.projeto, etapa: e.etapa, motor: e.motor, modelo: e.modelo, erro: e.erro ?? e.status }));
-  return { dados: { pools, conta_claude: claude, conta_codex: codexHome ? codexHome.split('/').pop() : null, niveis, modelos_mudou_em: envMudou, execucoes_24h: Object.entries(porMotor).map(([k, v]) => ({ motor: k, ...v })).sort((a, b) => b.ok + b.erro - a.ok - a.erro), erros_24h: erros }, ausentes };
+  return { dados: { pools, conta_claude: claude, conta_codex: codexHome ? codexHome.split('/').pop() : null, niveis,
+    servicos: st?.servicos ?? [], contas: st?.contas ?? null, modelos_mudou_em: envMudou, execucoes_24h: Object.entries(porMotor).map(([k, v]) => ({ motor: k, ...v })).sort((a, b) => b.ok + b.erro - a.ok - a.erro), erros_24h: erros }, ausentes };
+}
+
+interface StatusTroca {
+  servicos: { id: string; nome: string; motor: string | null; conta: string | null; diverge: boolean; trocavel: boolean; motivo: string | null; arquivo: string }[];
+  contas: Record<string, { escolhida: string; opcoes: string[] }>;
+}
+
+// Lista FECHADA do que o painel pode pedir (a rota sai por ccc.inema.pro): nada de texto livre.
+const SERV_TROCA = new Set(['exb', 'v3', 'inemaccbot', 'aventuras', 'continua', 'todos']);
+const MOTOR_TROCA = new Set(['claude', 'codex']);
+const CONTA_TROCA: Record<string, Set<string>> = { claude: new Set(['nei', 'inematds']), codex: new Set(['nei', 'inematds', 'tec']) };
+
+/** POST {acao:'motor', servico, motor} | {acao:'conta', plataforma, conta} | {acao:'tudo', plataforma, conta}.
+ *  Quem chama já autenticou (Bearer na 3142; sessão + X-Painel na 3143). */
+export async function trocarMotor(d: DepsPainel, corpoBruto: string): Promise<{ status: number; corpo: unknown }> {
+  let b: Record<string, unknown>;
+  try { b = JSON.parse(corpoBruto || '{}') as Record<string, unknown>; } catch { return { status: 400, corpo: { erro: 'JSON inválido' } }; }
+  const s = (k: string) => (typeof b[k] === 'string' ? (b[k] as string) : '');
+  let args: string[];
+  if (s('acao') === 'motor' && SERV_TROCA.has(s('servico')) && MOTOR_TROCA.has(s('motor'))) args = ['motor', s('servico'), s('motor')];
+  else if ((s('acao') === 'conta' || s('acao') === 'tudo') && MOTOR_TROCA.has(s('plataforma')) && CONTA_TROCA[s('plataforma')].has(s('conta'))) args = [s('acao'), s('plataforma'), s('conta')];
+  else return { status: 400, corpo: { erro: 'pedido fora da lista (serviço, motor ou conta)' } };
+  const r = await d.exec(d.caminhos.scriptMotorTroca, args, 30_000);
+  d.cache.apagar('motores:troca'); d.cache.apagar('painel');
+  if (!r.ok) return { status: 500, corpo: { erro: 'o motor-troca recusou', saida: (r.stderr || r.stdout || r.erro || '').slice(-500) } };
+  try { return { status: 200, corpo: JSON.parse(r.stdout) as unknown }; } catch { return { status: 200, corpo: { ok: true, saida: r.stdout.slice(0, 500) } }; }
 }
 
 export interface Quarentena { etapa: string; de: string; para: string; desde: number; limpas: number; precisa: number }

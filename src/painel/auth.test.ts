@@ -97,16 +97,19 @@ describe('Cloudflare Access (JWT local)', () => {
 describe('servidor do painel (porta própria com login)', () => {
   let srv: Server; let base = '';
   const chamadas: string[][] = [];
+  const chamadasMt: string[][] = [];
   beforeAll(async () => {
     gravarHash(await gerarHash(SENHA), arqSenha);
     const vj = join(dir, 'vagas.json');
     writeFileSync(vj, JSON.stringify({ gpu: 1, _teto: { gpu: 2 } }));
     const script = join(dir, 'vagas'); writeFileSync(script, '#!/bin/sh\n');
+    const scriptMt = join(dir, 'motor-troca'); writeFileSync(scriptMt, '#!/bin/sh\n');
     const exec: Executor = async (cmd, args) => {
+      if (cmd === scriptMt) { chamadasMt.push(args); return { ok: true, stdout: '{"ok":true,"mudou":[],"reiniciando":[],"pulados":{}}', stderr: '', codigo: 0 }; }
       if (cmd !== script) return { ok: false, stdout: '', stderr: '', codigo: null };
       chamadas.push([cmd, ...args]); return { ok: true, stdout: 'ok', stderr: '', codigo: 0 };
     };
-    const caminhos = caminhosPadrao(dir, dir); caminhos.vagasJson = vj; caminhos.scriptVagas = script;
+    const caminhos = caminhosPadrao(dir, dir); caminhos.vagasJson = vj; caminhos.scriptVagas = script; caminhos.scriptMotorTroca = scriptMt;
     const deps: DepsPainel = { versao: 't', caminhos, exec, agora: () => T, cache: new Cache(), concorrenciaV3: {}, fetch: certsFetch, sitesLigado: false, porSessao: true };
     srv = criarServidorPainel({ deps, sessoes: new Sessoes(null), arqSenha, access: new VerificadorAccess(ACCESS, certsFetch, () => T) });
     await new Promise<void>((r) => srv.listen(0, '127.0.0.1', r));
@@ -168,6 +171,19 @@ describe('servidor do painel (porta própria com login)', () => {
     expect(ok.status).toBe(200);
     expect(chamadas.length).toBe(1);
     expect(chamadas[0].slice(1)).toEqual(['gpu', '2']);
+  });
+  it('POST /api/motores/trocar (02/12): sem sessão 401; sem marca/Origin estranha 403; com sessão 200; fora da lista 400', async () => {
+    const ck = ((await login(SENHA, '10.0.0.5')).headers.get('set-cookie') ?? '').split(';')[0];
+    const host = base.replace('http://', '');
+    const post = (h: Record<string, string>, body = '{"acao":"tudo","plataforma":"claude","conta":"inematds"}') => fetch(`${base}/api/motores/trocar`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...h }, body });
+    expect((await post({ 'X-Painel': '1' })).status).toBe(401);
+    expect((await post({ Cookie: ck })).status).toBe(403);
+    expect((await post({ Cookie: ck, 'X-Painel': '1', Origin: 'https://malicioso.example' })).status).toBe(403);
+    const escritas = () => chamadasMt.filter((a) => a[0] !== 'status');  // status = leitura do card pelo /api/painel
+    expect(escritas()).toEqual([]);
+    expect((await post({ Cookie: ck, 'X-Painel': '1', Origin: `http://${host}` })).status).toBe(200);
+    expect((await post({ Cookie: ck, 'X-Painel': '1', Origin: `http://${host}` }, '{"acao":"conta","plataforma":"claude","conta":"tec"}')).status).toBe(400);
+    expect(escritas()).toEqual([['tudo', 'claude', 'inematds']]);
   });
   it('JWT do Access válido autentica sem senha; inválido não', async () => {
     expect((await fetch(`${base}/api/painel`, { headers: { 'Cf-Access-Jwt-Assertion': jwt(corpoOk) } })).status).toBe(200);

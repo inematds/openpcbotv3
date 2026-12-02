@@ -29,6 +29,8 @@ export interface Caminhos {
   vagasJson: string;
   scriptFilaVaga: string;
   scriptVagas: string;
+  /** EngineBridge: mostra e troca motor/conta (02/12/2026). */
+  scriptMotorTroca: string;
   scriptTerminais: string;
   claudeProjetos: string;
   terminaisEstado: string;
@@ -82,6 +84,7 @@ export function caminhosPadrao(home = homedir(), raizBot = process.cwd()): Camin
     vagasJson: process.env.VAGAS_ARQ || h('.config/inema/vagas.json'),
     scriptFilaVaga: h('projetos/wifi/scripts/fila-vaga'),
     scriptVagas: h('projetos/wifi/scripts/vagas'),
+    scriptMotorTroca: h('projetos/enginebridge/scripts/motor-troca'),
     scriptTerminais: h('projetos/wifi/scripts/terminais'),
     claudeProjetos: h('.claude/projects'),
     terminaisEstado: resolve(process.env.TERMINAIS_DIR || h('.local/share/inema/terminais'), 'estado'),

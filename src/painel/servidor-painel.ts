@@ -10,6 +10,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 
 import { enviarComId, painelEmCache, tratarPainel } from './http-painel.js';
 import { mudarVagas } from './fontes/vagas.js';
+import { trocarMotor } from './fontes/motores.js';
 import { novoTerminal } from './fontes/assumir.js';
 import { JARVIS_HTML } from './tela/jarvis.js';
 import { PAINEL_HTML } from './tela/pagina.js';
@@ -159,10 +160,11 @@ export function criarServidorPainel(o: OpcoesServidor): Server {
       const ehTela = ((p === '/' || p === '/painel' || p === '/jarvis') && m === 'GET') || ehBombando;
       const ehApi = (p === '/api/painel' || p.startsWith('/api/painel/')) && m === 'GET';
       const ehVagas = p === '/api/vagas';
+      const ehMotores = p === '/api/motores/trocar';
       const ehEnviar = p === '/api/painel/terminal/enviar';
       const ehChat = p === '/api/painel/chat' && m === 'POST';
       const ehNovo = p === '/api/painel/terminal/novo';
-      if (!ehTela && !ehApi && !ehVagas && !ehEnviar && !ehChat && !ehNovo) { json(res, 404, { erro: 'rota' }); return; }
+      if (!ehTela && !ehApi && !ehVagas && !ehMotores && !ehEnviar && !ehChat && !ehNovo) { json(res, 404, { erro: 'rota' }); return; }
 
       const quem = await autenticado(req, res);
       if (!quem) {
@@ -194,6 +196,14 @@ export function criarServidorPainel(o: OpcoesServidor): Server {
         let bruto = '';
         try { bruto = await corpo(req, 8192); } catch { json(res, 413, { erro: 'grande' }); return; }
         const r = o.deps.conversa.enviar(bruto, `${quem.via}:${ipCliente(req)}`);
+        json(res, r.status, r.corpo); return;
+      }
+      if (ehMotores) {
+        if (m !== 'POST') { json(res, 405, { erro: 'use POST' }); return; }
+        if (req.headers['x-painel'] !== '1' || !mesmaOrigem(req)) { json(res, 403, { erro: 'pedido sem a marca do painel (CSRF)' }); return; }
+        let bruto = '';
+        try { bruto = await corpo(req); } catch { json(res, 413, { erro: 'grande' }); return; }
+        const r = await trocarMotor(o.deps, bruto);
         json(res, r.status, r.corpo); return;
       }
       if (ehVagas) {

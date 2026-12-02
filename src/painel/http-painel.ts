@@ -18,6 +18,7 @@ import { lerFim } from './util.js';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { mudarVagas } from './fontes/vagas.js';
+import { trocarMotor } from './fontes/motores.js';
 import { JARVIS_HTML } from './tela/jarvis.js';
 import { PAINEL_HTML } from './tela/pagina.js';
 import type { DepsPainel } from './tipos.js';
@@ -90,6 +91,15 @@ export async function tratarPainel(req: IncomingMessage, res: ServerResponse, ur
     const r = await mudarVagas(d, req.headers.authorization, bruto);
     json(res, r.status, r.corpo);
     return true;
+  }
+  if (p === '/api/motores/trocar') {
+    // Troca de motor/conta do card EngineBridge (02/12): na 3142 só com Bearer; a 3143 trata antes (sessão + CSRF).
+    if (req.method !== 'POST') { json(res, 405, { erro: 'use POST' }); return true; }
+    if (!d.token || req.headers.authorization !== `Bearer ${d.token}`) { json(res, 401, { erro: 'token Bearer obrigatório' }); return true; }
+    let bruto = '';
+    try { bruto = await corpo(req); } catch { json(res, 413, { erro: 'corpo grande demais' }); return true; }
+    const r = await trocarMotor(d, bruto);
+    json(res, r.status, r.corpo); return true;
   }
   if (p === '/api/painel/chat' && req.method === 'GET') {
     json(res, 200, { ligado: conversaLigada() && !!d.conversa, msgs: d.conversa ? d.conversa.desde(Number(url.searchParams.get('desde')) || 0) : [] });

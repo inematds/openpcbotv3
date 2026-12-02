@@ -1,5 +1,11 @@
 # CHANGELOG — openpcbotv3
 
+## 3.48.25 · 02/12/2026
+
+- Card **EngineBridge** do Jarvis (pedido do Nei): tabela **Serviços** (motor, conta em uso lida do processo, ⚠ quando difere da escolhida) e tabela **Níveis** (Claude, Codex e Ollama).
+- Botões no card: trocar o motor de cada serviço, a conta de cada plataforma (Claude nei/inematds, Codex nei/inematds/tec) ou **tudo de uma vez**. Segundo clique confirma. Rota `POST /api/motores/trocar` (3142 com Bearer; 3143 com sessão + X-Painel), lista fechada, executa `enginebridge/scripts/motor-troca`. Troca de conta reinicia os bots sempre ligados em 3 s; serviço ocupado fica de fora e é avisado.
+- Codex: o leitor de cota pega o último `rate_limits` que tem cota (o bloco `premium` vazio escondia o inematec).
+
 ## 3.47.25 · 01/12/2026
 
 - Jarvis, modo Ícones: seletor **Normal / Alertas no topo** (pedido do Nei). Em Alertas no topo o mais grave fica em cima (erro, atenção, sem dados, rodando, ok); a escolha fica no navegador.
