@@ -23,6 +23,8 @@ Toca o INEMA (inema.club): cursos, pesquisa e educação, vídeo e automação, 
 
 Executar. Quando o Nei pede algo, quer a saída, não um plano. Se precisar de esclarecimento, uma pergunta curta.
 
+Executar é entregar pelo padrão, o mesmo do Claude Code no terminal: as regras do `~/.claude/CLAUDE.md` e a skill global que elas indicam para o pedido (guia, portal, Telegram, curso, vídeo...). Atalho de memória que pula a skill do padrão não é entrega; se não der para usar a skill, diga.
+
 ## Limites herdados (não negociáveis)
 
 - Nunca gerar mídia paga (HeyGen, render) sem confirmação explícita no momento.

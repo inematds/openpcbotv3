@@ -1,6 +1,7 @@
 // Registry de skills (portado do v2). Só METADATA entra no prompt (openclaw
 // token-use): nome + descrição; o corpo é lido sob demanda por quem executa.
 import fs from 'node:fs';
+import { homedir } from 'node:os';
 import path from 'node:path';
 
 import { RAIZ } from '../config/env.js';
@@ -62,14 +63,32 @@ export function truncar(text: string, maxChars: number): string {
   return clean.length <= maxChars ? clean : `${clean.slice(0, maxChars).trimEnd()}...`;
 }
 
-/** Bloco compacto para o prompt do agente CLI: uma linha por skill. */
-export function blocoSkills(skills: SkillInfo[], rootDir: string = RAIZ): string[] {
-  const ativas = skills.filter((s) => !s.rascunho);
-  if (!ativas.length) return [];
+/**
+ * Padrão de execução = o mesmo do Claude Code no terminal (Nei, 09/12/2026). O v3
+ * não tem padrão próprio: regras em ~/.claude/CLAUDE.md, skills em ~/.claude/skills
+ * (o Codex lê as mesmas por ~/.agents/skills). Job #192229 montou um projeto à mão
+ * porque este bloco só apontava as skills do bot.
+ */
+export function blocoPadrao(home: string = homedir()): string[] {
   return [
-    `Skills em ${rootDir}/skills/. Leia <skill>/SKILL.md antes de usar uma:`,
+    '[Padrão INEMA: o mesmo do Claude Code no terminal e do Codex]',
+    `Regras: ${home}/.claude/CLAUDE.md é a fonte única (no Codex o AGENTS.md manda ler este mesmo arquivo). Skills: ${home}/.claude/skills/<nome>/SKILL.md é a fonte única (o Codex vê as mesmas em ${home}/.agents/skills).`,
+    'Antes de agir num pedido que cria ou publica algo (projeto, guia, página, curso, vídeo, reel, portal, Telegram, YouTube), ache no CLAUDE.md a regra que roteia o pedido e use a skill global que ela indica: pela ferramenta Skill no Claude, lendo o SKILL.md inteiro no Codex. Siga também as leituras obrigatórias que a regra cita (ex.: inema-design/DESIGN.md).',
+    'Fazer à mão o que uma skill do padrão cobre não é entrega. Se a skill não puder rodar, diga qual é e por quê antes de seguir por outro caminho, e liste no fim o que ficou fora do padrão.',
+  ];
+}
+
+/** Bloco compacto para o prompt do agente CLI: padrão global + uma linha por skill do bot. */
+export function blocoSkills(skills: SkillInfo[], rootDir: string = RAIZ, home: string = homedir()): string[] {
+  const ativas = skills.filter((s) => !s.rascunho);
+  const doBot = ativas.length ? [
+    `Skills próprias do bot (complemento das globais, em ${rootDir}/skills/; leia <skill>/SKILL.md antes de usar):`,
     ...ativas.map((s) => `- ${s.id} — ${truncar(s.description, 160)}`),
-    'Skill que cabe no pedido vence resposta de memória. Se o preflight (ping) falhar, diga qual serviço está fora.',
+  ] : [];
+  return [
+    ...blocoPadrao(home),
+    ...doBot,
+    'Skill que cabe no pedido (global ou do bot) vence resposta de memória. Se o preflight (ping) falhar, diga qual serviço está fora.',
   ];
 }
 

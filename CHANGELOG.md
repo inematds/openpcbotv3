@@ -1,5 +1,11 @@
 # CHANGELOG — openpcbotv3
 
+## 3.51.30 · 09/12/2026
+
+- Padrão único com o terminal: o bloco de skills do prompt (Claude e Codex) abre com `blocoPadrao()`. Ele aponta `~/.claude/CLAUDE.md` e `~/.claude/skills` como fonte única, manda usar a skill global que a regra indica (guia, portal, Telegram...) e diz que fazer à mão não é entrega. As skills do bot viram complemento. A IDENTIDADE define executar como entregar pelo padrão. Motivo: o job #192229 montou o resposta-primeiro sem nenhuma skill.
+- Fora do repo: 39 skills de `~/.claude/skills` que faltavam ao Codex foram ligadas por link em `~/.agents/skills`, de modo que ficam sempre iguais à fonte.
+- Teste novo `src/orquestrador/skills.test.ts`. Ensaio com o prompt real nos dois motores: ambos roteiam pelo projetos-landing-guia, pelo atualiza-portal e pelo postar-telegram.
+
 ## 3.51.29 · 09/12/2026
 
 - Card EngineBridge: esforço padrão (sem --model) do Claude e do Codex escolhido junto da conta por plataforma. Claude grava o effortLevel do modelo padrão no settings.json; Codex grava model_reasoning_effort no topo do config.toml (arquivo real, os links das contas ficam).
