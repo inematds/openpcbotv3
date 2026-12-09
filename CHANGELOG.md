@@ -1,5 +1,12 @@
 # CHANGELOG — openpcbotv3
 
+## 3.51.25 · 08/12/2026
+
+- Card **EngineBridge** do painel (pedido do Nei: "trocar o tradutor para o codex ou claude e escolher o modelo", "qual o engenho default do codex e do claude", "estatísticas além de 24 horas, dos últimos 7 dias"):
+  - **Tradutor (inema-traduz):** motor (claude/codex), modelo e esforço escolhidos no card; o painel reescreve só as linhas `INEMA_TRADUCAO_MOTOR/MODELO/EFFORT` do `~/.config/inema/modelos.env` e vale já na próxima tradução. Lista fechada: os modelos dos níveis do próprio modelos.env mais o padrão do inema-traduz de cada motor.
+  - **Motor padrão:** o resumo do card e a tabela nova mostram o modelo e o esforço que o Claude (settings.json da conta ativa) e o Codex (config.toml do CODEX_HOME ativo) usam sem `--model`.
+  - **Últimos 7 dias:** execuções por dia, por motor · modelo e por projeto, e o total de 7 dias no resumo.
+
 ## 3.50.25 · 02/12/2026
 
 - Painel (pedido do Nei: "apareça também o % do consumo das 5 horas do Codex e do Claude"): no Jarvis, cada ícone de conta mostra "5 h X%" ao lado da semana (a cor segue a maior das duas), há a fila de anéis **Cota das 5 horas** com a hora em que zera, e o resumo do card cita as 5 h. Claude sem uso na janela aparece com 0% em vez de sumir. Codex Business (nei) não tem janela de 5 h, só a semana.

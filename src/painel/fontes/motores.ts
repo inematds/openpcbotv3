@@ -6,7 +6,7 @@
 // ainda não teve QUARENTENA_LIMPAS execuções limpas seguidas, nem o OK do Nei (Nei, 01/12: "sai com ok ou após 10 limpas").
 // O OK fica em ~/.config/inema/motores-quarentena-ok.json ({"projeto" ou "projeto/etapa": data do OK}), gravado pelo
 // comando motor-ok do hub; vale para trocas até a data do OK. A quarentena não muda o nível, só põe tarja.
-import { statSync } from 'node:fs';
+import { renameSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 import { abrirSomenteLeitura } from './bots.js';
@@ -62,6 +62,9 @@ export async function coletarEngineBridge(d: DepsPainel) {
   } catch { ausentes.push('estado do EngineBridge'); }
   const claude = lerEnv(lerTexto(join(h, '.config/inema/claude-conta.env'))).CONTA ?? null;
   const codexHome = lerEnv(lerTexto(join(h, '.config/inema/codex-conta.env'))).CODEX_HOME ?? null;
+  // Motor padrão de cada plataforma (Nei, 08/12/2026): o que o terminal usa sem --model.
+  const padrao_claude = padraoClaude(join(h, claude === 'inematds' ? '.claude-inematds' : '.claude'));
+  const padrao_codex = padraoCodex(codexHome || join(h, '.codex'));
   const envArq = join(h, '.config/inema/modelos.env'), env = lerEnv(lerTexto(envArq));
   if (!Object.keys(env).length) ausentes.push('modelos.env');
   let envMudou: number | null = null;
@@ -80,8 +83,76 @@ export async function coletarEngineBridge(d: DepsPainel) {
   const porMotor: Record<string, { ok: number; erro: number; seg?: number }> = {};
   for (const e of dia) { const k = e.motor + ' · ' + e.modelo; porMotor[k] = porMotor[k] ?? { ok: 0, erro: 0 }; if (e.status === 'ok') porMotor[k].ok++; else porMotor[k].erro++; }
   const erros = dia.filter((e) => e.status !== 'ok').slice(-10).reverse().map((e) => ({ quando: Math.round(e.t), projeto: e.projeto, etapa: e.etapa, motor: e.motor, modelo: e.modelo, erro: e.erro ?? e.status }));
-  return { dados: { pools, conta_claude: claude, conta_codex: codexHome ? codexHome.split('/').pop() : null, niveis,
-    servicos: st?.servicos ?? [], contas: st?.contas ?? null, modelos_mudou_em: envMudou, execucoes_24h: Object.entries(porMotor).map(([k, v]) => ({ motor: k, ...v })).sort((a, b) => b.ok + b.erro - a.ok - a.erro), erros_24h: erros }, ausentes };
+  return { dados: { pools, conta_claude: claude, conta_codex: codexHome ? codexHome.split('/').pop() : null, niveis, padrao_claude, padrao_codex,
+    traducao: traducaoAtual(env),
+    servicos: st?.servicos ?? [], contas: st?.contas ?? null, modelos_mudou_em: envMudou, execucoes_24h: Object.entries(porMotor).map(([k, v]) => ({ motor: k, ...v })).sort((a, b) => b.ok + b.erro - a.ok - a.erro), erros_24h: erros,
+    ...semana(ex, agora) }, ausentes };
+}
+
+/** Últimos 7 dias (Nei, 08/12/2026): por dia, por motor · modelo e por projeto. */
+export function semana(ex: Exec[], agora: number) {
+  const sete = ex.filter((e) => e.t >= agora - 7 * 86400);
+  const conta = (chave: (e: Exec) => string) => {
+    const m: Record<string, { ok: number; erro: number }> = {};
+    for (const e of sete) { const k = chave(e); m[k] = m[k] ?? { ok: 0, erro: 0 }; if (e.status === 'ok') m[k].ok++; else m[k].erro++; }
+    return m;
+  };
+  const diaDe = (t: number) => { const x = new Date(t * 1000); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+  const pd = conta((e) => diaDe(e.t));
+  const por_dia_7d = Array.from({ length: 7 }, (_, i) => diaDe(agora - (6 - i) * 86400)).map((dia) => ({ dia, ok: pd[dia]?.ok ?? 0, erro: pd[dia]?.erro ?? 0 }));
+  const ord = (m: Record<string, { ok: number; erro: number }>, campo: string) => Object.entries(m).map(([k, v]) => ({ [campo]: k, ...v })).sort((a, b) => b.ok + b.erro - a.ok - a.erro);
+  return { por_dia_7d, execucoes_7d: ord(conta((e) => e.motor + ' · ' + e.modelo), 'motor'), projetos_7d: ord(conta((e) => e.projeto), 'projeto').slice(0, 12) };
+}
+
+/** Modelo e esforço padrão do Claude: settings.json da conta ("opus" → o id que aparece em modelSettings). */
+export function padraoClaude(dir: string): { modelo: string | null; id: string | null; esforco: string | null } {
+  const s = lerJson<{ model?: string; effortLevel?: string; modelSettings?: Record<string, { effortLevel?: string }> }>(join(dir, 'settings.json'));
+  const modelo = s?.model ?? null, ms = s?.modelSettings ?? {};
+  const id = !modelo ? null : modelo.startsWith('claude-') ? modelo : Object.keys(ms).filter((k) => k.startsWith(`claude-${modelo}-`)).sort().pop() ?? null;
+  return { modelo, id, esforco: (id && ms[id]?.effortLevel) || s?.effortLevel || null };
+}
+
+/** Modelo e esforço padrão do Codex: chaves do topo do config.toml do CODEX_HOME ativo. */
+export function padraoCodex(home: string): { modelo: string | null; esforco: string | null } {
+  const topo = (lerTexto(join(home, 'config.toml')) ?? '').split(/\n\s*\[/)[0];
+  const k = (n: string) => topo.match(new RegExp(`^\\s*${n}\\s*=\\s*"([^"]*)"`, 'm'))?.[1] ?? null;
+  return { modelo: k('model'), esforco: k('model_reasoning_effort') };
+}
+
+// Tradutor central (inema-traduz) pelo painel (Nei, 08/12/2026): motor, modelo e esforço em modelos.env.
+// Lista FECHADA: os modelos dos níveis do próprio modelos.env + o padrão do inema-traduz de cada motor.
+const ESFORCOS = ['', 'low', 'medium', 'high'];
+const PADRAO_TRADUCAO: Record<string, string> = { claude: 'claude-sonnet-5-5', codex: 'gpt-6-luna' };
+function opcoesTraducao(env: Record<string, string>): Record<string, string[]> {
+  const o: Record<string, string[]> = {};
+  for (const m of ['claude', 'codex']) {
+    const pre = `INEMA_${m.toUpperCase()}_`;
+    const v = Object.entries(env).filter(([k, x]) => k.startsWith(pre) && !k.endsWith('_EFFORT') && k !== 'INEMA_CLAUDE_BIN' && x).map(([, x]) => x);
+    const atual = env.INEMA_TRADUCAO_MOTOR === m ? env.INEMA_TRADUCAO_MODELO : '';
+    o[m] = [...new Set([PADRAO_TRADUCAO[m], ...v, ...(atual ? [atual] : [])])].filter((x) => /^[a-z0-9][a-z0-9.:_-]{1,60}$/i.test(x));
+  }
+  return o;
+}
+function traducaoAtual(env: Record<string, string>) {
+  return { motor: env.INEMA_TRADUCAO_MOTOR || 'claude', modelo: env.INEMA_TRADUCAO_MODELO || null, esforco: env.INEMA_TRADUCAO_EFFORT || '',
+    conta_claude: (env.INEMA_TRADUCAO_CLAUDE_DIR || '').replace(/^.*\.claude-?/, '') || 'nei', opcoes: opcoesTraducao(env), esforcos: ESFORCOS };
+}
+
+/** Troca o tradutor: reescreve só as 3 linhas INEMA_TRADUCAO_MOTOR/MODELO/EFFORT (o inema-traduz lê a cada chamada). */
+function trocarTraducao(d: DepsPainel, motor: string, modelo: string, esforco: string): { status: number; corpo: unknown } {
+  const arq = join(d.caminhos.home, '.config/inema/modelos.env'), txt = lerTexto(arq);
+  if (txt === null) return { status: 500, corpo: { erro: 'modelos.env não encontrado' } };
+  const env = lerEnv(txt);
+  if (!MOTOR_TROCA.has(motor) || !(opcoesTraducao(env)[motor] ?? []).includes(modelo) || !ESFORCOS.includes(esforco)) return { status: 400, corpo: { erro: 'tradutor fora da lista (motor, modelo ou esforço)' } };
+  const novo: Record<string, string> = { INEMA_TRADUCAO_MOTOR: motor, INEMA_TRADUCAO_MODELO: modelo, INEMA_TRADUCAO_EFFORT: esforco };
+  const vistos = new Set<string>();
+  let saida = txt.split('\n').map((l) => { const m = l.match(/^([A-Z0-9_]+)=/); if (m && m[1] in novo) { vistos.add(m[1]); return `${m[1]}=${novo[m[1]]}`; } return l; }).join('\n');
+  const faltam = Object.keys(novo).filter((k) => !vistos.has(k));
+  if (faltam.length) saida = saida.replace(/\n*$/, '\n') + faltam.map((k) => `${k}=${novo[k]}`).join('\n') + '\n';
+  const tmp = `${arq}.painel-tmp`;
+  writeFileSync(tmp, saida); renameSync(tmp, arq);
+  d.cache.apagar('painel');
+  return { status: 200, corpo: { ok: true, traducao: { motor, modelo, esforco } } };
 }
 
 function lerStatusTroca(d: DepsPainel): Promise<StatusTroca | null> {
@@ -118,6 +189,7 @@ export async function trocarMotor(d: DepsPainel, corpoBruto: string): Promise<{ 
   let b: Record<string, unknown>;
   try { b = JSON.parse(corpoBruto || '{}') as Record<string, unknown>; } catch { return { status: 400, corpo: { erro: 'JSON inválido' } }; }
   const s = (k: string) => (typeof b[k] === 'string' ? (b[k] as string) : '');
+  if (s('acao') === 'traducao') return trocarTraducao(d, s('motor'), s('modelo'), s('esforco'));
   let args: string[];
   if (s('acao') === 'motor' && (SERV_TROCA.has(s('servico')) || AG_ID.test(s('servico'))) && MOTOR_TROCA.has(s('motor'))) args = ['motor', s('servico'), s('motor')];
   else if ((s('acao') === 'conta' || s('acao') === 'tudo') && MOTOR_TROCA.has(s('plataforma')) && CONTA_TROCA[s('plataforma')].has(s('conta'))) args = [s('acao'), s('plataforma'), s('conta')];

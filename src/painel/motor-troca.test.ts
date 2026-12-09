@@ -47,3 +47,48 @@ describe('motor-troca no painel', () => {
     } finally { srv.close(); }
   });
 });
+
+describe('tradutor, motor padrão e 7 dias (08/12/2026)', () => {
+  it('troca o tradutor só dentro da lista e reescreve só as 3 linhas', async () => {
+    const { mkdtempSync, mkdirSync, writeFileSync, readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const home = mkdtempSync(join(tmpdir(), 'trad-'));
+    mkdirSync(join(home, '.config/inema'), { recursive: true });
+    const arq = join(home, '.config/inema/modelos.env');
+    writeFileSync(arq, '# c\nINEMA_CLAUDE_TOPO=claude-opus-5-5\nINEMA_CODEX_TOPO=gpt-6.2-sol\nINEMA_CODEX_TOPO_EFFORT=high\nINEMA_TRADUCAO_MOTOR=claude\nINEMA_TRADUCAO_MODELO=claude-sonnet-5-5\nINEMA_TRADUCAO_EFFORT=\nINEMA_TRADUCAO_ENXUTO=1\n');
+    const ch: string[][] = [];
+    const d = { ...deps(ch), caminhos: caminhosPadrao(home, home) } as DepsPainel;
+    expect((await trocarMotor(d, '{"acao":"traducao","motor":"codex","modelo":"gpt-6.2-sol","esforco":"medium"}')).status).toBe(200);
+    const txt = readFileSync(arq, 'utf8');
+    expect(txt).toContain('INEMA_TRADUCAO_MOTOR=codex\nINEMA_TRADUCAO_MODELO=gpt-6.2-sol\nINEMA_TRADUCAO_EFFORT=medium\nINEMA_TRADUCAO_ENXUTO=1');
+    expect(txt.startsWith('# c\nINEMA_CLAUDE_TOPO=claude-opus-5-5')).toBe(true);
+    for (const ruim of ['{"acao":"traducao","motor":"codex","modelo":"claude-opus-5-5","esforco":""}', '{"acao":"traducao","motor":"openrouter","modelo":"x","esforco":""}',
+      '{"acao":"traducao","motor":"codex","modelo":"gpt-6.2-sol\\nINEMA_X=1","esforco":""}', '{"acao":"traducao","motor":"codex","modelo":"gpt-6.2-sol","esforco":"max"}']) {
+      expect((await trocarMotor(d, ruim)).status).toBe(400);
+    }
+    expect(readFileSync(arq, 'utf8')).toBe(txt);
+    expect(ch.length).toBe(0);
+  });
+
+  it('lê o motor padrão do Claude e do Codex', async () => {
+    const { mkdtempSync, writeFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const { padraoClaude, padraoCodex } = await import('./fontes/motores.js');
+    const dir = mkdtempSync(join(tmpdir(), 'pad-'));
+    writeFileSync(join(dir, 'settings.json'), JSON.stringify({ model: 'opus', effortLevel: 'low', modelSettings: { 'claude-opus-5-5': { effortLevel: 'medium' }, 'claude-sonnet-5-5': {} } }));
+    writeFileSync(join(dir, 'config.toml'), 'model = "gpt-6.2-sol"\nmodel_reasoning_effort = "medium"\n[perfil.x]\nmodel = "outro"\n');
+    expect(padraoClaude(dir)).toEqual({ modelo: 'opus', id: 'claude-opus-5-5', esforco: 'medium' });
+    expect(padraoCodex(dir)).toEqual({ modelo: 'gpt-6.2-sol', esforco: 'medium' });
+  });
+
+  it('soma os últimos 7 dias por dia, motor e projeto', async () => {
+    const { semana } = await import('./fontes/motores.js');
+    const agora = Date.parse('2026-12-08T12:00:00') / 1000;
+    const e = (diasAtras: number, status: string, projeto = 'p') => ({ data: '', t: agora - diasAtras * 86400, etapa: 'e', motor: 'claude', modelo: 'm', esforco: '', status, projeto });
+    const r = semana([e(10, 'ok'), e(6, 'ok'), e(1, 'erro', 'q'), e(0, 'ok'), e(0, 'ok')], agora);
+    expect(r.por_dia_7d.length).toBe(7);
+    expect(r.por_dia_7d[6]).toEqual({ dia: '2026-12-08', ok: 2, erro: 0 });
+    expect(r.execucoes_7d).toEqual([{ motor: 'claude · m', ok: 3, erro: 1 }]);
+    expect(r.projetos_7d[0]).toEqual({ projeto: 'p', ok: 3, erro: 0 });
+  });
+});
