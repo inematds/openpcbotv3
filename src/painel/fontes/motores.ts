@@ -90,7 +90,7 @@ export async function coletarEngineBridge(d: DepsPainel) {
   const porMotor: Record<string, { ok: number; erro: number; seg?: number }> = {};
   for (const e of dia) { const k = e.motor + ' · ' + e.modelo; porMotor[k] = porMotor[k] ?? { ok: 0, erro: 0 }; if (e.status === 'ok') porMotor[k].ok++; else porMotor[k].erro++; }
   const erros = dia.filter((e) => e.status !== 'ok').slice(-10).reverse().map((e) => ({ quando: Math.round(e.t), projeto: e.projeto, etapa: e.etapa, motor: e.motor, modelo: e.modelo, erro: e.erro ?? e.status }));
-  return { dados: { pools, conta_claude: claude, conta_codex: codexHome ? codexHome.split('/').pop() : null, niveis, padrao_claude, padrao_codex,
+  return { dados: { pools, conta_claude: claude, conta_codex: codexHome ? contaCodexNome(codexHome) : null, niveis, padrao_claude, padrao_codex,
     traducao: traducaoAtual(env),
     servicos: st?.servicos ?? [], contas: st?.contas ?? null, modelos_mudou_em: envMudou, execucoes_24h: Object.entries(porMotor).map(([k, v]) => ({ motor: k, ...v })).sort((a, b) => b.ok + b.erro - a.ok - a.erro), erros_24h: erros,
     ...semana(ex, agora) }, ausentes };
@@ -255,4 +255,10 @@ export async function coletarMotores(d: DepsPainel) {
     };
   }).sort((a, b) => (b.quarentena.length - a.quarentena.length) || (b.ultimo - a.ultimo));
   return { dados: { motores, arquivo_nivel: '~/.config/inema/motores-nivel.json', limpas_para_sair: QUARENTENA_LIMPAS, comando_ok: 'motor-ok <projeto> [etapa]', janela_dias: DIAS_MOTORES }, ausentes };
+}
+
+// Nome da conta do Codex pela pasta (08/12/2026): .codex-2 = inematds, .codex-tec = tec, .codex = nei (banida 04/11).
+export function contaCodexNome(home: string): string {
+  const b = home.replace(/\/+$/, '').split('/').pop() ?? '';
+  return ({ '.codex': 'nei', '.codex-2': 'inematds', '.codex-tec': 'tec' } as Record<string, string>)[b] ?? b;
 }

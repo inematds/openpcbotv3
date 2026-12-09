@@ -7,7 +7,7 @@ import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { DepsPainel } from '../tipos.js';
-import { idadeArquivo, inicioDoDia, lerFim, lerJson, paraEpoch } from '../util.js';
+import { idadeArquivo, inicioDoDia, lerFim, lerJson, lerTexto, paraEpoch } from '../util.js';
 
 export interface Limite { nome: string; pct: number; reset_em: number | null; dias?: number | null }
 
@@ -25,7 +25,7 @@ export function rotuloConta(email: string | null | undefined, reserva: string): 
 /** Leitura mais velha que isso = conta fora do ar: some do painel e volta quando for usada. */
 export const CONTA_PARADA_S = 7 * 86400;
 
-export interface ContaCota { servico: 'Claude' | 'Codex'; conta: string; limites: Limite[]; idade_s: number | null; plano?: string | null; parada?: boolean }
+export interface ContaCota { servico: 'Claude' | 'Codex'; conta: string; limites: Limite[]; idade_s: number | null; plano?: string | null; parada?: boolean; padrao?: boolean }
 
 /** Um cache de cota por pasta de login: cc_limits_<uid>.json (~/.claude) e cc_limits_<uid>_<pasta>.json. */
 export function descobrirContasClaude(pasta: string, uid: number, home: string): { arquivo: string; cfg: string; reserva: string }[] {
@@ -41,6 +41,12 @@ export function descobrirContasClaude(pasta: string, uid: number, home: string):
     out.push({ arquivo: join(pasta, n), cfg: dir ? join(home, dir, '.claude.json') : join(home, '.claude.json'), reserva: dir ? dir.replace(/^\.claude-?/, '') || dir : 'padrão' });
   }
   return out;
+}
+
+/** Valor de CHAVE= num .env simples (claude-conta.env / codex-conta.env); null sem arquivo. */
+export function valorEnv(txt: string | null, chave: string): string | null {
+  const m = txt ? new RegExp(`^\\s*(?:export\\s+)?${chave}=["']?([^"'\\n]*)`, 'm').exec(txt) : null;
+  return m ? m[1].trim() : null;
 }
 
 /** E-mail do id_token do Codex (só o payload público; nenhum token sai daqui). */
@@ -169,6 +175,10 @@ export async function coletarCreditos(d: DepsPainel) {
   if (avj === null) ausentes.push('painel-avisos.json');
   // Todas as contas (20/11): cada login do Claude e cada CODEX_HOME, com os dias até zerar.
   const contas: ContaCota[] = [];
+  // Conta padrão de cada plataforma (claude-conta / codex-conta), marcada no gráfico (Nei, 08/12/2026).
+  const h = d.caminhos.home;
+  const ccPadrao = valorEnv(lerTexto(join(h, '.config/inema/claude-conta.env')), 'CONTA') || 'nei';
+  const cxPadrao = valorEnv(lerTexto(join(h, '.config/inema/codex-conta.env')), 'CODEX_HOME');
   const uid = process.getuid?.() ?? 1000;
   for (const c of descobrirContasClaude(d.caminhos.ccLimitesPasta, uid, d.caminhos.home)) {
     const j = lerJson<Record<string, unknown>>(c.arquivo);
@@ -177,7 +187,8 @@ export async function coletarCreditos(d: DepsPainel) {
     const idade = idadeArquivo(c.arquivo, agora);
     if (idade !== null && idade > CONTA_PARADA_S) continue;
     const email = (lerJson<{ oauthAccount?: { emailAddress?: string } }>(c.cfg))?.oauthAccount?.emailAddress;
-    contas.push({ servico: 'Claude', conta: rotuloConta(email, c.reserva), limites: lim.map((l) => ({ ...l, dias: l.nome === '5 horas' ? null : diasAte(l.reset_em, agora) })), idade_s: idadeArquivo(c.arquivo, agora) });
+    const padrao = ccPadrao === 'nei' ? c.cfg === join(h, '.claude.json') : c.cfg === join(h, '.claude-' + ccPadrao, '.claude.json');
+    contas.push({ servico: 'Claude', conta: rotuloConta(email, c.reserva), padrao, limites: lim.map((l) => ({ ...l, dias: l.nome === '5 horas' ? null : diasAte(l.reset_em, agora) })), idade_s: idadeArquivo(c.arquivo, agora) });
   }
   for (const ch of d.caminhos.codexHomes) {
     const x = await d.cache.obter(`cred:codex:${ch}`, 60_000, () => lerCodex(join(ch, 'sessions'), agora));
@@ -186,7 +197,7 @@ export async function coletarCreditos(d: DepsPainel) {
     // (Nei, 21/11: "o codex nei não está no ar"; 01/12: o inematec não tinha card).
     if (!x || (x.idade_s !== null && x.idade_s > CONTA_PARADA_S)) {
       if (!existsSync(join(ch, 'auth.json'))) continue;
-      contas.push({ servico: 'Codex', conta: nome, limites: [], idade_s: x?.idade_s ?? null, plano: x?.plano ?? null, parada: true });
+      contas.push({ servico: 'Codex', conta: nome, limites: [], idade_s: x?.idade_s ?? null, plano: x?.plano ?? null, parada: true, padrao: ch === cxPadrao });
       continue;
     }
     // Leitura velha cuja janela já passou: a cota zerou e não houve uso depois (Codex parado há dias).
@@ -195,7 +206,7 @@ export async function coletarCreditos(d: DepsPainel) {
       const nomeJ = j.janela_h === 168 ? 'Semana' : j.janela_h ? `Janela de ${j.janela_h} h` : 'Janela';
       return { nome: nomeJ + (zerou ? ' (zerou)' : ''), pct: zerou ? 0 : j.pct, reset_em: zerou ? null : j.reset_em, dias: zerou ? null : diasAte(j.reset_em, agora) };
     });
-    contas.push({ servico: 'Codex', conta: nome, limites, idade_s: x.idade_s, plano: x.plano });
+    contas.push({ servico: 'Codex', conta: nome, limites, idade_s: x.idade_s, plano: x.plano, padrao: ch === cxPadrao });
   }
   return { dados: { claude, codex, contas, custo_hoje: porProvedor, avisos: lerAvisos(avj, agora) }, ausentes };
 }

@@ -1,5 +1,10 @@
 # CHANGELOG — openpcbotv3
 
+## 3.51.27 · 08/12/2026
+
+- Conta do Codex com nome no card EngineBridge (inematds, tec) em vez da pasta ("2"); nei fora da troca de conta (banida 04/11).
+- Gráfico de cota por conta marca com ★ a conta padrão de cada plataforma (claude-conta / codex-conta).
+
 ## 3.51.26 · 08/12/2026
 
 - Resumo do card EngineBridge em linhas (Claude, Codex, Tradutor, 24 h, 7 dias); execuções no fim do card em tabelas com colunas 24 h e 7 dias (por motor · modelo e por projeto) e a tabela dia a dia com total.
