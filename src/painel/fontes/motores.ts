@@ -6,7 +6,7 @@
 // ainda não teve QUARENTENA_LIMPAS execuções limpas seguidas, nem o OK do Nei (Nei, 01/12: "sai com ok ou após 10 limpas").
 // O OK fica em ~/.config/inema/motores-quarentena-ok.json ({"projeto" ou "projeto/etapa": data do OK}), gravado pelo
 // comando motor-ok do hub; vale para trocas até a data do OK. A quarentena não muda o nível, só põe tarja.
-import { renameSync, statSync, writeFileSync } from 'node:fs';
+import { realpathSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 import { abrirSomenteLeitura } from './bots.js';
@@ -174,6 +174,42 @@ export function trocarEsforco(d: DepsPainel, plataforma: string, nivel: string, 
   return { status: 200, corpo: { ok: true, esforco: { plataforma, nivel, esforco } } };
 }
 
+// Esforço padrão (sem --model) pelo painel (Nei, 09/12/2026). Lista FECHADA.
+export const ESFORCOS_PADRAO: Record<string, string[]> = { claude: ['low', 'medium', 'high', 'xhigh', 'max'], codex: ['low', 'medium', 'high', 'xhigh'] };
+
+/** Grava no arquivo real (settings.json e config.toml são links compartilhados entre as contas), troca atômica. */
+function gravarReal(arq: string, txt: string): void {
+  const real = realpathSync(arq), tmp = `${real}.painel-tmp`;
+  writeFileSync(tmp, txt); renameSync(tmp, real);
+}
+
+/** Claude: effortLevel do modelo padrão em modelSettings (é o que vence), ou o effortLevel geral. Codex: model_reasoning_effort do topo do config.toml. */
+export function trocarEsforcoPadrao(d: DepsPainel, plataforma: string, esforco: string): { status: number; corpo: unknown } {
+  if (!(ESFORCOS_PADRAO[plataforma] ?? []).includes(esforco)) return { status: 400, corpo: { erro: 'esforço padrão fora da lista' } };
+  const h = d.caminhos.home;
+  if (plataforma === 'claude') {
+    const conta = lerEnv(lerTexto(join(h, '.config/inema/claude-conta.env'))).CONTA ?? 'nei';
+    const arq = join(h, conta === 'inematds' ? '.claude-inematds' : '.claude', 'settings.json'), txt = lerTexto(arq);
+    let s: Record<string, unknown>;
+    try { s = JSON.parse(txt ?? '') as Record<string, unknown>; } catch { return { status: 500, corpo: { erro: 'settings.json ilegível' } }; }
+    const id = padraoClaude(join(arq, '..')).id;
+    const ms = (s.modelSettings ?? {}) as Record<string, Record<string, unknown>>;
+    if (id && ms[id]) ms[id].effortLevel = esforco; else s.effortLevel = esforco;
+    gravarReal(arq, JSON.stringify(s, null, 2) + '\n');
+    d.cache.apagar('painel');
+    return { status: 200, corpo: { ok: true, esforco_padrao: { plataforma, modelo: id, esforco } } };
+  }
+  const home = lerEnv(lerTexto(join(h, '.config/inema/codex-conta.env'))).CODEX_HOME || join(h, '.codex');
+  const arq = join(home, 'config.toml'), txt = lerTexto(arq);
+  if (txt === null) return { status: 500, corpo: { erro: 'config.toml não encontrado' } };
+  const cab = txt.search(/^\s*\[/m), topo = cab < 0 ? txt : txt.slice(0, cab), resto = cab < 0 ? '' : txt.slice(cab);
+  const linha = `model_reasoning_effort = "${esforco}"`;
+  const novoTopo = /^\s*model_reasoning_effort\s*=.*$/m.test(topo) ? topo.replace(/^\s*model_reasoning_effort\s*=.*$/m, linha) : linha + '\n' + topo;
+  gravarReal(arq, novoTopo + resto);
+  d.cache.apagar('painel');
+  return { status: 200, corpo: { ok: true, esforco_padrao: { plataforma, modelo: padraoCodex(home).modelo, esforco } } };
+}
+
 /** Troca o tradutor: reescreve só as 3 linhas INEMA_TRADUCAO_MOTOR/MODELO/EFFORT (o inema-traduz lê a cada chamada). */
 function trocarTraducao(d: DepsPainel, motor: string, modelo: string, esforco: string): { status: number; corpo: unknown } {
   const arq = join(d.caminhos.home, '.config/inema/modelos.env'), txt = lerTexto(arq);
@@ -219,6 +255,7 @@ export async function trocarMotor(d: DepsPainel, corpoBruto: string): Promise<{ 
   let b: Record<string, unknown>;
   try { b = JSON.parse(corpoBruto || '{}') as Record<string, unknown>; } catch { return { status: 400, corpo: { erro: 'JSON inválido' } }; }
   const s = (k: string) => (typeof b[k] === 'string' ? (b[k] as string) : '');
+  if (s('acao') === 'esforco_padrao') return trocarEsforcoPadrao(d, s('plataforma'), s('esforco'));
   if (s('acao') === 'esforco') return trocarEsforco(d, s('plataforma'), s('nivel'), s('esforco'));
   if (s('acao') === 'traducao') return trocarTraducao(d, s('motor'), s('modelo'), s('esforco'));
   let args: string[];

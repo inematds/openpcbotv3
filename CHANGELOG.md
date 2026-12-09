@@ -1,5 +1,9 @@
 # CHANGELOG — openpcbotv3
 
+## 3.51.29 · 09/12/2026
+
+- Card EngineBridge: esforço padrão (sem --model) do Claude e do Codex escolhido junto da conta por plataforma. Claude grava o effortLevel do modelo padrão no settings.json; Codex grava model_reasoning_effort no topo do config.toml (arquivo real, os links das contas ficam).
+
 ## 3.51.28 · 09/12/2026
 
 - Tela Jarvis marca com ★ a conta padrão nos ícones de cota, nos anéis de 5 horas e da semana e nos dias para zerar.
