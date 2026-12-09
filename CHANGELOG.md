@@ -1,5 +1,10 @@
 # CHANGELOG — openpcbotv3
 
+## 3.51.28 · 09/12/2026
+
+- Tela Jarvis marca com ★ a conta padrão nos ícones de cota, nos anéis de 5 horas e da semana e nos dias para zerar.
+- Card EngineBridge: seletor "Esforço do exb" (plataforma × nível) grava INEMA_<MOTOR>_<NIVEL>_EFFORT no modelos.env, lista fechada igual à do exb; EXECUTOR marcado como nível padrão. Troca de conta do Codex recusa a nei também no servidor.
+
 ## 3.51.27 · 08/12/2026
 
 - Conta do Codex com nome no card EngineBridge (inematds, tec) em vez da pasta ("2"); nei fora da troca de conta (banida 04/11).

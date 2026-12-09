@@ -147,13 +147,10 @@ function traducaoAtual(env: Record<string, string>) {
     conta_claude: (env.INEMA_TRADUCAO_CLAUDE_DIR || '').replace(/^.*\.claude-?/, '') || 'nei', opcoes: opcoesTraducao(env), esforcos: ESFORCOS };
 }
 
-/** Troca o tradutor: reescreve só as 3 linhas INEMA_TRADUCAO_MOTOR/MODELO/EFFORT (o inema-traduz lê a cada chamada). */
-function trocarTraducao(d: DepsPainel, motor: string, modelo: string, esforco: string): { status: number; corpo: unknown } {
+/** Reescreve só as linhas pedidas do modelos.env (cria as que faltam), com troca atômica. */
+function gravarModelosEnv(d: DepsPainel, novo: Record<string, string>): string | null {
   const arq = join(d.caminhos.home, '.config/inema/modelos.env'), txt = lerTexto(arq);
-  if (txt === null) return { status: 500, corpo: { erro: 'modelos.env não encontrado' } };
-  const env = lerEnv(txt);
-  if (!MOTOR_TROCA.has(motor) || !(opcoesTraducao(env)[motor] ?? []).includes(modelo) || !ESFORCOS.includes(esforco)) return { status: 400, corpo: { erro: 'tradutor fora da lista (motor, modelo ou esforço)' } };
-  const novo: Record<string, string> = { INEMA_TRADUCAO_MOTOR: motor, INEMA_TRADUCAO_MODELO: modelo, INEMA_TRADUCAO_EFFORT: esforco };
+  if (txt === null) return 'modelos.env não encontrado';
   const vistos = new Set<string>();
   let saida = txt.split('\n').map((l) => { const m = l.match(/^([A-Z0-9_]+)=/); if (m && m[1] in novo) { vistos.add(m[1]); return `${m[1]}=${novo[m[1]]}`; } return l; }).join('\n');
   const faltam = Object.keys(novo).filter((k) => !vistos.has(k));
@@ -161,6 +158,30 @@ function trocarTraducao(d: DepsPainel, motor: string, modelo: string, esforco: s
   const tmp = `${arq}.painel-tmp`;
   writeFileSync(tmp, saida); renameSync(tmp, arq);
   d.cache.apagar('painel');
+  return null;
+}
+
+// Esforço do exb por nível pelo painel (Nei, 09/12/2026). Lista FECHADA = o que o core.py do exb aceita.
+export const ESFORCOS_EXB: Record<string, string[]> = { claude: ['', 'low', 'medium', 'high', 'max'], codex: ['', 'low', 'medium', 'high', 'xhigh'] };
+const NIVEIS_EXB = ['SUPER', 'TOPO', 'EXECUTOR', 'MENOR'];
+export function trocarEsforco(d: DepsPainel, plataforma: string, nivel: string, esforco: string): { status: number; corpo: unknown } {
+  if (!(ESFORCOS_EXB[plataforma] ?? []).includes(esforco) || !NIVEIS_EXB.includes(nivel)) return { status: 400, corpo: { erro: 'esforço fora da lista (plataforma, nível ou esforço)' } };
+  const novo: Record<string, string> = { [`INEMA_${plataforma.toUpperCase()}_${nivel}_EFFORT`]: esforco };
+  // INEMA_CLAUDE_EFFORT = esforço do EXECUTOR lido pelo inemaccvbot: anda junto.
+  if (plataforma === 'claude' && nivel === 'EXECUTOR') novo.INEMA_CLAUDE_EFFORT = esforco;
+  const erro = gravarModelosEnv(d, novo);
+  if (erro) return { status: 500, corpo: { erro } };
+  return { status: 200, corpo: { ok: true, esforco: { plataforma, nivel, esforco } } };
+}
+
+/** Troca o tradutor: reescreve só as 3 linhas INEMA_TRADUCAO_MOTOR/MODELO/EFFORT (o inema-traduz lê a cada chamada). */
+function trocarTraducao(d: DepsPainel, motor: string, modelo: string, esforco: string): { status: number; corpo: unknown } {
+  const arq = join(d.caminhos.home, '.config/inema/modelos.env'), txt = lerTexto(arq);
+  if (txt === null) return { status: 500, corpo: { erro: 'modelos.env não encontrado' } };
+  const env = lerEnv(txt);
+  if (!MOTOR_TROCA.has(motor) || !(opcoesTraducao(env)[motor] ?? []).includes(modelo) || !ESFORCOS.includes(esforco)) return { status: 400, corpo: { erro: 'tradutor fora da lista (motor, modelo ou esforço)' } };
+  const erro = gravarModelosEnv(d, { INEMA_TRADUCAO_MOTOR: motor, INEMA_TRADUCAO_MODELO: modelo, INEMA_TRADUCAO_EFFORT: esforco });
+  if (erro) return { status: 500, corpo: { erro } };
   return { status: 200, corpo: { ok: true, traducao: { motor, modelo, esforco } } };
 }
 
@@ -190,7 +211,7 @@ interface StatusTroca {
 const SERV_TROCA = new Set(['exb', 'v3', 'inemaccbot', 'aventuras', 'todos', 'agendados']);
 const AG_ID = /^ag:[a-z0-9-]{1,40}$/;  // o motor-troca confere o id na lista fechada dele
 const MOTOR_TROCA = new Set(['claude', 'codex']);
-const CONTA_TROCA: Record<string, Set<string>> = { claude: new Set(['nei', 'inematds']), codex: new Set(['nei', 'inematds', 'tec']) };
+const CONTA_TROCA: Record<string, Set<string>> = { claude: new Set(['nei', 'inematds']), codex: new Set(['inematds', 'tec']) };  // Codex nei banida (04/11)
 
 /** POST {acao:'motor', servico, motor} | {acao:'conta', plataforma, conta} | {acao:'tudo', plataforma, conta}.
  *  Quem chama já autenticou (Bearer na 3142; sessão + X-Painel na 3143). */
@@ -198,6 +219,7 @@ export async function trocarMotor(d: DepsPainel, corpoBruto: string): Promise<{ 
   let b: Record<string, unknown>;
   try { b = JSON.parse(corpoBruto || '{}') as Record<string, unknown>; } catch { return { status: 400, corpo: { erro: 'JSON inválido' } }; }
   const s = (k: string) => (typeof b[k] === 'string' ? (b[k] as string) : '');
+  if (s('acao') === 'esforco') return trocarEsforco(d, s('plataforma'), s('nivel'), s('esforco'));
   if (s('acao') === 'traducao') return trocarTraducao(d, s('motor'), s('modelo'), s('esforco'));
   let args: string[];
   if (s('acao') === 'motor' && (SERV_TROCA.has(s('servico')) || AG_ID.test(s('servico'))) && MOTOR_TROCA.has(s('motor'))) args = ['motor', s('servico'), s('motor')];

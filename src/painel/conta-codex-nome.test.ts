@@ -18,3 +18,30 @@ describe('valorEnv', () => {
     expect(valorEnv(null, 'CONTA')).toBeNull();
   });
 });
+
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { trocarEsforco } from './fontes/motores.js';
+describe('trocarEsforco', () => {
+  const novoHome = () => {
+    const h = mkdtempSync(join(tmpdir(), 'esf-'));
+    mkdirSync(join(h, '.config/inema'), { recursive: true });
+    writeFileSync(join(h, '.config/inema/modelos.env'), '# x\nINEMA_CLAUDE_EXECUTOR_EFFORT=low\nINEMA_CODEX_TOPO_EFFORT=high\nINEMA_CLAUDE_EFFORT=low\n');
+    return h;
+  };
+  const deps = (h: string) => ({ caminhos: { home: h }, cache: { apagar: () => {} } }) as never;
+  it('grava o esforço do nível e mantém o resto', () => {
+    const h = novoHome();
+    expect(trocarEsforco(deps(h), 'claude', 'EXECUTOR', 'max').status).toBe(200);
+    expect(trocarEsforco(deps(h), 'codex', 'TOPO', '').status).toBe(200);
+    expect(readFileSync(join(h, '.config/inema/modelos.env'), 'utf8')).toBe('# x\nINEMA_CLAUDE_EXECUTOR_EFFORT=max\nINEMA_CODEX_TOPO_EFFORT=\nINEMA_CLAUDE_EFFORT=max\n');
+  });
+  it('recusa fora da lista', () => {
+    const h = novoHome();
+    expect(trocarEsforco(deps(h), 'codex', 'TOPO', 'max').status).toBe(400);
+    expect(trocarEsforco(deps(h), 'claude', 'TOPO', 'xhigh').status).toBe(400);
+    expect(trocarEsforco(deps(h), 'claude', 'X', 'low').status).toBe(400);
+    expect(trocarEsforco(deps(h), 'claude', 'TOPO', 'low\nINEMA_X=1').status).toBe(400);
+  });
+});

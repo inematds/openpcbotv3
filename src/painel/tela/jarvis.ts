@@ -257,13 +257,14 @@ function atS(t){var r=t.retrato||{},x=t.transcript||{};return x.ultima_atividade
 function subS(t){var r=t.retrato||{},x=t.transcript||{};return String(t.cwd||'').replace(/^\/home\/[^\/]+\//,'~/')+' · '+(r.modelo||x.modelo||'modelo ?')+(r.esforco?'/'+r.esforco:'')+' · ativo '+ha(atS(t))}
 // Cotas no modo Ícones (Nei, 21/11: "claude nei, claude inematds, codex inematds e ter em cada um a cota e o dia").
 // Limite da janela de 5 h da conta (Claude "5 horas", Codex Plus "Janela de 5 h"); Codex Business não tem.
+function est(k){return k.padrao?' ★':''}// ★ = conta padrão da plataforma (claude-conta/codex-conta), Nei 09/12/2026
 function cinco(k){return(k.limites||[]).filter(function(z){return/^5 horas|^Janela de 5 h/.test(z.nome)})[0]||null}
 function icCotas(s){var d=dg('creditos');if(!d||!d.contas||!d.contas.length)return null;
   var pri=function(k){return k.servico==='Claude'?(k.limites.filter(function(z){return/todos/.test(z.nome)})[0]||k.limites[0]):k.limites[0]};
   var dd=function(l){return l.dias==null?(l.reset_em?'zera '+hm(l.reset_em):'sem data'):l.dias===0?'zera hoje '+hm(l.reset_em):l.dias===1?'zera em 1 dia':'zera em '+l.dias+' dias'};
   var cor=function(p){return p>=90?'erro':p>=75?'aviso':'ok'};
   var h=d.contas.map(function(k){var l=pri(k);if(!l)return'';var c5=cinco(k),pc=Math.max(l.pct,c5&&c5!==l?c5.pct:0);
-    return'<button type="button" class="ic '+cor(pc)+'" data-det="sis:creditos" title="'+esc(k.servico+' '+k.conta+' · '+l.nome+(c5&&c5!==l?' · 5 horas '+c5.pct+'%':''))+'"><span class="gl" aria-hidden="true">◔</span><b>'+esc(n(l.pct,0)+'%')+'</b><small>'+esc((c5&&c5!==l?'5 h '+n(c5.pct,0)+'% · ':'')+dd(l))+'</small><i>'+esc(k.servico+' '+k.conta)+'</i></button>'}).join('');
+    return'<button type="button" class="ic '+cor(pc)+'" data-det="sis:creditos" title="'+esc(k.servico+' '+k.conta+est(k)+(k.padrao?' (padrão)':'')+' · '+l.nome+(c5&&c5!==l?' · 5 horas '+c5.pct+'%':''))+'"><span class="gl" aria-hidden="true">◔</span><b>'+esc(n(l.pct,0)+'%')+'</b><small>'+esc((c5&&c5!==l?'5 h '+n(c5.pct,0)+'% · ':'')+dd(l))+'</small><i>'+esc(k.servico+' '+k.conta+est(k))+'</i></button>'}).join('');
   return h||null}
 function icones(){return barraOrdemIcones()+'<div class="ics">'+ordenarIcones(sistemas().map(function(s){if(s.nome==='creditos'){var cc=icCotas(s);if(cc)return cc}var v=numero(s.nome);return'<button type="button" class="ic '+s.estado+'" data-det="sis:'+s.nome+'" title="'+esc(s.frase)+'"><span class="gl" aria-hidden="true">'+GLIFO[s.nome]+'</span><b>'+esc(v[0])+'</b><small>'+esc(v[1])+'</small><i>'+esc(NOMES[s.nome])+'</i></button>'}))+'</div>'+(sesJ().length?'<h3>Sessões do Claude</h3><div class="ics">'+sesJ().map(function(t){var r=t.retrato||{};return'<button type="button" class="ic" data-det="term:'+esc(t.session_id)+'" title="'+esc(subS(t))+'"><span class="gl" aria-hidden="true">'+emoS(t)+'</span><b>'+esc(projS(t))+'</b><small>'+esc((r.modelo||'?')+(r.ctx_pct!=null?' · '+r.ctx_pct+'%':''))+'</small><i>'+esc(ha(atS(t)))+'</i></button>'}).join('')+'</div>':'')}
 function anel(pct,rot,gr,centro,cor){var p=Math.max(0,Math.min(100,Number(pct)||0)),C=2*Math.PI*34,txt=centro!=null?centro:n(pct,0)+'%';cor=cor||(p>=90?'#ff5d6c':p>=75?'#ffb020':'#5fe3ff');
@@ -276,9 +277,10 @@ function sparkCpu(hist,agora){var W=240,H=44,ini=agora-86400,pts=(hist||[]).filt
 function graficos(){var h='',m=dg('maquina'),cr=dg('creditos'),pb=dg('publicacao'),vg=dg('vagas'),pr=dg('producao'),st=dg('sites'),an=[];
   if(m){var me=m.memoria||{};if(me.total_gb)an.push(anel(100*(1-(me.disponivel_gb||0)/me.total_gb),'memória usada','maquina'));if(m.disco)an.push(anel(m.disco.usado_pct,'disco','maquina'));if(m.carga&&m.carga.nucleos)an.push(anel(100*m.carga.m5/m.carga.nucleos,'carga 5 min','maquina'))}
   var acota=[],adias=[],a5=[];
-  if(cr&&cr.contas&&cr.contas.length){cr.contas.forEach(function(c){var c5=cinco(c);if(c5)a5.push(anel(c5.pct,c.servico+' '+c.conta+(c5.reset_em?' · zera '+hm(c5.reset_em):''),'creditos'));c.limites.forEach(function(l){if(l===c5)return;if(c.servico==='Claude'&&!/todos/.test(l.nome))return;var rot=c.servico+' '+c.conta;acota.push(anel(l.pct,rot,'creditos'));adias.push(anelDias(l.dias,rot))})})}
+  if(cr&&cr.contas&&cr.contas.length){cr.contas.forEach(function(c){var c5=cinco(c);if(c5)a5.push(anel(c5.pct,c.servico+' '+c.conta+est(c)+(c5.reset_em?' · zera '+hm(c5.reset_em):''),'creditos'));c.limites.forEach(function(l){if(l===c5)return;if(c.servico==='Claude'&&!/todos/.test(l.nome))return;var rot=c.servico+' '+c.conta+est(c);acota.push(anel(l.pct,rot,'creditos'));adias.push(anelDias(l.dias,rot))})})}
   else if(cr){((cr.claude&&cr.claude.limites)||[]).forEach(function(l){an.push(anel(l.pct,String(l.nome).replace(/^Semana \(todos\)$/,'Claude semana').replace(/^Semana · /,''),'creditos'))});if(cr.codex&&cr.codex.pct!=null)an.push(anel(cr.codex.pct,'Codex','creditos'))}
   if(an.length)h+='<h3>'+(acota.length?'Máquina':'Máquina e limites')+'</h3><div class="gbox aneis">'+an.join('')+'</div>';
+  if(a5.length||acota.length)h+='<p class="nota">★ = conta padrão</p>';
   if(a5.length)h+='<h3>Cota das 5 horas</h3><div class="gbox aneis">'+a5.join('')+'</div>';
   if(acota.length)h+='<h3>Cota usada (semana)</h3><div class="gbox aneis">'+acota.join('')+'</div><h3>Dias para zerar</h3><div class="gbox aneis">'+adias.join('')+'</div>';
   if(pb){var sc=pb.semana_por_canal||{},hj=pb.hoje_por_canal||{},ks=Object.keys(sc).sort(function(a,b){return sc[b]-sc[a]}),mx=ks.length?sc[ks[0]]:1;
