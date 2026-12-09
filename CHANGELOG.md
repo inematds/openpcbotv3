@@ -2,6 +2,9 @@
 
 ## 3.51.25 · 08/12/2026
 
+- Resumo do card EngineBridge em linhas (Claude, Codex, Tradutor, 24 h, 7 dias); execuções no fim do card em tabelas com colunas 24 h e 7 dias (por motor · modelo e por projeto) e a tabela dia a dia com total.
+- Contagem não aceita mais a busca cortada pelo tempo logo após reiniciar (402 no lugar de 936).
+
 - Card **EngineBridge** do painel (pedido do Nei: "trocar o tradutor para o codex ou claude e escolher o modelo", "qual o engenho default do codex e do claude", "estatísticas além de 24 horas, dos últimos 7 dias"):
   - **Tradutor (inema-traduz):** motor (claude/codex), modelo e esforço escolhidos no card; o painel reescreve só as linhas `INEMA_TRADUCAO_MOTOR/MODELO/EFFORT` do `~/.config/inema/modelos.env` e vale já na próxima tradução. Lista fechada: os modelos dos níveis do próprio modelos.env mais o padrão do inema-traduz de cada motor.
   - **Motor padrão:** o resumo do card e a tabela nova mostram o modelo e o esforço que o Claude (settings.json da conta ativa) e o Codex (config.toml do CODEX_HOME ativo) usam sem `--model`.

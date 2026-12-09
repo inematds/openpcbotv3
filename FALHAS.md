@@ -1,3 +1,4 @@
+| 2026-12-08 | Card EngineBridge mostrou 402 execuções em 7 dias (eram 936): o find dos ia-execucoes.jsonl passou dos 10 s logo após reiniciar e a lista cortada ficou 10 min no cache | teto de 30 s e lista cortada (código null) nunca vira contagem: usa a última boa ou dá erro | infra |
 | 2026-12-01 | v3 parou de responder: agente lead no Codex sem cota (código 1 a cada pedido) | config/agentes-ia.yaml motor: claude (conta nei); falta aviso automático de cota zerada no lead | infra |
 | 2026-12-01 | Painel: Codex inematec sem cota (aparecia "parada") porque o Codex passou a gravar por último um rate_limits "premium" vazio | leitor pega o último rate_limits que tem primary (1267ca6) | infra |
 | 2026-11-28 | Alertas mostravam só hora ou nenhuma data, confundindo falhas antigas com recentes | incluir data/hora do evento e rotular consulta quando não houver registro | prompt |

@@ -33,7 +33,14 @@ function projetoDe(raiz: string, arq: string): string {
 
 async function lerExecucoes(d: DepsPainel, dias: number): Promise<Exec[]> {
   const raiz = d.caminhos.raizProjetos;
-  const r = await d.exec('find', [raiz, '-maxdepth', '4', '-name', 'ia-execucoes.jsonl', '-mtime', `-${dias + 1}`, '-not', '-path', '*/node_modules/*'], 10_000);
+  const r = await d.exec('find', [raiz, '-maxdepth', '4', '-name', 'ia-execucoes.jsonl', '-mtime', `-${dias + 1}`, '-not', '-path', '*/node_modules/*'], 30_000);
+  // find cortado pelo tempo (código null) = lista parcial: não vale como contagem (08/12/2026, 936 viraram 402 logo após reiniciar).
+  // Código 1 é normal (pastas sem permissão) e a lista vem inteira.
+  if (r.codigo === null && r.erro !== 'ausente') {
+    const ultimo = d.cache.ultimo<Exec[]>('motores:exec');
+    if (ultimo) return ultimo.v;
+    throw new Error('busca dos ia-execucoes.jsonl passou do tempo');
+  }
   const desde = d.agora() - dias * 86400, out: Exec[] = [];
   for (const arq of r.stdout.split('\n').filter(Boolean).slice(0, 2000)) {
     const txt = lerFim(arq, 256 * 1024) ?? '';
@@ -101,7 +108,9 @@ export function semana(ex: Exec[], agora: number) {
   const pd = conta((e) => diaDe(e.t));
   const por_dia_7d = Array.from({ length: 7 }, (_, i) => diaDe(agora - (6 - i) * 86400)).map((dia) => ({ dia, ok: pd[dia]?.ok ?? 0, erro: pd[dia]?.erro ?? 0 }));
   const ord = (m: Record<string, { ok: number; erro: number }>, campo: string) => Object.entries(m).map(([k, v]) => ({ [campo]: k, ...v })).sort((a, b) => b.ok + b.erro - a.ok - a.erro);
-  return { por_dia_7d, execucoes_7d: ord(conta((e) => e.motor + ' · ' + e.modelo), 'motor'), projetos_7d: ord(conta((e) => e.projeto), 'projeto').slice(0, 12) };
+  const dia = ex.filter((e) => e.t >= agora - 86400), p24: Record<string, { ok: number; erro: number }> = {};
+  for (const e of dia) { p24[e.projeto] = p24[e.projeto] ?? { ok: 0, erro: 0 }; if (e.status === 'ok') p24[e.projeto].ok++; else p24[e.projeto].erro++; }
+  return { por_dia_7d, execucoes_7d: ord(conta((e) => e.motor + ' · ' + e.modelo), 'motor'), projetos_7d: ord(conta((e) => e.projeto), 'projeto').slice(0, 15), projetos_24h: ord(p24, 'projeto') };
 }
 
 /** Modelo e esforço padrão do Claude: settings.json da conta ("opus" → o id que aparece em modelSettings). */
