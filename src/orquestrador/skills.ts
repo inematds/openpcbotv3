@@ -75,6 +75,8 @@ export function blocoPadrao(home: string = homedir()): string[] {
     `Regras: ${home}/.claude/CLAUDE.md é a fonte única (no Codex o AGENTS.md manda ler este mesmo arquivo). Skills: ${home}/.claude/skills/<nome>/SKILL.md é a fonte única (o Codex vê as mesmas em ${home}/.agents/skills).`,
     'Antes de agir num pedido que cria ou publica algo (projeto, guia, página, curso, vídeo, reel, portal, Telegram, YouTube), ache no CLAUDE.md a regra que roteia o pedido e use a skill global que ela indica: pela ferramenta Skill no Claude, lendo o SKILL.md inteiro no Codex. Siga também as leituras obrigatórias que a regra cita (ex.: inema-design/DESIGN.md).',
     'Fazer à mão o que uma skill do padrão cobre não é entrega. Se a skill não puder rodar, diga qual é e por quê antes de seguir por outro caminho, e liste no fim o que ficou fora do padrão.',
+    `Guia (guia/index.html): copie o modelo ${home}/projetos/confere-link/guia/ e rode ${home}/projetos/wifi/scripts/pronto-para-revisar.py <repo> até "PRONTO"; o pre-push global do git barra o guia fora do padrão.`,
+    `Fim da resposta: liste as pendências do pedido inteiro e onde cada uma fica (⚙️ sozinho: vigia/timer/fila já registrado · 📱 no bot: pergunta já enviada · 🧠 precisa do Nei), como em ${home}/projetos/execucao-longa/regras/avisos-terminal.md, em texto normal. Sem pendência: "Pendências: nenhuma".`,
   ];
 }
 

@@ -1,6 +1,6 @@
 {
   "name": "openpcbotv3",
-  "version": "3.51.30",
+  "version": "3.51.31",
   "description": "openpcbot v3 — assistente pessoal multicanal com fila durável, gestor do Ollama, custo por chamada e cérebro com aprendizado",
   "type": "module",
   "main": "dist/index.js",

@@ -29,6 +29,14 @@ describe('blocoSkills — padrão global antes das skills do bot (job #192229)',
     expect(t).not.toContain('Skills próprias do bot');
   });
 
+  it('mesma régua do terminal: modelo do guia, script, trava e pendências do pedido inteiro (Nei 09/12)', () => {
+    const t = blocoSkills([], '/bot', '/home/u').join('\n');
+    expect(t).toContain('/home/u/projetos/confere-link/guia/');
+    expect(t).toContain('pronto-para-revisar.py');
+    expect(t).toContain('/home/u/projetos/execucao-longa/regras/avisos-terminal.md');
+    expect(t).toContain('Pendências: nenhuma');
+  });
+
   it('IDENTIDADE.md define executar como entregar pelo padrão do terminal', () => {
     expect(identidade()).toContain('Executar é entregar pelo padrão');
   });

@@ -1,5 +1,10 @@
 # CHANGELOG — openpcbotv3
 
+## 3.51.31 · 09/12/2026
+
+- Mesma régua do terminal no prompt (Claude e Codex): guia copia `confere-link/guia/` e passa no `pronto-para-revisar.py` (o pre-push global do git barra o que sair do padrão), e o fim da resposta lista as pendências do pedido inteiro com onde cada uma fica (⚙️ sozinho · 📱 bot · 🧠 Nei), como em `execucao-longa/regras/avisos-terminal.md` (Nei, 09/12: "se disser que pode sair, tem de ser tudo").
+- Teste novo em `skills.test.ts`.
+
 ## 3.51.30 · 09/12/2026
 
 - Padrão único com o terminal: o bloco de skills do prompt (Claude e Codex) abre com `blocoPadrao()`. Ele aponta `~/.claude/CLAUDE.md` e `~/.claude/skills` como fonte única, manda usar a skill global que a regra indica (guia, portal, Telegram...) e diz que fazer à mão não é entrega. As skills do bot viram complemento. A IDENTIDADE define executar como entregar pelo padrão. Motivo: o job #192229 montou o resposta-primeiro sem nenhuma skill.
