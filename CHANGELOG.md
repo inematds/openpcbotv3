@@ -1,5 +1,10 @@
 # CHANGELOG — openpcbotv3
 
+## 3.51.32 · 10/12/2026
+
+- Painel, card do exb (EngineBridge): bloco **Crítico (explicavideos)** abaixo do Tradutor. O Nei escolhe plataforma (claude/codex), modelo, esforço e conta do Claude (nei/inematds); o painel grava `INEMA_CRITICO_MOTOR/MODELO/EFFORT/CLAUDE_DIR` no `~/.config/inema/modelos.env` e o `critico_motor.py` do explicavideos lê a cada avaliação (Nei, 10/12: "eu defino a plataforma, o modelo e o esforço", "junto no exb"). Motivo: os críticos rodavam fixos no Opus da inematds e gastavam os créditos dela sem ninguém ver.
+- Lista fechada como a do tradutor (nada de texto livre); teste novo em `motor-troca.test.ts`.
+
 ## 3.51.31 · 09/12/2026
 
 - Mesma régua do terminal no prompt (Claude e Codex): guia copia `confere-link/guia/` e passa no `pronto-para-revisar.py` (o pre-push global do git barra o que sair do padrão), e o fim da resposta lista as pendências do pedido inteiro com onde cada uma fica (⚙️ sozinho · 📱 bot · 🧠 Nei), como em `execucao-longa/regras/avisos-terminal.md` (Nei, 09/12: "se disser que pode sair, tem de ser tudo").

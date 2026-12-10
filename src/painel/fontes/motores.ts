@@ -91,7 +91,7 @@ export async function coletarEngineBridge(d: DepsPainel) {
   for (const e of dia) { const k = e.motor + ' · ' + e.modelo; porMotor[k] = porMotor[k] ?? { ok: 0, erro: 0 }; if (e.status === 'ok') porMotor[k].ok++; else porMotor[k].erro++; }
   const erros = dia.filter((e) => e.status !== 'ok').slice(-10).reverse().map((e) => ({ quando: Math.round(e.t), projeto: e.projeto, etapa: e.etapa, motor: e.motor, modelo: e.modelo, erro: e.erro ?? e.status }));
   return { dados: { pools, conta_claude: claude, conta_codex: codexHome ? contaCodexNome(codexHome) : null, niveis, padrao_claude, padrao_codex,
-    traducao: traducaoAtual(env),
+    traducao: traducaoAtual(env), critico: criticoAtual(env),
     servicos: st?.servicos ?? [], contas: st?.contas ?? null, modelos_mudou_em: envMudou, execucoes_24h: Object.entries(porMotor).map(([k, v]) => ({ motor: k, ...v })).sort((a, b) => b.ok + b.erro - a.ok - a.erro), erros_24h: erros,
     ...semana(ex, agora) }, ausentes };
 }
@@ -145,6 +145,40 @@ function opcoesTraducao(env: Record<string, string>): Record<string, string[]> {
 function traducaoAtual(env: Record<string, string>) {
   return { motor: env.INEMA_TRADUCAO_MOTOR || 'claude', modelo: env.INEMA_TRADUCAO_MODELO || null, esforco: env.INEMA_TRADUCAO_EFFORT || '',
     conta_claude: (env.INEMA_TRADUCAO_CLAUDE_DIR || '').replace(/^.*\.claude-?/, '') || 'nei', opcoes: opcoesTraducao(env), esforcos: ESFORCOS };
+}
+
+// Crítico do explicavideos pelo painel (Nei, 10/12/2026: "eu defino a plataforma, o modelo e o esforço", junto no exb).
+// Grava INEMA_CRITICO_MOTOR/MODELO/EFFORT/CLAUDE_DIR no modelos.env; o critico_motor.py lê a cada avaliação.
+// Lista FECHADA: modelos dos níveis do modelos.env + o padrão do crítico de cada motor; conta só para o Claude.
+const PADRAO_CRITICO: Record<string, string> = { claude: 'claude-opus-5-5', codex: 'gpt-6-astra' };
+export const ESFORCOS_CRITICO: Record<string, string[]> = { claude: ['', 'low', 'medium', 'high', 'xhigh', 'max'], codex: ['', 'low', 'medium', 'high', 'xhigh'] };
+const CONTA_CRITICO: Record<string, string> = { nei: '', inematds: '~/.claude-inematds' };
+function opcoesCritico(env: Record<string, string>): Record<string, string[]> {
+  const o: Record<string, string[]> = {};
+  for (const m of ['claude', 'codex']) {
+    const pre = `INEMA_${m.toUpperCase()}_`;
+    const v = Object.entries(env).filter(([k, x]) => k.startsWith(pre) && !k.endsWith('_EFFORT') && k !== 'INEMA_CLAUDE_BIN' && x).map(([, x]) => x);
+    const atual = (env.INEMA_CRITICO_MOTOR || 'claude') === m ? env.INEMA_CRITICO_MODELO : '';
+    o[m] = [...new Set([PADRAO_CRITICO[m], ...(m === 'claude' ? ['claude-sonnet-5-5'] : []), ...v, ...(atual ? [atual] : [])])].filter((x) => /^[a-z0-9][a-z0-9.:_-]{1,60}$/i.test(x));
+  }
+  return o;
+}
+function criticoAtual(env: Record<string, string>) {
+  const motor = env.INEMA_CRITICO_MOTOR || 'claude';
+  const dir = 'INEMA_CRITICO_CLAUDE_DIR' in env ? env.INEMA_CRITICO_CLAUDE_DIR : '~/.claude-inematds';
+  return { motor, modelo: env.INEMA_CRITICO_MODELO || PADRAO_CRITICO[motor] || null,
+    esforco: 'INEMA_CRITICO_EFFORT' in env ? env.INEMA_CRITICO_EFFORT : 'medium',
+    conta_claude: dir.includes('inematds') ? 'inematds' : 'nei', opcoes: opcoesCritico(env), esforcos: ESFORCOS_CRITICO, contas: Object.keys(CONTA_CRITICO) };
+}
+function trocarCritico(d: DepsPainel, motor: string, modelo: string, esforco: string, conta: string): { status: number; corpo: unknown } {
+  const txt = lerTexto(join(d.caminhos.home, '.config/inema/modelos.env'));
+  if (txt === null) return { status: 500, corpo: { erro: 'modelos.env não encontrado' } };
+  const env = lerEnv(txt);
+  if (!MOTOR_TROCA.has(motor) || !(opcoesCritico(env)[motor] ?? []).includes(modelo) || !(ESFORCOS_CRITICO[motor] ?? []).includes(esforco)
+    || !(conta in CONTA_CRITICO)) return { status: 400, corpo: { erro: 'crítico fora da lista (motor, modelo, esforço ou conta)' } };
+  const erro = gravarModelosEnv(d, { INEMA_CRITICO_MOTOR: motor, INEMA_CRITICO_MODELO: modelo, INEMA_CRITICO_EFFORT: esforco, INEMA_CRITICO_CLAUDE_DIR: CONTA_CRITICO[conta] });
+  if (erro) return { status: 500, corpo: { erro } };
+  return { status: 200, corpo: { ok: true, critico: { motor, modelo, esforco, conta: motor === 'claude' ? conta : null } } };
 }
 
 /** Reescreve só as linhas pedidas do modelos.env (cria as que faltam), com troca atômica. */
@@ -258,6 +292,7 @@ export async function trocarMotor(d: DepsPainel, corpoBruto: string): Promise<{ 
   if (s('acao') === 'esforco_padrao') return trocarEsforcoPadrao(d, s('plataforma'), s('esforco'));
   if (s('acao') === 'esforco') return trocarEsforco(d, s('plataforma'), s('nivel'), s('esforco'));
   if (s('acao') === 'traducao') return trocarTraducao(d, s('motor'), s('modelo'), s('esforco'));
+  if (s('acao') === 'critico') return trocarCritico(d, s('motor'), s('modelo'), s('esforco'), s('conta'));
   let args: string[];
   if (s('acao') === 'motor' && (SERV_TROCA.has(s('servico')) || AG_ID.test(s('servico'))) && MOTOR_TROCA.has(s('motor'))) args = ['motor', s('servico'), s('motor')];
   else if ((s('acao') === 'conta' || s('acao') === 'tudo') && MOTOR_TROCA.has(s('plataforma')) && CONTA_TROCA[s('plataforma')].has(s('conta'))) args = [s('acao'), s('plataforma'), s('conta')];
