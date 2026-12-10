@@ -52,6 +52,11 @@ describe('Codex por assinatura', () => {
     expect(env.OPENAI_BASE_URL).toBeUndefined();
     expect(env.TELEGRAM_BOT_TOKEN_V3).toBe('ferramenta');
   });
+  it('identifica o bot na trava do git (PADRAO_AGENTE), sem sobrescrever um valor já definido', () => {
+    expect(ambienteAssinatura('codex', { HOME: '/tmp' }).PADRAO_AGENTE).toBe('v3-codex');
+    expect(ambienteAssinatura('claude', { HOME: '/tmp' }).PADRAO_AGENTE).toBe('v3-claude');
+    expect(ambienteAssinatura('claude', { HOME: '/tmp', PADRAO_AGENTE: 'outro' }).PADRAO_AGENTE).toBe('outro');
+  });
   it('retorna resposta final, sessão e tokens, sem logs de comandos ou raciocínio', () => {
     const s = interpretarSaidaCodex(jsonl(
       { type: 'thread.started', thread_id: 't1' },

@@ -9,6 +9,8 @@ export function ambienteAssinatura(motor: string, env: NodeJS.ProcessEnv): NodeJ
   for (const k of Object.keys(limpo)) {
     if (/^(ANTHROPIC_|OPENAI_|OPENROUTER_|AZURE_OPENAI_|CLAUDE_CODE_OAUTH_TOKEN$|CLAUDE_CODE_USE_|CODEX_API_KEY$)/.test(k)) delete limpo[k];
   }
+  // A trava global do git (wifi/git-hooks) registra quem deu push: o bot se identifica (Nei, 10/12/2026).
+  if (!limpo.PADRAO_AGENTE) limpo.PADRAO_AGENTE = `v3-${motor}`;
   if (motor === 'codex') {
     // Mesma conta dos robôs, em vez de herdar a conta do terminal que iniciou o bot.
     const arquivo = resolve(homedir(), '.config/inema/codex-conta.env');
