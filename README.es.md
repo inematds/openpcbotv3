@@ -14,22 +14,22 @@ Bot en Telegram: **@inemav3bot** (el v2 continúa en @inemaclaudebot).
 
 ## Jarvis con varias suscripciones: Claude y Codex
 
-openpcbotv3 ya permite elegir el agente ejecutor por chat. La configuración predeterminada es **Codex mediante suscripción, modelo `gpt-6.1-sol`, esfuerzo `medium`**. Claude Code mediante suscripción es la alternativa, con modelo/esfuerzo definidos por agente. Cada suscripción necesita un inicio de sesión válido y cuota disponible.
+openpcbotv3 ya permite elegir el agente ejecutor por chat. La configuración predeterminada es **Claude Code mediante suscripción** (desde el 01/12/2026, cuando Codex se quedó sin cuota), con modelo y esfuerzo definidos por agente. Codex mediante suscripción (modelo `gpt-6.1-sol`, esfuerzo `medium`, cuenta de `codex-conta.env`) es la alternativa. Cada suscripción necesita un inicio de sesión válido y cuota disponible.
 
 | Comando en el chat | Resultado |
 |---|---|
 | `/motor` | Muestra el motor, el modelo y el esfuerzo seleccionados. |
 | `/motor codex` | Los próximos pedidos usarán la suscripción de Codex. |
 | `/motor claude` | Los próximos pedidos usarán la suscripción de Claude Code. |
-| `/motor padrao` | Vuelve a la configuración predeterminada de `config/agentes-ia.yaml`, actualmente Codex. |
+| `/motor padrao` | Vuelve a la configuración predeterminada de `config/agentes-ia.yaml`, actualmente Claude. |
 | `/status 12345` | Comprueba el estado y el motor del job. |
 | `/job 12345 continue de onde parou` | Crea una continuación con el motor seleccionado ahora; sustituye el ID por el real. |
 
-Si Codex alcanza el límite, comprueba el pedido y selecciona Claude:
+Si el motor actual alcanza el límite, comprueba el pedido y selecciona el otro (por ejemplo, de Claude a Codex):
 
 ```text
 /status 12345
-/motor claude
+/motor codex
 /job 12345 continue de onde parou
 ```
 
@@ -38,7 +38,7 @@ El cambio no requiere reiniciar y no afecta a los pedidos ya creados. Las sesion
 Configuración predeterminada actual:
 
 ```yaml
-motor: codex
+motor: claude
 codex:
   modelo: gpt-6.1-sol
   esforco: medium

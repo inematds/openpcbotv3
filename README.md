@@ -14,22 +14,22 @@ Bot no Telegram: **@inemav3bot** (o v2 continua no @inemaclaudebot).
 
 ## Jarvis com várias assinaturas: Claude e Codex
 
-O openpcbotv3 já permite escolher o agente executor por chat. O padrão configurado é **Codex pela assinatura, modelo `gpt-6.1-sol`, esforço `medium`**. Claude Code pela assinatura é a alternativa, com modelo/esforço definidos por agente. Cada assinatura precisa de login válido e cota disponível.
+O openpcbotv3 já permite escolher o agente executor por chat. O padrão configurado é **Claude Code pela assinatura** (desde 01/12/2026, quando o Codex ficou sem cota), com modelo e esforço definidos por agente. Codex pela assinatura (modelo `gpt-6.1-sol`, esforço `medium`, conta do `codex-conta.env`) é a alternativa. Cada assinatura precisa de login válido e cota disponível.
 
 | Comando no chat | Resultado |
 |---|---|
 | `/motor` | Mostra motor, modelo e esforço selecionados. |
 | `/motor codex` | Próximos pedidos usam a assinatura Codex. |
 | `/motor claude` | Próximos pedidos usam a assinatura Claude Code. |
-| `/motor padrao` | Volta ao padrão de `config/agentes-ia.yaml`, atualmente Codex. |
+| `/motor padrao` | Volta ao padrão de `config/agentes-ia.yaml`, atualmente Claude. |
 | `/status 12345` | Confere o estado e o motor do job. |
 | `/job 12345 continue de onde parou` | Cria uma continuação no motor selecionado agora; substitua o ID pelo real. |
 
-Se o Codex atingir o limite, confira o pedido e selecione Claude:
+Se o motor atual atingir o limite, confira o pedido e selecione o outro (exemplo: do Claude para o Codex):
 
 ```text
 /status 12345
-/motor claude
+/motor codex
 /job 12345 continue de onde parou
 ```
 
@@ -38,7 +38,7 @@ A mudança não exige restart e não altera pedidos já criados. Sessões de Cla
 Configuração padrão atual:
 
 ```yaml
-motor: codex
+motor: claude
 codex:
   modelo: gpt-6.1-sol
   esforco: medium

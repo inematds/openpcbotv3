@@ -14,22 +14,22 @@ Telegram bot: **@inemav3bot** (v2 continues at @inemaclaudebot).
 
 ## Jarvis with multiple subscriptions: Claude and Codex
 
-openpcbotv3 already lets you choose the executing agent per chat. The configured default is **Codex through its subscription, model `gpt-6.1-sol`, effort `medium`**. Claude Code through its subscription is the alternative, with model/effort defined per agent. Each subscription needs a valid login and available quota.
+openpcbotv3 already lets you choose the executing agent per chat. The configured default is **Claude Code through its subscription** (since 12/01/2026, when Codex ran out of quota), with model and effort defined per agent. Codex through its subscription (model `gpt-6.1-sol`, effort `medium`, account from `codex-conta.env`) is the alternative. Each subscription needs a valid login and available quota.
 
 | Chat command | Result |
 |---|---|
 | `/motor` | Shows the selected engine, model, and effort. |
 | `/motor codex` | Future requests use the Codex subscription. |
 | `/motor claude` | Future requests use the Claude Code subscription. |
-| `/motor padrao` | Returns to the default in `config/agentes-ia.yaml`, currently Codex. |
+| `/motor padrao` | Returns to the default in `config/agentes-ia.yaml`, currently Claude. |
 | `/status 12345` | Checks the job status and engine. |
 | `/job 12345 continue de onde parou` | Creates a continuation on the currently selected engine; replace the ID with the actual one. |
 
-If Codex reaches its limit, check the request and select Claude:
+If the current engine reaches its limit, check the request and select the other one (for example, from Claude to Codex):
 
 ```text
 /status 12345
-/motor claude
+/motor codex
 /job 12345 continue de onde parou
 ```
 
@@ -38,7 +38,7 @@ The change requires no restart and does not affect requests already created. Cla
 Current default configuration:
 
 ```yaml
-motor: codex
+motor: claude
 codex:
   modelo: gpt-6.1-sol
   esforco: medium
