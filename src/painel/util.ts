@@ -71,15 +71,18 @@ export function linhasJson<T = Record<string, unknown>>(texto: string): T[] {
   return out;
 }
 
-const cacheArq = new Map<string, { mtime: number; tam: number; v: unknown }>();
-/** JSON de arquivo com cache por mtime+tamanho; `null` se ausente ou inválido. */
+// Cache por mtime+tamanho+inode. O inode entrou em 11/12/2026: a data do arquivo tem resolução de ~4 ms no
+// Linux, e duas gravações seguidas do mesmo tamanho (low→max) passavam pelo cache e liam o texto velho; a troca
+// atômica (tmp + rename) sempre gera inode novo.
+const cacheArq = new Map<string, { mtime: number; tam: number; ino: number; v: unknown }>();
+/** JSON de arquivo com cache por mtime+tamanho+inode; `null` se ausente ou inválido. */
 export function lerJson<T = unknown>(caminho: string): T | null {
   try {
     const st = statSync(caminho);
     const c = cacheArq.get(caminho);
-    if (c && c.mtime === st.mtimeMs && c.tam === st.size) return c.v as T;
+    if (c && c.mtime === st.mtimeMs && c.tam === st.size && c.ino === st.ino) return c.v as T;
     const v = JSON.parse(readFileSync(caminho, 'utf8')) as T;
-    cacheArq.set(caminho, { mtime: st.mtimeMs, tam: st.size, v });
+    cacheArq.set(caminho, { mtime: st.mtimeMs, tam: st.size, ino: st.ino, v });
     return v;
   } catch { return null; }
 }
@@ -89,9 +92,9 @@ export function lerTexto(caminho: string): string | null {
   try {
     const st = statSync(caminho);
     const c = cacheArq.get('t:' + caminho);
-    if (c && c.mtime === st.mtimeMs && c.tam === st.size) return c.v as string;
+    if (c && c.mtime === st.mtimeMs && c.tam === st.size && c.ino === st.ino) return c.v as string;
     const v = readFileSync(caminho, 'utf8');
-    cacheArq.set('t:' + caminho, { mtime: st.mtimeMs, tam: st.size, v });
+    cacheArq.set('t:' + caminho, { mtime: st.mtimeMs, tam: st.size, ino: st.ino, v });
     return v;
   } catch { return null; }
 }

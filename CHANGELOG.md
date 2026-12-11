@@ -1,5 +1,10 @@
 # CHANGELOG — openpcbotv3
 
+## 3.51.33 · 11/12/2026
+
+- Painel: o cache de leitura de arquivos (`lerTexto`/`lerJson` em `src/painel/util.ts`) passou a comparar também o inode. A data do arquivo tem resolução de ~4 ms no Linux; duas gravações seguidas do mesmo tamanho (esforço `low`→`max`) liam o texto velho e a segunda troca desfazia a primeira. Era o teste `trocarEsforco` que falhava.
+- Painel: o contexto das sessões mostra "N mil tokens · compacta em ~M mil" (base = auto-compactação, Claude Code 2.1.336+), e não mais "N mil de 1000 mil".
+
 ## 3.51.32 · 10/12/2026
 
 - Painel, card do exb (EngineBridge): bloco **Crítico (explicavideos)** abaixo do Tradutor. O Nei escolhe plataforma (claude/codex), modelo, esforço e conta do Claude (nei/inematds); o painel grava `INEMA_CRITICO_MOTOR/MODELO/EFFORT/CLAUDE_DIR` no `~/.config/inema/modelos.env` e o `critico_motor.py` do explicavideos lê a cada avaliação (Nei, 10/12: "eu defino a plataforma, o modelo e o esforço", "junto no exb"). Motivo: os críticos rodavam fixos no Opus da inematds e gastavam os créditos dela sem ninguém ver.
