@@ -16,6 +16,8 @@ function montar() {
   const agora = () => t;
   aplicarMigrations(db, agora);
   const prefs = new Prefs(db, agora), sessoes = new Sessoes(db, agora), fila = new FilaSqlite(db, agora);
+  // Padrão global fixo: o motor de config/agentes-ia.yaml é escolha de operação e muda (01/12/2026: codex → claude).
+  prefs.gravar('*', CHAVE_MOTOR, 'codex');
   const app = { db, prefs, sessoes, fila, agora, cerebro: { logarTurno: () => {} } } as unknown as App;
   const entrada = { chatId: '42', canal: 'http', agente: 'lead', texto: 'continuar' };
   const criar = () => fila.enfileirar({ fila: 'agente', kind: 'agent', tarefa: 'agente:lead', input: JSON.stringify(entrada), flow_ref: 'http:42', max_tentativas: 1 });
