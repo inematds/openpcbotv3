@@ -1,5 +1,10 @@
 # CHANGELOG — openpcbotv3
 
+## 3.51.34 · 12/12/2026
+
+- Painel, card do exb: bloco **Modelo do Codex**. O Nei escolhe o modelo de IMAGEM (hoje `gpt-6.3-astra`) e o de cada nível (SUPER/TOPO/EXECUTOR/MENOR); grava `INEMA_CODEX_*` no `modelos.env`. IMAGEM também grava o `model` do `~/.codex/config.toml`, porque quem gera imagem chama `codex exec` sem `-m`.
+- As listas do Tradutor e do Crítico passam a incluir o catálogo da conta Codex em uso (`models_cache.json`): modelo novo aparece sozinho.
+
 ## 3.51.33 · 11/12/2026
 
 - Painel: o cache de leitura de arquivos (`lerTexto`/`lerJson` em `src/painel/util.ts`) passou a comparar também o inode. A data do arquivo tem resolução de ~4 ms no Linux; duas gravações seguidas do mesmo tamanho (esforço `low`→`max`) liam o texto velho e a segunda troca desfazia a primeira. Era o teste `trocarEsforco` que falhava.

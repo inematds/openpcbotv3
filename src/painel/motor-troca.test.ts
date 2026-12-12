@@ -70,6 +70,26 @@ describe('tradutor, motor padrão e 7 dias (08/12/2026)', () => {
     expect(ch.length).toBe(0);
   });
 
+  it('modelo do Codex: nível e IMAGEM pelo catálogo da conta; IMAGEM também muda o config.toml (12/12/2026)', async () => {
+    const { mkdtempSync, mkdirSync, writeFileSync, readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const home = mkdtempSync(join(tmpdir(), 'mod-'));
+    mkdirSync(join(home, '.config/inema'), { recursive: true }); mkdirSync(join(home, '.codex'));
+    const arq = join(home, '.config/inema/modelos.env'), toml = join(home, '.codex/config.toml');
+    writeFileSync(arq, 'INEMA_CODEX_SUPER=gpt-6.2-astra\nINEMA_CODEX_IMAGEM=gpt-6.2-sol\n');
+    writeFileSync(toml, 'model = "gpt-6.2-sol"\nmodel_reasoning_effort = "medium"\n[perfil.x]\nmodel = "outro"\n');
+    writeFileSync(join(home, '.codex/models_cache.json'), JSON.stringify({ models: [{ slug: 'gpt-6.3-astra', visibility: 'list' }, { slug: 'gpt-reserve', visibility: 'hide' }] }));
+    const d = { ...deps([]), caminhos: caminhosPadrao(home, home) } as DepsPainel;
+    expect((await trocarMotor(d, '{"acao":"modelo","nivel":"SUPER","modelo":"gpt-6.3-astra"}')).status).toBe(200);
+    expect(readFileSync(toml, 'utf8')).toContain('model = "gpt-6.2-sol"');
+    expect((await trocarMotor(d, '{"acao":"modelo","nivel":"IMAGEM","modelo":"gpt-6.3-astra"}')).status).toBe(200);
+    expect(readFileSync(arq, 'utf8')).toBe('INEMA_CODEX_SUPER=gpt-6.3-astra\nINEMA_CODEX_IMAGEM=gpt-6.3-astra\n');
+    expect(readFileSync(toml, 'utf8')).toBe('model = "gpt-6.3-astra"\nmodel_reasoning_effort = "medium"\n[perfil.x]\nmodel = "outro"\n');
+    expect((await trocarMotor(d, '{"acao":"critico","motor":"codex","modelo":"gpt-6.3-astra","esforco":"medium","conta":"nei"}')).status).toBe(200);
+    for (const ruim of ['{"acao":"modelo","nivel":"IMAGEM","modelo":"gpt-reserve"}', '{"acao":"modelo","nivel":"OUTRO","modelo":"gpt-6.3-astra"}', '{"acao":"modelo","nivel":"IMAGEM","modelo":"x\\nY=1"}'])
+      expect((await trocarMotor(d, ruim)).status).toBe(400);
+  });
+
   it('lê o motor padrão do Claude e do Codex', async () => {
     const { mkdtempSync, writeFileSync } = await import('node:fs');
     const { join } = await import('node:path');

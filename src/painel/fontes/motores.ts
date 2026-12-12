@@ -72,7 +72,7 @@ export async function coletarEngineBridge(d: DepsPainel) {
   // Motor padrão de cada plataforma (Nei, 08/12/2026): o que o terminal usa sem --model.
   const padrao_claude = padraoClaude(join(h, claude === 'inematds' ? '.claude-inematds' : '.claude'));
   const padrao_codex = padraoCodex(codexHome || join(h, '.codex'));
-  const envArq = join(h, '.config/inema/modelos.env'), env = lerEnv(lerTexto(envArq));
+  const envArq = join(h, '.config/inema/modelos.env'), env = lerEnv(lerTexto(envArq)), catalogo = catalogoCodex(d);
   if (!Object.keys(env).length) ausentes.push('modelos.env');
   let envMudou: number | null = null;
   try { envMudou = Math.round(statSync(envArq).mtimeMs / 1000); } catch { /* sem arquivo */ }
@@ -91,7 +91,7 @@ export async function coletarEngineBridge(d: DepsPainel) {
   for (const e of dia) { const k = e.motor + ' · ' + e.modelo; porMotor[k] = porMotor[k] ?? { ok: 0, erro: 0 }; if (e.status === 'ok') porMotor[k].ok++; else porMotor[k].erro++; }
   const erros = dia.filter((e) => e.status !== 'ok').slice(-10).reverse().map((e) => ({ quando: Math.round(e.t), projeto: e.projeto, etapa: e.etapa, motor: e.motor, modelo: e.modelo, erro: e.erro ?? e.status }));
   return { dados: { pools, conta_claude: claude, conta_codex: codexHome ? contaCodexNome(codexHome) : null, niveis, padrao_claude, padrao_codex,
-    traducao: traducaoAtual(env), critico: criticoAtual(env),
+    traducao: traducaoAtual(env, catalogo), critico: criticoAtual(env, catalogo), modelo_imagem: env.INEMA_CODEX_IMAGEM || padrao_codex.modelo, modelos_codex: opcoesNivelCodex(env, catalogo),
     servicos: st?.servicos ?? [], contas: st?.contas ?? null, modelos_mudou_em: envMudou, execucoes_24h: Object.entries(porMotor).map(([k, v]) => ({ motor: k, ...v })).sort((a, b) => b.ok + b.erro - a.ok - a.erro), erros_24h: erros,
     ...semana(ex, agora) }, ausentes };
 }
@@ -128,23 +128,37 @@ export function padraoCodex(home: string): { modelo: string | null; esforco: str
   return { modelo: k('model'), esforco: k('model_reasoning_effort') };
 }
 
+const MODELO_OK = /^[a-z0-9][a-z0-9.:_-]{1,60}$/i;
+function codexHomeAtivo(d: DepsPainel): string {
+  const h = d.caminhos.home;
+  return lerEnv(lerTexto(join(h, '.config/inema/codex-conta.env'))).CODEX_HOME || join(h, '.codex');
+}
+/** Modelos que a conta Codex em uso oferece (models_cache.json, que o próprio CLI renova): modelo novo aparece sozinho (12/12/2026). */
+export function catalogoCodex(d: DepsPainel): string[] {
+  const c = lerJson<{ models?: { slug?: string; visibility?: string }[] }>(join(codexHomeAtivo(d), 'models_cache.json'));
+  return (c?.models ?? []).filter((m) => m.visibility === 'list' && MODELO_OK.test(m.slug ?? '')).map((m) => m.slug as string);
+}
+function opcoesNivelCodex(env: Record<string, string>, catalogo: string[]): string[] {
+  return [...new Set([...catalogo, ...[...NIVEIS_EXB, 'IMAGEM'].map((n) => env[`INEMA_CODEX_${n}`] ?? '')])].filter((x) => MODELO_OK.test(x));
+}
+
 // Tradutor central (inema-traduz) pelo painel (Nei, 08/12/2026): motor, modelo e esforço em modelos.env.
 // Lista FECHADA: os modelos dos níveis do próprio modelos.env + o padrão do inema-traduz de cada motor.
 const ESFORCOS = ['', 'low', 'medium', 'high'];
 const PADRAO_TRADUCAO: Record<string, string> = { claude: 'claude-sonnet-5-5', codex: 'gpt-6-luna' };
-function opcoesTraducao(env: Record<string, string>): Record<string, string[]> {
+function opcoesTraducao(env: Record<string, string>, catalogo: string[] = []): Record<string, string[]> {
   const o: Record<string, string[]> = {};
   for (const m of ['claude', 'codex']) {
     const pre = `INEMA_${m.toUpperCase()}_`;
     const v = Object.entries(env).filter(([k, x]) => k.startsWith(pre) && !k.endsWith('_EFFORT') && k !== 'INEMA_CLAUDE_BIN' && x).map(([, x]) => x);
     const atual = env.INEMA_TRADUCAO_MOTOR === m ? env.INEMA_TRADUCAO_MODELO : '';
-    o[m] = [...new Set([PADRAO_TRADUCAO[m], ...v, ...(atual ? [atual] : [])])].filter((x) => /^[a-z0-9][a-z0-9.:_-]{1,60}$/i.test(x));
+    o[m] = [...new Set([PADRAO_TRADUCAO[m], ...v, ...(m === 'codex' ? catalogo : []), ...(atual ? [atual] : [])])].filter((x) => MODELO_OK.test(x));
   }
   return o;
 }
-function traducaoAtual(env: Record<string, string>) {
+function traducaoAtual(env: Record<string, string>, catalogo: string[]) {
   return { motor: env.INEMA_TRADUCAO_MOTOR || 'claude', modelo: env.INEMA_TRADUCAO_MODELO || null, esforco: env.INEMA_TRADUCAO_EFFORT || '',
-    conta_claude: (env.INEMA_TRADUCAO_CLAUDE_DIR || '').replace(/^.*\.claude-?/, '') || 'nei', opcoes: opcoesTraducao(env), esforcos: ESFORCOS };
+    conta_claude: (env.INEMA_TRADUCAO_CLAUDE_DIR || '').replace(/^.*\.claude-?/, '') || 'nei', opcoes: opcoesTraducao(env, catalogo), esforcos: ESFORCOS };
 }
 
 // Crítico do explicavideos pelo painel (Nei, 10/12/2026: "eu defino a plataforma, o modelo e o esforço", junto no exb).
@@ -153,28 +167,28 @@ function traducaoAtual(env: Record<string, string>) {
 const PADRAO_CRITICO: Record<string, string> = { claude: 'claude-opus-5-5', codex: 'gpt-6-astra' };
 export const ESFORCOS_CRITICO: Record<string, string[]> = { claude: ['', 'low', 'medium', 'high', 'xhigh', 'max'], codex: ['', 'low', 'medium', 'high', 'xhigh'] };
 const CONTA_CRITICO: Record<string, string> = { nei: '', inematds: '~/.claude-inematds' };
-function opcoesCritico(env: Record<string, string>): Record<string, string[]> {
+function opcoesCritico(env: Record<string, string>, catalogo: string[] = []): Record<string, string[]> {
   const o: Record<string, string[]> = {};
   for (const m of ['claude', 'codex']) {
     const pre = `INEMA_${m.toUpperCase()}_`;
     const v = Object.entries(env).filter(([k, x]) => k.startsWith(pre) && !k.endsWith('_EFFORT') && k !== 'INEMA_CLAUDE_BIN' && x).map(([, x]) => x);
     const atual = (env.INEMA_CRITICO_MOTOR || 'claude') === m ? env.INEMA_CRITICO_MODELO : '';
-    o[m] = [...new Set([PADRAO_CRITICO[m], ...(m === 'claude' ? ['claude-sonnet-5-5'] : []), ...v, ...(atual ? [atual] : [])])].filter((x) => /^[a-z0-9][a-z0-9.:_-]{1,60}$/i.test(x));
+    o[m] = [...new Set([PADRAO_CRITICO[m], ...(m === 'claude' ? ['claude-sonnet-5-5'] : []), ...v, ...(m === 'codex' ? catalogo : []), ...(atual ? [atual] : [])])].filter((x) => MODELO_OK.test(x));
   }
   return o;
 }
-function criticoAtual(env: Record<string, string>) {
+function criticoAtual(env: Record<string, string>, catalogo: string[]) {
   const motor = env.INEMA_CRITICO_MOTOR || 'claude';
   const dir = 'INEMA_CRITICO_CLAUDE_DIR' in env ? env.INEMA_CRITICO_CLAUDE_DIR : '~/.claude-inematds';
   return { motor, modelo: env.INEMA_CRITICO_MODELO || PADRAO_CRITICO[motor] || null,
     esforco: 'INEMA_CRITICO_EFFORT' in env ? env.INEMA_CRITICO_EFFORT : 'medium',
-    conta_claude: dir.includes('inematds') ? 'inematds' : 'nei', opcoes: opcoesCritico(env), esforcos: ESFORCOS_CRITICO, contas: Object.keys(CONTA_CRITICO) };
+    conta_claude: dir.includes('inematds') ? 'inematds' : 'nei', opcoes: opcoesCritico(env, catalogo), esforcos: ESFORCOS_CRITICO, contas: Object.keys(CONTA_CRITICO) };
 }
 function trocarCritico(d: DepsPainel, motor: string, modelo: string, esforco: string, conta: string): { status: number; corpo: unknown } {
   const txt = lerTexto(join(d.caminhos.home, '.config/inema/modelos.env'));
   if (txt === null) return { status: 500, corpo: { erro: 'modelos.env não encontrado' } };
   const env = lerEnv(txt);
-  if (!MOTOR_TROCA.has(motor) || !(opcoesCritico(env)[motor] ?? []).includes(modelo) || !(ESFORCOS_CRITICO[motor] ?? []).includes(esforco)
+  if (!MOTOR_TROCA.has(motor) || !(opcoesCritico(env, catalogoCodex(d))[motor] ?? []).includes(modelo) || !(ESFORCOS_CRITICO[motor] ?? []).includes(esforco)
     || !(conta in CONTA_CRITICO)) return { status: 400, corpo: { erro: 'crítico fora da lista (motor, modelo, esforço ou conta)' } };
   const erro = gravarModelosEnv(d, { INEMA_CRITICO_MOTOR: motor, INEMA_CRITICO_MODELO: modelo, INEMA_CRITICO_EFFORT: esforco, INEMA_CRITICO_CLAUDE_DIR: CONTA_CRITICO[conta] });
   if (erro) return { status: 500, corpo: { erro } };
@@ -208,6 +222,27 @@ export function trocarEsforco(d: DepsPainel, plataforma: string, nivel: string, 
   return { status: 200, corpo: { ok: true, esforco: { plataforma, nivel, esforco } } };
 }
 
+// Modelo do Codex por nível e o de IMAGEM pelo painel (Nei, 12/12/2026). Lista FECHADA = catálogo da conta + o que já está no modelos.env.
+// IMAGEM também vira o `model` do config.toml: quem gera imagem chama `codex exec` sem -m.
+export function trocarModeloCodex(d: DepsPainel, nivel: string, modelo: string): { status: number; corpo: unknown } {
+  const env = lerEnv(lerTexto(join(d.caminhos.home, '.config/inema/modelos.env')));
+  if (![...NIVEIS_EXB, 'IMAGEM'].includes(nivel) || !opcoesNivelCodex(env, catalogoCodex(d)).includes(modelo)) return { status: 400, corpo: { erro: 'modelo fora da lista (nível ou modelo)' } };
+  if (nivel === 'IMAGEM' && !gravarTopoCodex(codexHomeAtivo(d), 'model', modelo)) return { status: 500, corpo: { erro: 'config.toml não encontrado' } };
+  const erro = gravarModelosEnv(d, { [`INEMA_CODEX_${nivel}`]: modelo });
+  if (erro) return { status: 500, corpo: { erro } };
+  return { status: 200, corpo: { ok: true, modelo_codex: { nivel, modelo } } };
+}
+
+/** Troca (ou cria) uma chave do topo do config.toml, sem tocar nas seções. */
+function gravarTopoCodex(home: string, chave: string, valor: string): boolean {
+  const arq = join(home, 'config.toml'), txt = lerTexto(arq);
+  if (txt === null) return false;
+  const cab = txt.search(/^\s*\[/m), topo = cab < 0 ? txt : txt.slice(0, cab), resto = cab < 0 ? '' : txt.slice(cab);
+  const linha = `${chave} = "${valor}"`, re = new RegExp(`^[ \\t]*${chave}[ \\t]*=.*$`, 'm');
+  gravarReal(arq, (re.test(topo) ? topo.replace(re, linha) : linha + '\n' + topo) + resto);
+  return true;
+}
+
 // Esforço padrão (sem --model) pelo painel (Nei, 09/12/2026). Lista FECHADA.
 export const ESFORCOS_PADRAO: Record<string, string[]> = { claude: ['low', 'medium', 'high', 'xhigh', 'max'], codex: ['low', 'medium', 'high', 'xhigh'] };
 
@@ -233,13 +268,8 @@ export function trocarEsforcoPadrao(d: DepsPainel, plataforma: string, esforco: 
     d.cache.apagar('painel');
     return { status: 200, corpo: { ok: true, esforco_padrao: { plataforma, modelo: id, esforco } } };
   }
-  const home = lerEnv(lerTexto(join(h, '.config/inema/codex-conta.env'))).CODEX_HOME || join(h, '.codex');
-  const arq = join(home, 'config.toml'), txt = lerTexto(arq);
-  if (txt === null) return { status: 500, corpo: { erro: 'config.toml não encontrado' } };
-  const cab = txt.search(/^\s*\[/m), topo = cab < 0 ? txt : txt.slice(0, cab), resto = cab < 0 ? '' : txt.slice(cab);
-  const linha = `model_reasoning_effort = "${esforco}"`;
-  const novoTopo = /^\s*model_reasoning_effort\s*=.*$/m.test(topo) ? topo.replace(/^\s*model_reasoning_effort\s*=.*$/m, linha) : linha + '\n' + topo;
-  gravarReal(arq, novoTopo + resto);
+  const home = codexHomeAtivo(d);
+  if (!gravarTopoCodex(home, 'model_reasoning_effort', esforco)) return { status: 500, corpo: { erro: 'config.toml não encontrado' } };
   d.cache.apagar('painel');
   return { status: 200, corpo: { ok: true, esforco_padrao: { plataforma, modelo: padraoCodex(home).modelo, esforco } } };
 }
@@ -249,7 +279,7 @@ function trocarTraducao(d: DepsPainel, motor: string, modelo: string, esforco: s
   const arq = join(d.caminhos.home, '.config/inema/modelos.env'), txt = lerTexto(arq);
   if (txt === null) return { status: 500, corpo: { erro: 'modelos.env não encontrado' } };
   const env = lerEnv(txt);
-  if (!MOTOR_TROCA.has(motor) || !(opcoesTraducao(env)[motor] ?? []).includes(modelo) || !ESFORCOS.includes(esforco)) return { status: 400, corpo: { erro: 'tradutor fora da lista (motor, modelo ou esforço)' } };
+  if (!MOTOR_TROCA.has(motor) || !(opcoesTraducao(env, catalogoCodex(d))[motor] ?? []).includes(modelo) || !ESFORCOS.includes(esforco)) return { status: 400, corpo: { erro: 'tradutor fora da lista (motor, modelo ou esforço)' } };
   const erro = gravarModelosEnv(d, { INEMA_TRADUCAO_MOTOR: motor, INEMA_TRADUCAO_MODELO: modelo, INEMA_TRADUCAO_EFFORT: esforco });
   if (erro) return { status: 500, corpo: { erro } };
   return { status: 200, corpo: { ok: true, traducao: { motor, modelo, esforco } } };
@@ -291,6 +321,7 @@ export async function trocarMotor(d: DepsPainel, corpoBruto: string): Promise<{ 
   const s = (k: string) => (typeof b[k] === 'string' ? (b[k] as string) : '');
   if (s('acao') === 'esforco_padrao') return trocarEsforcoPadrao(d, s('plataforma'), s('esforco'));
   if (s('acao') === 'esforco') return trocarEsforco(d, s('plataforma'), s('nivel'), s('esforco'));
+  if (s('acao') === 'modelo') return trocarModeloCodex(d, s('nivel'), s('modelo'));
   if (s('acao') === 'traducao') return trocarTraducao(d, s('motor'), s('modelo'), s('esforco'));
   if (s('acao') === 'critico') return trocarCritico(d, s('motor'), s('modelo'), s('esforco'), s('conta'));
   let args: string[];
