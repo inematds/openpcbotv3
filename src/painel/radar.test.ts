@@ -3,7 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { filaRadar, liberadoRadar } from './fontes/radar.js';
+import { coletarRadar, filaRadar, liberadoRadar } from './fontes/radar.js';
+import type { DepsPainel } from './tipos.js';
 
 const ep = (s: string) => Math.floor(new Date(s).getTime() / 1000);
 const CFG = { nichos: [
@@ -34,5 +35,16 @@ describe('radar viral', () => {
     marcar(r, 'contaviral', '2026-11-01-domingo-longo', '2026-11-01T13:00:00');
     const f = filaRadar(r, CFG, ep('2026-11-11T13:00:00'));
     expect(f.map((i) => [i.projeto, i.estado])).toEqual([['finviral', 'liberado'], ['futviral', 'espera'], ['contaviral', 'segurado']]);
+  });
+
+  it('vídeo entregue ao x3 e ainda sem publicar conta como na fila', () => {
+    const r = mkdtempSync(join(tmpdir(), 'radar-'));
+    mkdirSync(join(r, 'radar-viral', 'x3-espera'), { recursive: true });
+    writeFileSync(join(r, 'radar-viral', 'radar.json'), JSON.stringify(CFG));
+    writeFileSync(join(r, 'radar-viral', 'x3-espera', '3600.json'), JSON.stringify({ item: 3600, projeto: 'futviral' }));
+    const d = { caminhos: { raizProjetos: r }, agora: () => ep('2026-11-18T23:00:00') } as unknown as DepsPainel;
+    const { dados } = coletarRadar(d);
+    expect(dados.no_x3).toBe(1);
+    expect(dados.nichos.map((n) => [n.projeto, n.hoje])).toEqual([['finviral', 'nada'], ['contaviral', 'nada'], ['futviral', 'na_fila']]);
   });
 });

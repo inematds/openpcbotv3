@@ -45,7 +45,8 @@ export function montarRodadas(linhas: LinhaRodada[], agora: number, boot: number
     }
     // fim (ou linha sem fase, tratada como fim): fecha a aberta da mesma edição, senão a mais recente.
     const lista = abertas.get(l.unidade) ?? [];
-    let i = ed ? lista.findIndex((r) => r.edicao === ed) : -1;
+    let i = -1;
+    if (ed) for (let j = lista.length - 1; j >= 0; j--) if (lista[j].edicao === ed) { i = j; break; }  // a MAIS RECENTE da edição (reinício no mesmo dia deixava a de 10:00 fechando no lugar da de 20:07)
     if (i < 0) i = lista.length - 1;
     let r: Rodada;
     if (i >= 0) { r = lista[i]; lista.splice(i, 1); } else {
