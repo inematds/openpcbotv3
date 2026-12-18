@@ -8,6 +8,7 @@ import { validarTokenTelegram, RAIZ } from '../config/env.js';
 import { baixarAnexo, extrairAnexo, linhaAnexo, type MsgComMidia } from './anexo.js';
 import { basename, join } from 'node:path';
 import { extrairEnvios, motivoRecusa } from './arquivos.js';
+import { criarTratadorBotoes, type CtxBotao } from './botoes.js';
 
 export interface OpcoesTelegram {
   token: string | undefined;
@@ -163,6 +164,10 @@ export async function ligarTelegram(o: OpcoesTelegram): Promise<{ parar: () => P
       }
     }
   });
+
+  // Botões de aprovação mandados por scripts (src/canais/botoes.ts): lista fechada de ações.
+  const tratarBotao = criarTratadorBotoes(o.chatsResponder, o.log);
+  bot.on('callback_query:data', (ctx) => tratarBotao(ctx as unknown as CtxBotao));
 
   // start() só resolve quando parar; rodamos em segundo plano e vigiamos o erro fatal.
   void bot.start({
