@@ -19,6 +19,8 @@ Comando: `~/projetos/zelador/bin/zelador decidir "<o que ele escreveu>"`
 - sim = entra nas pendências como "Fazer" · não = sai da pauta por 8 semanas · depois = volta na semana seguinte ·
   analisar = entra nas pendências como "Analisar antes".
 - Responda com o que o comando imprimiu, curto. Se ele imprimir "Não entendi", pergunte só daquele número.
+- Os números continuam de uma semana para a outra (6, 7, 8…): passe o número que ele escreveu, sem converter. Resposta a uma
+  mensagem antiga também vale: cai no item certo.
 - Só grave o que ele disse. Número que ele não citou fica sem decisão; não escolha por ele.
 - "sim" aqui NÃO manda executar na hora: registra a aprovação. Se ele pedir "faz agora", aí é tarefa nova, com o texto do item.
 - Um "sim" ou "1 sim" que responde a OUTRA mensagem (radar, aprovação de vídeo) não é daqui.
