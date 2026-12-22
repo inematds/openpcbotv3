@@ -91,7 +91,7 @@ export async function coletarEngineBridge(d: DepsPainel) {
   for (const e of dia) { const k = e.motor + ' · ' + e.modelo; porMotor[k] = porMotor[k] ?? { ok: 0, erro: 0 }; if (e.status === 'ok') porMotor[k].ok++; else porMotor[k].erro++; }
   const erros = dia.filter((e) => e.status !== 'ok').slice(-10).reverse().map((e) => ({ quando: Math.round(e.t), projeto: e.projeto, etapa: e.etapa, motor: e.motor, modelo: e.modelo, erro: e.erro ?? e.status }));
   return { dados: { pools, conta_claude: claude, conta_codex: codexHome ? contaCodexNome(codexHome) : null, niveis, padrao_claude, padrao_codex,
-    traducao: traducaoAtual(env, catalogo), critico: criticoAtual(env, catalogo), modelo_imagem: env.INEMA_CODEX_IMAGEM || padrao_codex.modelo, modelos_codex: opcoesNivelCodex(env, catalogo),
+    traducao: traducaoAtual(env, catalogo), critico: criticoAtual(env, catalogo), modelo_imagem: env.INEMA_CODEX_IMAGEM || padrao_codex.modelo, modelos_codex: opcoesNivelCodex(env, catalogo), modelos_claude: opcoesNivelClaude(env),
     servicos: st?.servicos ?? [], contas: st?.contas ?? null, modelos_mudou_em: envMudou, execucoes_24h: Object.entries(porMotor).map(([k, v]) => ({ motor: k, ...v })).sort((a, b) => b.ok + b.erro - a.ok - a.erro), erros_24h: erros,
     ...semana(ex, agora) }, ausentes };
 }
@@ -142,6 +142,16 @@ function opcoesNivelCodex(env: Record<string, string>, catalogo: string[]): stri
   return [...new Set([...catalogo, ...[...NIVEIS_EXB, 'IMAGEM'].map((n) => env[`INEMA_CODEX_${n}`] ?? '')])].filter((x) => MODELO_OK.test(x));
 }
 
+// Modelos do Claude que o painel oferece (Nei, 22/12/2026: "selecionar os modelos, incluindo o 5.5 e o 5.6"). O CLI do Claude não tem
+// catálogo local, então a lista é INEMA_CLAUDE_OPCOES no modelos.env (vírgula); modelo novo entra só ali.
+const OPCOES_CLAUDE = 'claude-fable-5-2,claude-opus-5-6,claude-opus-5-5,claude-sonnet-5-6,claude-sonnet-5-5';
+function catalogoClaude(env: Record<string, string>): string[] {
+  return (env.INEMA_CLAUDE_OPCOES || OPCOES_CLAUDE).split(',').map((x) => x.trim()).filter((x) => x.startsWith('claude-') && MODELO_OK.test(x));
+}
+function opcoesNivelClaude(env: Record<string, string>): string[] {
+  return [...new Set([...catalogoClaude(env), ...NIVEIS_EXB.map((n) => env[`INEMA_CLAUDE_${n}`] ?? '')])].filter((x) => MODELO_OK.test(x));
+}
+
 // Tradutor central (inema-traduz) pelo painel (Nei, 08/12/2026): motor, modelo e esforço em modelos.env.
 // Lista FECHADA: os modelos dos níveis do próprio modelos.env + o padrão do inema-traduz de cada motor.
 const ESFORCOS = ['', 'low', 'medium', 'high'];
@@ -152,7 +162,7 @@ function opcoesTraducao(env: Record<string, string>, catalogo: string[] = []): R
     const pre = `INEMA_${m.toUpperCase()}_`;
     const v = Object.entries(env).filter(([k, x]) => k.startsWith(pre) && !k.endsWith('_EFFORT') && k !== 'INEMA_CLAUDE_BIN' && x).map(([, x]) => x);
     const atual = env.INEMA_TRADUCAO_MOTOR === m ? env.INEMA_TRADUCAO_MODELO : '';
-    o[m] = [...new Set([PADRAO_TRADUCAO[m], ...v, ...(m === 'codex' ? catalogo : []), ...(atual ? [atual] : [])])].filter((x) => MODELO_OK.test(x));
+    o[m] = [...new Set([PADRAO_TRADUCAO[m], ...v, ...(m === 'codex' ? catalogo : catalogoClaude(env)), ...(atual ? [atual] : [])])].filter((x) => MODELO_OK.test(x));
   }
   return o;
 }
@@ -173,7 +183,7 @@ function opcoesCritico(env: Record<string, string>, catalogo: string[] = []): Re
     const pre = `INEMA_${m.toUpperCase()}_`;
     const v = Object.entries(env).filter(([k, x]) => k.startsWith(pre) && !k.endsWith('_EFFORT') && k !== 'INEMA_CLAUDE_BIN' && x).map(([, x]) => x);
     const atual = (env.INEMA_CRITICO_MOTOR || 'claude') === m ? env.INEMA_CRITICO_MODELO : '';
-    o[m] = [...new Set([PADRAO_CRITICO[m], ...(m === 'claude' ? ['claude-sonnet-5-5'] : []), ...v, ...(m === 'codex' ? catalogo : []), ...(atual ? [atual] : [])])].filter((x) => MODELO_OK.test(x));
+    o[m] = [...new Set([PADRAO_CRITICO[m], ...v, ...(m === 'codex' ? catalogo : catalogoClaude(env)), ...(atual ? [atual] : [])])].filter((x) => MODELO_OK.test(x));
   }
   return o;
 }
@@ -231,6 +241,15 @@ export function trocarModeloCodex(d: DepsPainel, nivel: string, modelo: string):
   const erro = gravarModelosEnv(d, { [`INEMA_CODEX_${nivel}`]: modelo });
   if (erro) return { status: 500, corpo: { erro } };
   return { status: 200, corpo: { ok: true, modelo_codex: { nivel, modelo } } };
+}
+
+/** Modelo do Claude por nível (Nei, 22/12/2026). Lista FECHADA = INEMA_CLAUDE_OPCOES + o que já está nos níveis. */
+export function trocarModeloClaude(d: DepsPainel, nivel: string, modelo: string): { status: number; corpo: unknown } {
+  const env = lerEnv(lerTexto(join(d.caminhos.home, '.config/inema/modelos.env')));
+  if (!NIVEIS_EXB.includes(nivel) || !opcoesNivelClaude(env).includes(modelo)) return { status: 400, corpo: { erro: 'modelo fora da lista (nível ou modelo)' } };
+  const erro = gravarModelosEnv(d, { [`INEMA_CLAUDE_${nivel}`]: modelo });
+  if (erro) return { status: 500, corpo: { erro } };
+  return { status: 200, corpo: { ok: true, modelo_claude: { nivel, modelo } } };
 }
 
 /** Troca (ou cria) uma chave do topo do config.toml, sem tocar nas seções. */
@@ -322,6 +341,7 @@ export async function trocarMotor(d: DepsPainel, corpoBruto: string): Promise<{ 
   if (s('acao') === 'esforco_padrao') return trocarEsforcoPadrao(d, s('plataforma'), s('esforco'));
   if (s('acao') === 'esforco') return trocarEsforco(d, s('plataforma'), s('nivel'), s('esforco'));
   if (s('acao') === 'modelo') return trocarModeloCodex(d, s('nivel'), s('modelo'));
+  if (s('acao') === 'modelo_claude') return trocarModeloClaude(d, s('nivel'), s('modelo'));
   if (s('acao') === 'traducao') return trocarTraducao(d, s('motor'), s('modelo'), s('esforco'));
   if (s('acao') === 'critico') return trocarCritico(d, s('motor'), s('modelo'), s('esforco'), s('conta'));
   let args: string[];

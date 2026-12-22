@@ -1,5 +1,10 @@
 # CHANGELOG — openpcbotv3
 
+## 3.51.35 · 22/12/2026
+
+- Painel, card do exb: bloco **Modelo do Claude**. O Nei escolhe o modelo de cada nível (SUPER/TOPO/EXECUTOR/MENOR), incluindo Opus 5.5/5.6 e Sonnet 5.5/5.6; grava `INEMA_CLAUDE_*` no `modelos.env`. A lista vem de `INEMA_CLAUDE_OPCOES`: modelo novo entra só ali. As listas do Tradutor e do Crítico usam a mesma variável.
+- Preços do Opus 5.6, Sonnet 5.5/5.6 e Fable 5.2.
+
 ## 3.51.34 · 12/12/2026
 
 - Painel, card do exb: bloco **Modelo do Codex**. O Nei escolhe o modelo de IMAGEM (hoje `gpt-6.3-astra`) e o de cada nível (SUPER/TOPO/EXECUTOR/MENOR); grava `INEMA_CODEX_*` no `modelos.env`. IMAGEM também grava o `model` do `~/.codex/config.toml`, porque quem gera imagem chama `codex exec` sem `-m`.

@@ -90,6 +90,25 @@ describe('tradutor, motor padrão e 7 dias (08/12/2026)', () => {
       expect((await trocarMotor(d, ruim)).status).toBe(400);
   });
 
+  it('modelo do Claude por nível: lista do modelos.env, vai e volta entre 5.5 e 5.6, resto intacto', async () => {
+    const { mkdtempSync, mkdirSync, writeFileSync, readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const home = mkdtempSync(join(tmpdir(), 'modc-'));
+    mkdirSync(join(home, '.config/inema'), { recursive: true });
+    const arq = join(home, '.config/inema/modelos.env'), txt = '# x\nINEMA_CLAUDE_TOPO=claude-opus-5-6\nINEMA_CLAUDE_TOPO_EFFORT=medium\nINEMA_CLAUDE_OPCOES=claude-opus-5-6,claude-opus-5-5,claude-novo-9\n';
+    writeFileSync(arq, txt);
+    const d = { ...deps([]), caminhos: caminhosPadrao(home, home) } as DepsPainel;
+    const troca = async (nivel: string, modelo: string) => (await trocarMotor(d, JSON.stringify({ acao: 'modelo_claude', nivel, modelo }))).status;
+    expect(await troca('TOPO', 'claude-opus-5-5')).toBe(200);
+    expect(readFileSync(arq, 'utf8')).toBe(txt.replace('TOPO=claude-opus-5-6', 'TOPO=claude-opus-5-5'));
+    expect(await troca('TOPO', 'claude-opus-5-6')).toBe(200);
+    expect(readFileSync(arq, 'utf8')).toBe(txt);
+    expect(await troca('MENOR', 'claude-novo-9')).toBe(200);
+    for (const [n, m] of [['IMAGEM', 'claude-opus-5-5'], ['TOPO', 'claude-sonnet-5-5'], ['TOPO', 'gpt-6.2-sol'], ['TOPO', 'claude-opus-5-5\nX=1'], ['TOPO', 'claude-opus-5-6,claude-opus-5-5']]) expect(await troca(n, m)).toBe(400);
+    writeFileSync(arq, 'INEMA_CLAUDE_TOPO=claude-opus-5-6\n');
+    expect(await troca('TOPO', 'claude-opus-5-5')).toBe(200);
+  });
+
   it('lê o motor padrão do Claude e do Codex', async () => {
     const { mkdtempSync, writeFileSync } = await import('node:fs');
     const { join } = await import('node:path');
