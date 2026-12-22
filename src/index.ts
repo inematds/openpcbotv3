@@ -155,7 +155,8 @@ async function main(): Promise<void> {
   const bater = (): void => {
     const r = app.heartbeat.bater(`emVoo=${workers.reduce((s, w) => s + w.emVoo, 0)}`);
     for (const a of r.alertas) app.alertas.disparar(a);
-    for (const a of avisosAindaRodando(fila.listar({ fila: 'agente', status: 'running' }), agora())) {
+    // Desligado em 22/12/2026 (Nei: "não quero receber avisos que está sendo feito"). V3_AVISA_RODANDO=1 religa; "situação?" segue respondendo.
+    if (process.env.V3_AVISA_RODANDO === '1') for (const a of avisosAindaRodando(fila.listar({ fila: 'agente', status: 'running' }), agora())) {
       bus.emit('mensagem.enviar', { canal: a.canal as Canal, chatId: a.chatId, texto: a.texto });
     }
   };

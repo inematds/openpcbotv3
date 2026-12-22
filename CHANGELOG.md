@@ -1,5 +1,9 @@
 # CHANGELOG — openpcbotv3
 
+## 3.51.37 · 22/12/2026
+
+- O aviso automático "⏳ #N ainda rodando há X min" (a cada 30 min) fica desligado (Nei, 22/12: "não quero receber avisos que está sendo feito ou terminou no v3, só o que é relevante"). `V3_AVISA_RODANDO=1` religa. Perguntar "situação?" continua respondendo na hora. O filtro dos avisos dos outros sistemas é o `~/projetos/wifi/scripts/aviso_relevante.py`.
+
 ## 3.51.36 · 22/12/2026
 
 - Painel, card do exb: bloco **Por sistema e etapa**. Muda plataforma, nível e esforço de UMA etapa de um sistema (vigias, r7ex, virais, Zelador…); "igual ao nível" volta a seguir o geral. Usa `motor-troca etapa` do EngineBridge 1.6.4+. Imagem e API seguem fixas; MCP e Zelador só mudam nível e esforço.
