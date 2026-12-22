@@ -78,6 +78,8 @@ export const PRECOS_DEFAULT: ConfigPrecos = {
     'claude-sonnet-5': { in: 2, out: 10, cache: 0.2 },
     'claude-opus-5': { in: 5, out: 25, cache: 0.5 },
     'claude-opus-5-5': { in: 4, out: 20, cache: 0.2 },
+    'claude-opus-5-6': { in: 4, out: 20, cache: 0.2 },
+    'claude-sonnet-5-6': { in: 2, out: 10, cache: 0.1 },
     'claude-fable-5-1': { in: 10, out: 50, cache: 0.25 },
   },
   tiers: {
