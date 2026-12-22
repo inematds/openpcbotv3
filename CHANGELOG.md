@@ -1,5 +1,9 @@
 # CHANGELOG — openpcbotv3
 
+## 3.51.43 · 22/12/2026
+
+- A trava de cota do Claude se solta sozinha quando a cota volta antes da hora (Nei, 22/12: "faz a trava se soltar sozinha no v3 e nas cópias"). Travada, confere o uso medido da conta (`/tmp/cc_limits_*`, até 30 min): todos os limites abaixo de 90% soltam; sem medição recente, passa uma chamada como sonda. Só tenta 1 hora depois da última recusa ou soltura. Bloqueio manual, 429 curto e Codex não mudam. Mesma regra nas cópias do `ia_motor.py`.
+
 ## 3.51.42 · 22/12/2026
 
 - O agente principal (`lead`) no Claude segue o nível `MENOR` do `modelos.env`; antes era o apelido `sonnet` fixo no código. Esforço continua medium. Teste em `agentes.test.ts`.

@@ -40,6 +40,8 @@ When I correct you, or you catch yourself making a mistake: before continuing, a
 
 ## Lessons
 
+- "Sem cota": antes de dizer qual conta travou, ler o `CLAUDE_CONFIG_DIR` do processo do v3 e a tabela `pools`; a conta padrão do código (`~/.claude`) não é a que está em uso. (22/12/2026)
+
 - O v3 não tem padrão próprio: regras e skills são as do terminal (`~/.claude/CLAUDE.md` + `~/.claude/skills`; Codex pelas mesmas em `~/.agents/skills`). Nada no prompt do bot pode apontar só `openpcbotv3/skills` nem premiar atalho sobre a skill do padrão. Skill global nova → conferir que o Codex a vê. (09/12/2026, job #192229)
 
 - Roteiro rtexd: explicar a novidade, a consequência para você e a saída prática; não substituir a mensagem por inventário técnico. Texto aprovado é referência de linguagem, não evidência de assinatura obrigatória ou perda de dados. (29/11/2026)

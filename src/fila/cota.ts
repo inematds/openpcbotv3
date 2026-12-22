@@ -3,9 +3,9 @@
 // recusa por cota, TODOS os sistemas da máquina param de abrir o programa até o horário de
 // volta. Só `blocked`/`until`; nunca a concessão exclusiva (lease), que serializaria os jobs.
 // Motivo: lote-135 fez 12.619 chamadas recusadas (429) em 15–16/11 sem trava nenhuma.
-import { existsSync, mkdirSync, realpathSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import Database from 'better-sqlite3';
 
 export const COTA_PADRAO_S = 3600;   // recusa de cota sem horário legível
@@ -44,6 +44,53 @@ function abrir(env: NodeJS.ProcessEnv): Database.Database {
   return db;
 }
 
+// Soltura automática (Nei, 22/12/2026): a cota pode voltar ANTES do horário da recusa (trava falsa da
+// inematds, 21–22/12). Mesma regra do `ia_motor.py`; mudou aqui, mudar lá.
+export const SOLTAR_ABAIXO_PCT = 90;     // todo limite medido precisa estar abaixo disto
+export const MEDICAO_MAX_S = 1800;       // medição mais velha que isto não vale
+export const SOLTAR_INTERVALO_S = 3600;  // 1 h desde a última recusa ou soltura da conta (freio contra laço de recusas)
+
+const SOLTURAS = 'CREATE TABLE IF NOT EXISTS solturas (pool TEXT PRIMARY KEY, em REAL)';
+
+/** Maior uso (%) medido da conta do Claude, do cache da linha de status; undefined se ausente, velho ou ilegível. */
+export function usoMedido(pool: string, env: NodeJS.ProcessEnv, agora = Date.now() / 1000): number | undefined {
+  if (!pool.startsWith('claude:')) return undefined;
+  const dir = resolve(pool.slice('claude:'.length));
+  const sufixo = dir === resolve(homedir(), '.claude') ? '' : `_${basename(dir)}`;
+  const arq = join(env.INEMA_COTA_USO_DIR || '/tmp', `cc_limits_${process.getuid?.() ?? 0}${sufixo}.json`);
+  try {
+    if (agora - statSync(arq).mtimeMs / 1000 > MEDICAO_MAX_S) return undefined;
+    const limites = (JSON.parse(readFileSync(arq, 'utf8')) as { limits?: { percent?: unknown }[] }).limits;
+    if (!Array.isArray(limites) || !limites.length) return undefined;
+    const pct = limites.map((l) => l.percent);
+    return pct.every((x): x is number => typeof x === 'number') ? Math.max(...pct) : undefined;
+  } catch { return undefined; }
+}
+
+/**
+ * Solta a trava com prazo `ate` se o uso medido mostra folga. Sem medição recente (nenhum terminal aberto na
+ * conta), a própria chamada serve de sonda: se for recusada, a trava volta. Só 1 h depois da última recusa ou soltura.
+ * Só Claude; bloqueio manual e trava curta (429) nunca.
+ */
+function soltarSeSobra(pool: string, ate: number, env: NodeJS.ProcessEnv, agora: number): boolean {
+  if (!pool.startsWith('claude:') || ate - agora <= LIMITE_CURTO_S) return false;
+  const uso = usoMedido(pool, env, agora);
+  if (uso !== undefined && uso >= SOLTAR_ABAIXO_PCT) return false;
+  try {
+    const db = abrir(env);
+    try {
+      db.exec(SOLTURAS);
+      return db.transaction(() => {
+        const ultima = db.prepare('SELECT em FROM solturas WHERE pool=?').get(pool) as { em: number } | undefined;
+        if (ultima && agora - ultima.em < SOLTAR_INTERVALO_S) return false;
+        if (!db.prepare('UPDATE pools SET until=0 WHERE pool=? AND until=? AND blocked=0').run(pool, ate).changes) return false;
+        db.prepare('INSERT OR REPLACE INTO solturas(pool, em) VALUES (?, ?)').run(pool, agora);
+        return true;
+      }).immediate();
+    } finally { db.close(); }
+  } catch { return false; }
+}
+
 /** Antes de abrir o programa. Falha do banco nunca impede a chamada (a trava é proteção, não portão). */
 export function cotaConferir(motor: string, env: NodeJS.ProcessEnv, agora = Date.now() / 1000): void {
   let linha: { blocked: number; until: number } | undefined;
@@ -54,15 +101,19 @@ export function cotaConferir(motor: string, env: NodeJS.ProcessEnv, agora = Date
     finally { db.close(); }
   } catch { return; }
   if (linha?.blocked) throw new CotaEsgotada(motor, undefined, true);
-  if (linha && linha.until > agora) throw new CotaEsgotada(motor, linha.until);
+  if (linha && linha.until > agora && !soltarSeSobra(poolDe(motor, env), linha.until, env, agora)) throw new CotaEsgotada(motor, linha.until);
 }
 
-export function cotaRegistrar(motor: string, env: NodeJS.ProcessEnv, ate: number): void {
+export function cotaRegistrar(motor: string, env: NodeJS.ProcessEnv, ate: number, agora = Date.now() / 1000): void {
   try {
     const db = abrir(env);
     try {
       db.prepare('INSERT INTO pools(pool, until) VALUES (?, ?) ON CONFLICT(pool) DO UPDATE SET until=MAX(pools.until, excluded.until)')
         .run(poolDe(motor, env), ate);
+      if (ate - agora > LIMITE_CURTO_S) {     // recusa longa: a soltura automática só tenta daqui a 1 h
+        db.exec(SOLTURAS);
+        db.prepare('INSERT OR REPLACE INTO solturas(pool, em) VALUES (?, ?)').run(poolDe(motor, env), agora);
+      }
     } finally { db.close(); }
   } catch { /* sem banco: segue sem trava */ }
 }

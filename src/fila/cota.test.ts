@@ -1,4 +1,4 @@
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -43,7 +43,7 @@ describe('trava de cota compartilhada', () => {
     const env = envTemp();
     expect(poolDe('claude', env)).toBe('claude:/x/.claude');
     cotaConferir('claude', env, AGORA);                       // livre
-    cotaRegistrar('claude', env, AGORA + 3600);
+    cotaRegistrar('claude', env, AGORA + 3600, AGORA);
     expect(() => cotaConferir('claude', env, AGORA)).toThrow(CotaEsgotada);
     expect(() => cotaConferir('claude', env, AGORA)).toThrow(/claude sem cota \(até/);
     cotaConferir('claude', env, AGORA + 3601);                // passou o horário
@@ -62,5 +62,61 @@ describe('trava de cota compartilhada', () => {
 
   it('banco inacessível não impede a chamada', () => {
     expect(() => cotaConferir('claude', { INEMA_COTA_DB: '/etc/passwd/nao/state.sqlite' }, AGORA)).not.toThrow();
+  });
+
+  describe('soltura automática quando a cota volta antes', () => {
+    const medir = (env: { INEMA_COTA_DB: string }, pcts: unknown[], idade = 60) => {
+      const dir = mkdtempSync(join(tmpdir(), 'uso-'));
+      const arq = join(dir, `cc_limits_${process.getuid?.() ?? 0}_.claude.json`);
+      writeFileSync(arq, JSON.stringify({ limits: pcts.map((percent) => ({ percent })) }));
+      utimesSync(arq, AGORA - idade, AGORA - idade);
+      return { ...env, CLAUDE_CONFIG_DIR: '/x/.claude', INEMA_COTA_USO_DIR: dir };
+    };
+    // Recusa registrada 2 h antes de AGORA: a hora de espera já passou.
+    const travado = (pcts: unknown[], idade?: number, prazo = 86400) => {
+      const env = medir(envTemp(), pcts, idade);
+      cotaRegistrar('claude', env, AGORA + prazo, AGORA - 7200);
+      return env;
+    };
+
+    it('uso baixo e recente solta de vez', () => {
+      const env = travado([15, 4, 0]);
+      cotaConferir('claude', env, AGORA);
+      cotaConferir('claude', { ...env, INEMA_COTA_USO_DIR: '/nada' }, AGORA);   // trava zerada no banco
+    });
+
+    it('menos de 1 h depois da recusa não solta, nem com uso baixo', () => {
+      const env = medir(envTemp(), [4]);
+      cotaRegistrar('claude', env, AGORA + 86400, AGORA - 3500);
+      expect(() => cotaConferir('claude', env, AGORA)).toThrow(CotaEsgotada);
+      cotaConferir('claude', env, AGORA + 200);
+    });
+
+    it('um limite cheio na medição recente mantém a trava', () => {
+      expect(() => cotaConferir('claude', travado([4, 90]), AGORA)).toThrow(CotaEsgotada);
+    });
+
+    it('sem medição válida (velha, vazia, ilegível, ausente): passa 1 sonda e, se recusada, segura 1 hora', () => {
+      for (const env of [travado([95], 1801), travado([]), travado([4, null]), { ...travado([4]), INEMA_COTA_USO_DIR: '/nada' }]) {
+        cotaConferir('claude', env, AGORA);
+        cotaRegistrar('claude', env, AGORA + 86400, AGORA);
+        expect(() => cotaConferir('claude', env, AGORA + 60)).toThrow(CotaEsgotada);
+        cotaConferir('claude', env, AGORA + 3700);
+      }
+    });
+
+    it('Codex e 429 curto não são soltos', () => {
+      const env = travado([4]);
+      cotaRegistrar('codex', env, AGORA + 86400, AGORA - 7200);
+      expect(() => cotaConferir('codex', env, AGORA)).toThrow(CotaEsgotada);
+      expect(() => cotaConferir('claude', travado([4], 60, 300), AGORA)).toThrow(CotaEsgotada);
+    });
+
+    it('bloqueio manual nunca é solto', () => {
+      const env = travado([4]);
+      const db = new Database(env.INEMA_COTA_DB);
+      db.prepare('UPDATE pools SET blocked=1').run(); db.close();
+      expect(() => cotaConferir('claude', env, AGORA)).toThrow(/bloqueio manual/);
+    });
   });
 });
