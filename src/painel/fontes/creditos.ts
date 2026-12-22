@@ -114,6 +114,13 @@ export function extrairRateLimits(texto: string): Record<string, unknown> | null
   return primeiro;
 }
 
+/** O bloco mais novo do registro diz que a conta está barrada ("workspace_owner_credits_depleted" e afins)? Ele vem
+ *  com primary null, e sem olhar isso o painel mostrava a leitura antiga como se houvesse cota (Nei, 22/12). */
+export function codexBarrado(texto: string): boolean {
+  const i = texto.lastIndexOf('"rate_limits":{');
+  return i >= 0 && typeof rateLimitsEm(texto, i)?.rate_limit_reached_type === 'string';
+}
+
 /** Últimos .jsonl de sessão do Codex (ano/mês/dia), do mais novo para o mais velho, olhando até 3 dias. */
 function sessoesCodex(raiz: string, max = 12): string[] {
   const dias: string[] = [];
@@ -128,10 +135,12 @@ function sessoesCodex(raiz: string, max = 12): string[] {
 
 export interface JanelaCodex { pct: number; reset_em: number | null; janela_h: number | null }
 
-export function lerCodex(raiz: string, agora: number): { pct: number; reset_em: number | null; janela_h: number | null; janelas: JanelaCodex[]; plano: string | null; idade_s: number | null } | null {
+export function lerCodex(raiz: string, agora: number): { pct: number; reset_em: number | null; janela_h: number | null; janelas: JanelaCodex[]; plano: string | null; idade_s: number | null; barrado?: boolean } | null {
   // Sessão recém-aberta ainda não tem "rate_limits": segue para a anterior (10/11: o quadro perdia o Codex à toa).
   for (const arq of sessoesCodex(raiz)) {
-    const rl = extrairRateLimits(lerFim(arq, 96 * 1024) ?? '');
+    const texto = lerFim(arq, 96 * 1024) ?? '';
+    if (codexBarrado(texto)) return { pct: 100, reset_em: null, janela_h: null, janelas: [], plano: null, idade_s: idadeArquivo(arq, agora), barrado: true };
+    const rl = extrairRateLimits(texto);
     const pri = rl?.primary as { used_percent?: number; resets_at?: number; window_minutes?: number } | undefined;
     if (!pri || typeof pri.used_percent !== 'number') continue;
     // Plano Plus: primária = 5 h, secundária = semana (01/12: o inematec ficava sem data de zerar). Business: primária já é a semana.
@@ -190,23 +199,35 @@ export async function coletarCreditos(d: DepsPainel) {
     const padrao = ccPadrao === 'nei' ? c.cfg === join(h, '.claude.json') : c.cfg === join(h, '.claude-' + ccPadrao, '.claude.json');
     contas.push({ servico: 'Claude', conta: rotuloConta(email, c.reserva), padrao, limites: lim.map((l) => ({ ...l, dias: l.nome === '5 horas' ? null : diasAte(l.reset_em, agora) })), idade_s: idadeArquivo(c.arquivo, agora) });
   }
+  // Duas pastas podem ser o mesmo login (.codex e .codex-2): um cartão só, com a leitura mais nova (Nei, 22/12).
+  const porLogin = new Map<string, ContaCota>();
+  const juntar = (login: string, c: ContaCota) => {
+    const a = porLogin.get(login);
+    if (!a) { porLogin.set(login, c); contas.push(c); return; }
+    const padrao = a.padrao || c.padrao;
+    if ((c.idade_s ?? Infinity) < (a.idade_s ?? Infinity)) { delete a.parada; Object.assign(a, c, { plano: c.plano ?? a.plano }); }
+    a.padrao = padrao;
+  };
   for (const ch of d.caminhos.codexHomes) {
     const x = await d.cache.obter(`cred:codex:${ch}`, 60_000, () => lerCodex(join(ch, 'sessions'), agora));
-    const nome = rotuloConta(emailCodex(lerJson(join(ch, 'auth.json'))), ch.split('/').pop() || ch);
+    const auth = lerJson<{ tokens?: { account_id?: string } }>(join(ch, 'auth.json'));
+    const email = emailCodex(auth);
+    const nome = rotuloConta(email, ch.split('/').pop() || ch);
+    const login = email ? `${email}|${auth?.tokens?.account_id ?? ''}` : ch;
     // Conta com login mas sem uso há mais de 7 dias (ou sem leitura de cota): aparece como parada, não some
     // (Nei, 21/11: "o codex nei não está no ar"; 01/12: o inematec não tinha card).
     if (!x || (x.idade_s !== null && x.idade_s > CONTA_PARADA_S)) {
       if (!existsSync(join(ch, 'auth.json'))) continue;
-      contas.push({ servico: 'Codex', conta: nome, limites: [], idade_s: x?.idade_s ?? null, plano: x?.plano ?? null, parada: true, padrao: ch === cxPadrao });
+      juntar(login, { servico: 'Codex', conta: nome, limites: [], idade_s: x?.idade_s ?? null, plano: x?.plano ?? null, parada: true, padrao: ch === cxPadrao });
       continue;
     }
     // Leitura velha cuja janela já passou: a cota zerou e não houve uso depois (Codex parado há dias).
-    const limites = x.janelas.map((j) => {
+    const limites = x.barrado ? [{ nome: 'Sem créditos', pct: 100, reset_em: null, dias: null }] : x.janelas.map((j) => {
       const zerou = j.reset_em !== null && j.reset_em < agora;
       const nomeJ = j.janela_h === 168 ? 'Semana' : j.janela_h ? `Janela de ${j.janela_h} h` : 'Janela';
       return { nome: nomeJ + (zerou ? ' (zerou)' : ''), pct: zerou ? 0 : j.pct, reset_em: zerou ? null : j.reset_em, dias: zerou ? null : diasAte(j.reset_em, agora) };
     });
-    contas.push({ servico: 'Codex', conta: nome, limites, idade_s: x.idade_s, plano: x.plano, padrao: ch === cxPadrao });
+    juntar(login, { servico: 'Codex', conta: nome, limites, idade_s: x.idade_s, plano: x.plano, padrao: ch === cxPadrao });
   }
   return { dados: { claude, codex, contas, custo_hoje: porProvedor, avisos: lerAvisos(avj, agora) }, ausentes };
 }

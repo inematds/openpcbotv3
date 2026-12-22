@@ -1,5 +1,9 @@
 # CHANGELOG — openpcbotv3
 
+## 3.51.45 · 22/12/2026
+
+- Painel, cota do Codex: conta barrada ("sem créditos") aparece como **Sem créditos 100%**, não como a última leitura com folga; duas pastas do mesmo login viram um cartão só.
+
 ## 3.51.44 · 22/12/2026
 
 - Bloco **Imagem por skill** no card exb (Nei, 22/12: "uma skill usa um padrão e eu posso mudar"): reel-edita-inema, reel-edita-inematds, filme e pixflow podem usar outro gerador (codex, agnes ou inemaimg) sem mudar as demais. Grava `INEMA_IMAGEM_MOTOR__<SKILL>` no `modelos.env`; vazio segue o padrão. Falhou, entra a reserva do bloco Recursos.

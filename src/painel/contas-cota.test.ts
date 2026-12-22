@@ -27,6 +27,32 @@ describe('cotas por conta', () => {
     expect((await coletarCreditos(d)).dados.contas).toEqual([]);
   });
 
+  it('Codex sem créditos não mostra leitura antiga, e duas pastas do mesmo login viram um cartão', async () => {
+    const home = mkdtempSync(join(tmpdir(), 'cotas-barrado-'));
+    const auth = JSON.stringify({ tokens: { id_token: jwt({ email: 'a@b.c' }), account_id: '1' } });
+    const grava = (pasta: string, nome: string, rl: object, ha: number) => {
+      const dir = join(home, pasta, 'sessions', '2026', '11', '20');
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(home, pasta, 'auth.json'), auth);
+      writeFileSync(join(dir, nome), JSON.stringify({ payload: { rate_limits: rl } }) + '\n');
+      utimesSync(join(dir, nome), AGORA - ha, AGORA - ha);
+    };
+    const boa = { primary: { used_percent: 35, window_minutes: 10080, resets_at: AGORA + 86400 }, rate_limit_reached_type: null };
+    grava('.codex', 'a.jsonl', boa, 7200);
+    grava('.codex-2', 'b.jsonl', { primary: null, rate_limit_reached_type: 'workspace_owner_credits_depleted' }, 60);
+    const ler = async () => {
+      const caminhos = caminhosPadrao(home, home);
+      caminhos.ccLimitesPasta = mkdtempSync(join(tmpdir(), 'cotas-vazio3-'));
+      const d = { versao: 't', caminhos, exec: semExec, agora: () => AGORA, cache: new Cache(), concorrenciaV3: {}, fetch: fetch, sitesLigado: false } as unknown as DepsPainel;
+      return (await coletarCreditos(d)).dados.contas;
+    };
+    let contas = await ler();
+    expect(contas.map((c) => c.limites.map((l) => [l.nome, l.pct]))).toEqual([[['Sem créditos', 100]]]);
+    grava('.codex-2', 'c.jsonl', { ...boa, primary: { ...boa.primary, used_percent: 0 } }, 1); // resetou
+    contas = await ler();
+    expect(contas.map((c) => c.limites.map((l) => [l.nome, l.pct]))).toEqual([[['Semana', 0]]]);
+  });
+
   it('diasAte conta dias de calendário até o reset', () => {
     expect(diasAte(null, AGORA)).toBeNull();
     expect(diasAte(AGORA + 3600, AGORA)).toBe(1); // 23:00 + 1 h = amanhã 00:00
