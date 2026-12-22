@@ -71,7 +71,8 @@ export function listarAgentes(dir: string = AGENTS_DIR): Agente[] {
   // Lead genérico: o próprio openpcbot com escrita, para pedidos sem especialista.
   out.push({
     id: 'lead', nome: 'Lead', descricao: 'Agente geral com escrita (código, arquivos, shell) — assume quando nenhum especialista cabe',
-    modelo: 'sonnet', esforco: 'medium', somenteLeitura: false,
+    // Nível MENOR do modelos.env (painel, card do exb); o apelido só vale sem o arquivo central.
+    modelo: nivel('claude', 'menor').modelo ?? 'sonnet', esforco: 'medium', somenteLeitura: false,
     cwd: path.join(process.env.HOME ?? '', 'projetos'), dir, prompt: '', soul: '',
   });
   return out.sort((a, b) => a.id.localeCompare(b.id));

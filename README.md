@@ -1,10 +1,12 @@
 # openpcbot v3
 
+[![openpcbot v3: peça pelo Telegram, o seu computador faz](guia/assets/banner.jpg)](https://inematds.github.io/openpcbotv3/guia/)
+
 **🇧🇷 [Português](README.md) · 🇺🇸 [English](README.en.md) · 🇪🇸 [Español](README.es.md)**
 
 ## O que é
 
-O openpcbotv3 é um assistente pessoal que você usa pelo Telegram, pelo painel Jarvis ou por outros canais habilitados. Ele organiza pedidos em uma fila, mantém memória e executa tarefas com ferramentas. Você pode escolher entre as assinaturas Claude Code e Codex por chat, mantendo o Codex como padrão atual. Para usar a execução por assinatura, é preciso instalar o sistema e autenticar os CLIs desejados.
+O openpcbot v3 é um bot do Telegram que você instala no seu computador. Ele recebe o seu pedido, põe na fila, chama o Claude Code ou o Codex (as IAs que mexem em arquivos e rodam programas) e devolve a resposta no chat. Serve para quem já tem uma dessas assinaturas e quer usá-la longe da mesa. Ele lembra do que você disse, só grava nota fixa com a sua aprovação e tem um botão de parar. Precisa de um computador com Linux que fique ligado; o padrão é o Claude, e você troca para o Codex no próprio chat.
 
 Plano e arquitetura: [PLANO-MIGRACAO-V3.md](PLANO-MIGRACAO-V3.md). Estado por fase: [CHANGELOG.md](CHANGELOG.md). Falhas: [FALHAS.md](FALHAS.md).
 
@@ -14,7 +16,7 @@ Bot no Telegram: **@inemav3bot** (o v2 continua no @inemaclaudebot).
 
 ## Jarvis com várias assinaturas: Claude e Codex
 
-O openpcbotv3 já permite escolher o agente executor por chat. O padrão configurado é **Claude Code pela assinatura** (desde 01/12/2026, quando o Codex ficou sem cota), com modelo e esforço definidos por agente. Codex pela assinatura (modelo `gpt-6.1-sol`, esforço `medium`, conta do `codex-conta.env`) é a alternativa. Cada assinatura precisa de login válido e cota disponível.
+O openpcbotv3 já permite escolher o agente executor por chat. O padrão configurado é **Claude Code pela assinatura** (desde 01/12/2026, quando o Codex ficou sem cota), com modelo pelo nível do `~/.config/inema/modelos.env`: `INEMA_CLAUDE_MENOR` no agente principal e `INEMA_CLAUDE_TOPO` nos especialistas. Codex pela assinatura (nível `INEMA_CODEX_TOPO`, esforço `medium`, conta do `codex-conta.env`) é a alternativa. Cada assinatura precisa de login válido e cota disponível.
 
 | Comando no chat | Resultado |
 |---|---|
@@ -59,7 +61,7 @@ Continuar no Claude consome a assinatura dele, inclusive para receber o contexto
 
 O registro durável de progresso, a troca automática controlada e APIs como agentes completos pertencem à adaptação completa, que aguarda aprovação. Nenhuma API nova foi habilitada nesta etapa.
 
-[Passo a passo no guia](https://inematds.github.io/openpcbotv3/guia/#motores) · [Operação e limites](docs/MOTORES-ASSINATURA.md) · [Plano completo](docs/PLANO-MULTIPROVEDORES.md)
+[Passo a passo no guia](https://inematds.github.io/openpcbotv3/guia/#jeitos) · [Operação e limites](docs/MOTORES-ASSINATURA.md) · [Plano completo](docs/PLANO-MULTIPROVEDORES.md)
 
 ## Jev para observar o roteamento
 
@@ -72,6 +74,8 @@ Os comandos Jev também estão na ajuda do bot: envie `/help` ou `/ajuda` para v
 Guia completo (landing + passo a passo): **https://inematds.github.io/openpcbotv3/guia/**
 
 ---
+
+## Instalação técnica
 
 ## 1. Subir
 
@@ -98,7 +102,7 @@ Sem token do Telegram o serviço sobe mesmo assim com HTTP (`127.0.0.1:3142`) e 
 | Restart após mudar `src/` ou `.env` | `bash scripts/instalar-servico.sh` |
 | Diagnóstico | `npm run doctor` (config) · `npm run doctor -- --deep` (probes reais: manda mensagem no Telegram e roda um job) |
 | Parar tudo agora | `/parar tudo <motivo>` no chat; `/retomar` libera |
-| Testes | `npm test` (301) |
+| Testes | `npm test` (463) |
 | Senha do painel (porta 3143) | `npm run painel-senha` (ou `-- --gerar`) |
 
 ---

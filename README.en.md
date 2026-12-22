@@ -1,10 +1,12 @@
 # openpcbot v3
 
+[![openpcbot v3: ask on Telegram, your computer does it](guia/assets/banner-en.jpg)](https://inematds.github.io/openpcbotv3/guia/en/)
+
 **🇧🇷 [Português](README.md) · 🇺🇸 [English](README.en.md) · 🇪🇸 [Español](README.es.md)**
 
 ## What it is
 
-openpcbotv3 is a personal assistant you use through Telegram, the Jarvis dashboard, or other enabled channels. It organizes requests in a queue, maintains memory, and performs tasks with tools. You can choose between Claude Code and Codex subscriptions per chat, with Codex as the current default. To use subscription-based execution, you need to install the system and authenticate the desired CLIs.
+openpcbot v3 is a Telegram bot you install on your own computer. It takes your request, puts it in a queue, calls Claude Code or Codex (the AIs that edit files and run programs) and sends the answer back to the chat. It is for people who already have one of those subscriptions and want to use it away from the desk. It remembers what you said, only saves permanent notes with your approval, and has a stop button. It needs a Linux computer that stays on; Claude is the default, and you switch to Codex right in the chat.
 
 Plan and architecture: [PLANO-MIGRACAO-V3.md](PLANO-MIGRACAO-V3.md). Status by phase: [CHANGELOG.md](CHANGELOG.md). Failures: [FALHAS.md](FALHAS.md).
 
@@ -14,7 +16,7 @@ Telegram bot: **@inemav3bot** (v2 continues at @inemaclaudebot).
 
 ## Jarvis with multiple subscriptions: Claude and Codex
 
-openpcbotv3 already lets you choose the executing agent per chat. The configured default is **Claude Code through its subscription** (since 12/01/2026, when Codex ran out of quota), with model and effort defined per agent. Codex through its subscription (model `gpt-6.1-sol`, effort `medium`, account from `codex-conta.env`) is the alternative. Each subscription needs a valid login and available quota.
+openpcbotv3 already lets you choose the executing agent per chat. The configured default is **Claude Code through its subscription** (since 12/01/2026, when Codex ran out of quota), with the model taken from the tiers in `~/.config/inema/modelos.env`: `INEMA_CLAUDE_MENOR` for the main agent and `INEMA_CLAUDE_TOPO` for the specialists. Codex through its subscription (`INEMA_CODEX_TOPO` tier, effort `medium`, account from `codex-conta.env`) is the alternative. Each subscription needs a valid login and available quota.
 
 | Chat command | Result |
 |---|---|
@@ -40,7 +42,7 @@ Current default configuration:
 ```yaml
 motor: claude
 codex:
-  modelo: gpt-6.1-sol
+  modelo: TOPO
   esforco: medium
 ```
 
@@ -59,7 +61,7 @@ Continuing with Claude uses its subscription, including to receive the context. 
 
 Durable progress tracking, controlled automatic switching, and APIs as complete agents are part of the full adaptation, which is awaiting approval. No new APIs have been enabled at this stage.
 
-[Step-by-step guide](https://inematds.github.io/openpcbotv3/guia/en/#motores) · [Operations and limitations (in Portuguese)](docs/MOTORES-ASSINATURA.md) · [Complete plan (in Portuguese)](docs/PLANO-MULTIPROVEDORES.md)
+[Step-by-step guide](https://inematds.github.io/openpcbotv3/guia/en/#jeitos) · [Operations and limitations (in Portuguese)](docs/MOTORES-ASSINATURA.md) · [Complete plan (in Portuguese)](docs/PLANO-MULTIPROVEDORES.md)
 
 ## Jev for observing routing
 
@@ -72,6 +74,8 @@ Jev commands are also in the bot's help: send `/help` or `/ajuda` to see the lis
 Full guide (landing page + walkthrough): **https://inematds.github.io/openpcbotv3/guia/en/**
 
 ---
+
+## Technical installation
 
 ## 1. Start
 
@@ -96,7 +100,7 @@ Without a Telegram token, the service still starts with HTTP (`127.0.0.1:3142`) 
 | Restart after changing `src/` or `.env` | `bash scripts/instalar-servico.sh` |
 | Diagnostics | `npm run doctor` (config) · `npm run doctor -- --deep` (live probes: sends a Telegram message and runs a job) |
 | Stop everything now | `/parar tudo <motivo>` in the chat; `/retomar` resumes |
-| Tests | `npm test` (202) |
+| Tests | `npm test` (463) |
 
 ---
 

@@ -1,347 +1,722 @@
 <!DOCTYPE html>
-
 <html lang="en">
 <head>
-<meta charset="utf-8"/>
-<meta content="width=device-width, initial-scale=1" name="viewport"/>
-<title>openpcbot v3 — local personal assistant with a queue, Ollama, and memory</title>
-<meta content="openpcbot v3: Telegram personal assistant with a durable queue, Ollama manager with RAM preflight, per-call cost tracking with a budget, and PT-BR memory. Runs alongside v2 without running out of memory." name="description"/>
-<link href="https://fonts.googleapis.com" rel="preconnect"/>
-<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap" rel="stylesheet"/>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>openpcbot v3 — ask on Telegram and your computer does the work</title>
+<meta name="description" content="Install a Telegram bot on your computer that does the work using the Claude or Codex subscription you already have. It includes a queue, memory, and a stop button.">
+<meta property="og:title" content="openpcbot v3: ask on Telegram and your computer does the work">
+<meta property="og:description" content="Put your Claude or Codex subscription to work even when you're away from your desk. Free at inema.club.">
+<meta property="og:image" content="https://inematds.github.io/openpcbotv3/guia/assets/banner-en.jpg">
+<link rel="alternate" hreflang="pt-BR" href="https://inematds.github.io/openpcbotv3/guia/">
+<link rel="alternate" hreflang="en" href="https://inematds.github.io/openpcbotv3/guia/en/">
+<link rel="alternate" hreflang="es" href="https://inematds.github.io/openpcbotv3/guia/es/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
   :root{
-    --bg:#0c0c10; --bg2:#14141b; --card:#16161e; --line:#272730;
-    --txt:#e9e9ee; --mut:#9a9aa6; --amb:#E2A23B; --amb2:#f0c070; --sky:#38bdf8; --pro:#cbd5e1;
+    --bg:#0c0c10; --bg2:#14141b; --card:#16161e; --line:#272730; --dash:#4b4b5a;
+    --txt:#e9e9ee; --mut:#9a9aa6;
+    --fill:#FACC15; --tinta:#1a1206; --amb-t:#FACC15; --amb:#FACC15;
+    --link:#FACC15; --foco:#FACC15; --dica:#16161e; --dica-b:#FACC15;
+    --sky:#38bdf8; --pro:#cbd5e1; --azul:#3B9EFF;
+    --bad:#F0918A; --badbg:#2a1214; --ok:#7CE0C6;
     color-scheme:dark;
   }
   body.light{
-    --bg:#f6f7f9; --bg2:#eceef2; --card:#ffffff; --line:#e1e3ea;
-    --txt:#1a1a22; --mut:#5b5b68; --amb:#b9791d; --amb2:#a16207; --sky:#0369a1; --pro:#b45309;
+    --bg:#f6f7f9; --bg2:#eceef2; --card:#ffffff; --line:#e1e3ea; --dash:#b4b7c4;
+    --txt:#1a1a22; --mut:#5b5b68;
+    --amb-t:#1a1a22; --amb:#a16207; --link:#854d0e; --foco:#1a1a22;
+    --dica:#FEF9C3; --dica-b:#EAB308;
+    --sky:#0369a1; --pro:#b45309; --azul:#0b63c4;
+    --bad:#A83426; --badbg:#fdecea; --ok:#0E6B55;
     color-scheme:light;
   }
-  body.light .hero .glow{opacity:.5}
-  body.light pre{background:#0e0e14;color:#d6d6e0}
-  body.light pre .c{color:#8a8a98}
   *{box-sizing:border-box}
-  html{scroll-behavior:smooth}
-  body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.65 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-  h1,h2,h3{font-family:Sora,sans-serif;line-height:1.15;margin:0}
-  a{color:var(--amb);text-decoration:none}
-  code,pre{font-family:"JetBrains Mono",monospace}
-  .wrap{max-width:1160px;margin:0 auto;padding:0 22px}
-  .mut{color:var(--mut)} .amb{color:var(--amb)}
-  .chip{display:inline-block;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--amb);font-weight:600;font-family:Sora}
-  nav{position:sticky;top:0;z-index:30;backdrop-filter:blur(12px);background:rgba(12,12,16,.78);border-bottom:1px solid var(--line)}
-  nav .wrap{display:flex;align-items:center;gap:22px;height:60px}
-  nav .brand{display:flex;align-items:center;gap:8px;font-family:Sora;font-weight:800;letter-spacing:-.02em;color:var(--amb)}
-  nav .brand .emoji{font-size:1.25rem}
-  nav .sep{color:var(--mut);opacity:.45}
-  nav .inema{color:var(--sky);font-weight:600;font-size:.88rem;font-family:Sora}
-  nav .inema:hover{filter:brightness(1.15)}
-  nav .pro{color:var(--pro);font-weight:600;font-size:.88rem;font-family:Sora}
-  nav .pro:hover{filter:brightness(1.15)}
-  nav .clubpro{display:inline-flex;align-items:center;gap:6px}
-  nav .links{margin-left:auto;display:flex;align-items:center;gap:20px;font-size:.92rem}
-  nav .links a.sec{color:var(--mut)} nav .links a.sec:hover{color:var(--txt)}
-  .tgl{background:var(--bg2);border:1px solid var(--line);color:var(--txt);width:38px;height:38px;border-radius:10px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-size:1.05rem}
-  .tgl:hover{border-color:var(--amb)}
-  .btn{display:inline-block;background:var(--amb);color:#1a1206;font-weight:600;padding:.6em 1.05em;border-radius:10px;font-family:Sora}
-  .btn.ghost{background:transparent;color:var(--txt);border:1px solid var(--line)}
-  @media(max-width:760px){nav .links a.sec{display:none}}
-  .hero{position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
-  .hero .glow{position:absolute;inset:-40% -20% auto auto;width:70%;height:600px;background:radial-gradient(closest-side,rgba(226,162,59,.22),transparent 70%);pointer-events:none}
-  .hero .wrap{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center;padding:74px 22px}
-  .hero h1{font-size:clamp(2.2rem,5vw,3.5rem);font-weight:800;letter-spacing:-.025em}
-  .hero p.lead{font-size:1.18rem;color:var(--mut);margin:1.1em 0 1.6em;max-width:34ch}
-  .hero .cta{display:flex;gap:12px;flex-wrap:wrap}
-  .hero figure{margin:0;border-radius:16px;overflow:hidden;border:1px solid var(--line);box-shadow:0 30px 80px -30px #000}
-  .hero figure img{width:100%;display:block}
-  @media(max-width:780px){.hero .wrap{grid-template-columns:1fr;padding:48px 22px}}
-  section{padding:62px 0;border-bottom:1px solid var(--line)}
-  section h2{font-size:clamp(1.5rem,3.4vw,2.1rem);font-weight:800;letter-spacing:-.02em}
-  section .sub{color:var(--mut);margin:.6em 0 2em;max-width:62ch}
-  .grid{display:grid;gap:16px}
-  .g3{grid-template-columns:repeat(3,1fr)} .g4{grid-template-columns:repeat(4,1fr)} .g2{grid-template-columns:repeat(2,1fr)}
-  @media(max-width:820px){.g3,.g4{grid-template-columns:1fr 1fr}}
-  @media(max-width:540px){.g2,.g3,.g4{grid-template-columns:1fr}}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
-  .card h3{font-size:1.05rem;margin-bottom:.4em}
-  .card p{color:var(--mut);font-size:.92rem;margin:0}
-  .num{display:inline-flex;width:30px;height:30px;align-items:center;justify-content:center;border-radius:8px;background:rgba(226,162,59,.14);color:var(--amb);font-family:Sora;font-weight:800;font-size:.9rem;margin-bottom:.7em}
-  .flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
-  .flow span{background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:.45em .9em;font-size:.85rem;font-family:Sora;font-weight:600}
-  .flow .arr{color:var(--amb);border:none;background:none;padding:0 .1em}
-  pre{background:#0a0a0e;border:1px solid var(--line);border-radius:12px;padding:16px 18px;overflow:auto;font-size:.86rem;line-height:1.6;color:#d6d6e0}
-  pre .c{color:#6f6f7c} pre .k{color:var(--amb2)} pre .s{color:#9ece6a}
-  .step{display:grid;grid-template-columns:46px 1fr;gap:16px;margin-bottom:26px}
-  .step .b{width:46px;height:46px;border-radius:12px;background:var(--amb);color:#1a1206;font-family:Sora;font-weight:800;font-size:1.25rem;display:flex;align-items:center;justify-content:center}
-  .step h3{font-size:1.12rem;margin-bottom:.3em}
-  .step p{color:var(--mut);margin:.2em 0 .7em}
-  .ex{display:grid;grid-template-columns:1fr 1fr;gap:18px}
-  @media(max-width:680px){.ex{grid-template-columns:1fr}}
-  .ex figure{margin:0;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
-  .ex figure img{width:100%;display:block}
-  .ex figcaption{padding:12px 14px;font-size:.88rem;color:var(--mut);background:var(--card)}
-  .phase{display:flex;gap:14px;padding:16px 0;border-bottom:1px solid var(--line)}
-  .phase:last-child{border:none}
-  .phase .tag{flex:0 0 92px;font-family:Sora;font-weight:800;color:var(--amb)}
-  .phase .d strong{display:block;margin-bottom:.2em}
-  .phase .d span{color:var(--mut);font-size:.92rem}
-  footer{padding:46px 0;text-align:center;color:var(--mut);font-size:.9rem}
-  .pill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:.3em .8em;font-size:.78rem;color:var(--mut);margin:0 4px}
-  .grid > *, .step > *, .ex > *{min-width:0}
-  #motores h3{font-size:1.2rem;margin:1.5em 0 .75em}
-  #motores li{margin:.65em 0}
-  #motores p,#motores li{max-width:75ch}
-  .motor-table{overflow-x:auto;margin:1.4rem 0}
-  .motor-table table{width:100%;border-collapse:collapse;text-align:left}
-  .motor-table th,.motor-table td{padding:14px 12px;border-bottom:1px solid var(--line);vertical-align:top}
-  .motor-table th{color:var(--amb)}
-  #motores details{padding:18px 0;border-block:1px solid var(--line)}
-  #motores summary{cursor:pointer;font-weight:600}
-  #motores a:focus-visible,#motores summary:focus-visible{outline:2px solid var(--amb);outline-offset:4px}
-  @media(max-width:600px){nav .wrap{height:auto;min-height:60px;flex-wrap:wrap;gap:8px;padding-top:10px;padding-bottom:10px}nav .links{gap:8px}nav .links>.btn{display:none}nav .brand{font-size:.9rem}}
+  html{-webkit-text-size-adjust:100%}
+  @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+  body{margin:0;background:var(--bg);color:var(--txt);font:400 17px/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  h1,h2,h3{font-family:Sora,system-ui,sans-serif;margin:0;line-height:1.12;letter-spacing:-.02em}
+  p{margin:0}
+  a{color:var(--link);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+  body.light a{text-decoration-color:#FACC15;text-decoration-thickness:3px}
+  :focus-visible{outline:2px solid var(--foco);outline-offset:3px;border-radius:4px}
+  svg{flex:none}
+  code,.mono{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+  .col{max-width:760px}
+  .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+  /* barra do topo */
+  .topo{border-bottom:1px solid var(--line)}
+  .topo .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;min-height:48px}
+  .topo a{text-decoration:none;font:600 .875rem Sora,sans-serif}
+  .marca{display:inline-flex;align-items:center;gap:7px}
+  .marca .logo{color:var(--amb-t)}
+  .marca .inema{color:var(--sky)} .marca .pro{color:var(--pro)} .marca .sep{color:var(--mut);opacity:.6}
+  .menu{display:flex;gap:4px 18px;flex-wrap:wrap}
+  .menu a{color:var(--mut)} .menu a:hover{color:var(--txt)}
+  .lang{display:inline-flex;gap:2px}
+  .lang a{color:var(--mut);padding:.35em .55em;border-radius:6px}
+  .lang a.on{color:var(--txt);background:var(--bg2)}
+
+  /* TOPO */
+  .hero .wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);grid-template-areas:"top f2" "bot f1";column-gap:44px;row-gap:26px;align-items:start;padding-top:40px;padding-bottom:56px}
+  .h-top{grid-area:top}.h-bot{grid-area:bot;align-self:start}
+  .marcao{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px;margin-bottom:16px}
+  .marcao .nm{font:800 clamp(2rem,4.4vw,2.9rem)/1 Sora,sans-serif;letter-spacing:-.01em;text-transform:uppercase;color:var(--azul)}
+  .marcao .esp{font:800 clamp(.95rem,1.7vw,1.15rem)/1.25 Sora,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:var(--amb-t)}
+  body.light .marcao .esp{background:linear-gradient(transparent 55%,#FACC15 55%);padding:0 .2em}
+  .manchete{display:block;font-size:clamp(1.7rem,3.6vw,2.5rem);font-weight:800;line-height:1.08;letter-spacing:-.03em}
+  .manchete .l{display:block;text-wrap:balance}
+  .manchete em{font-style:normal;color:var(--amb-t)}
+  body.light .manchete em{background:linear-gradient(transparent 62%,#FACC15 62%)}
+  .lead{font-size:clamp(1.05rem,1.45vw,1.18rem);line-height:1.55;margin-top:18px;max-width:34em}
+  .cta{display:flex;flex-wrap:wrap;gap:12px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:.55em;min-height:50px;padding:.7em 1.3em;border-radius:10px;border:1px solid var(--fill);background:var(--fill);color:var(--tinta);font:800 1rem Sora,sans-serif;text-decoration:none;cursor:pointer}
+  body.light a.btn{text-decoration:none}
+  .btn svg{width:18px;height:18px}
+  .btn.ghost{background:transparent;color:var(--txt);border-color:var(--line);font-weight:600}
+  .btn:hover{filter:brightness(1.07)} .btn.ghost:hover{border-color:var(--mut);filter:none}
+  .fatos{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:8px;font-size:.97rem}
+  .fatos li{display:flex;gap:10px;align-items:flex-start}
+  .fatos svg{width:18px;height:18px;margin-top:.22em}
+  .hero .f1,.hero .f2{margin:0;border-radius:16px;overflow:hidden;border:1px solid var(--line);box-shadow:0 20px 60px rgba(0,0,0,.35);align-self:start}
+  .hero .f2{grid-area:f2}.hero .f1{grid-area:f1}
+  .hero .f1 img,.hero .f2 img{display:block;width:100%;height:auto}
+  .hero .f1 img{aspect-ratio:16/9;object-fit:cover}
+
+  /* seções */
+  section{padding:68px 0;border-top:1px solid var(--line)}
+  h2{font-size:clamp(1.6rem,3.5vw,2.3rem);font-weight:800;text-wrap:balance}
+  .sub{color:var(--mut);margin-top:12px;max-width:40em}
+  .kicker{font:800 clamp(1.35rem,2.6vw,1.75rem)/1.1 Sora,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--amb-t);margin-bottom:14px;padding-bottom:12px;border-bottom:3px solid var(--fill);display:inline-block}
+  .frase{font-size:clamp(1.1rem,1.6vw,1.25rem);line-height:1.6}
+  .tres-j{margin:16px 0;padding-left:1.2em;display:grid;gap:8px;font-size:1.05rem}
+  .tres-j b{color:var(--amb-t)}
+  .mut{color:var(--mut);font-size:.97rem}
+  .analogia{margin-top:22px;background:var(--dica);border:1px solid var(--line);border-left:4px solid var(--dica-b);border-radius:10px;padding:14px 18px;max-width:52em}
+  .analogia b{font-family:Sora,sans-serif;font-weight:600}
+  .largo{margin:28px 0 0;border-radius:16px;overflow:hidden;border:1px solid var(--line)}
+  .largo img{display:block;width:100%;height:auto}
+  .largo.topo-sec{margin:0}
+  .risco{border:0;border-top:1px solid var(--line);margin:44px 0 40px}
+
+  /* o que é: as duas letras */
+  .gemeas{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:22px;max-width:640px}
+  .gemea{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;text-align:center}
+  .gemea.f{border-color:var(--bad);background:var(--badbg)}
+  .gemea .letra{font:700 4.2rem/1.1 "JetBrains Mono",monospace}
+  .gemea .cod{font:700 1rem "JetBrains Mono",monospace;margin-top:6px}
+  .gemea .rot{font:600 .78rem Sora,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin-top:6px}
+  .gemea.f .rot{color:var(--bad)}
+  .exemplo{display:inline-block;font:700 .72rem Sora,sans-serif;letter-spacing:.1em;text-transform:uppercase;background:var(--fill);color:var(--tinta);border-radius:999px;padding:.25em .7em;margin-left:.4em;vertical-align:middle}
+
+  /* públicos */
+  .publicos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:28px}
+  .pub{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+  .quem-img{width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;display:block}
+  .pub h3{font-size:1.15rem;font-weight:800;margin:16px 18px 8px}
+  .pub p{margin:0 18px;color:var(--mut);font-size:.97rem}
+  .pub .usa{margin:auto 18px 18px;padding-top:12px;color:var(--txt);font-size:.9rem}
+  .pub .usa b{color:var(--amb-t)}
+
+  /* passos */
+  .passos{margin-top:34px;display:grid;gap:16px;max-width:860px}
+  .passo{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px}
+  .passo header{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+  .n{flex:none;width:46px;height:46px;border-radius:12px;background:var(--fill);color:var(--tinta);font:800 1.4rem/46px Sora,sans-serif;text-align:center}
+  .passo h3{font-size:clamp(1.2rem,2.2vw,1.45rem);font-weight:800}
+  .quem{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;align-items:start;padding:11px 0;border-top:1px solid var(--line)}
+  .tag{display:inline-block;justify-self:start;margin-top:.15em;font:600 .75rem/1 Sora,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:.5em .65em;border-radius:6px;border:1px solid var(--dash);color:var(--txt);white-space:nowrap}
+  .tag.prog{background:var(--fill);border-color:var(--fill);color:var(--tinta)}
+  .tag.ia{background:var(--txt);border-color:var(--txt);color:var(--bg)}
+  .porque{border-top:1px solid var(--line);padding-top:12px;color:var(--mut);font-size:.97rem}
+  .porque span{font:600 .75rem Sora,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--txt);margin-right:.6em}
+
+  /* as 3 respostas: faixa com animação à esquerda */
+  .jeitos-l{display:grid;gap:40px;margin-top:32px}
+  .jeito-l{display:grid;grid-template-columns:400px minmax(0,1fr);gap:32px;align-items:start;padding-bottom:40px;border-bottom:1px solid var(--line)}
+  .jl-txt{display:flex;flex-direction:column;gap:12px}
+  .jl-txt .num{font:600 .8rem Sora,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+  .jl-txt h3{font-size:1.5rem;font-weight:800}
+  .jl-txt .bom{font-weight:600}
+  .jl-txt .analogia{margin-top:4px}
+  .chips{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+  .chips li{font:600 .78rem Inter,sans-serif;padding:.35em .6em;border-radius:6px;border:1px solid var(--dash)}
+  .scan{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:12px 14px 16px}
+  .scan .ctl{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;font:600 .78rem Sora,sans-serif;color:var(--mut)}
+  .scan .ctl button{background:transparent;border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:.25em .7em;font:600 .78rem Sora,sans-serif;cursor:pointer}
+  .scan .lbl{font:600 .72rem Sora,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:10px 0 6px}
+  .letras{display:flex;flex-wrap:wrap;gap:3px}
+  .lt{position:relative;display:flex;flex-direction:column;align-items:center;min-width:26px}
+  .lt .c{display:block;width:100%;text-align:center;font:700 1.35rem/1.6 "JetBrains Mono",monospace;border:1px solid var(--line);border-radius:6px;background:var(--card);transition:background .25s,border-color .25s,color .25s}
+  .lt .r{font:600 .62rem/1.2 Sora,sans-serif;color:var(--bad);margin-top:4px;min-height:1.6em;text-align:center;opacity:0;transition:opacity .25s;white-space:nowrap}
+  .lt.cur .c{border-color:var(--amb)}
+  .lt.ok .c{color:var(--txt)}
+  .lt.imp .c{background:var(--badbg);border-color:var(--bad);color:var(--bad)}
+  .lt.imp .r{opacity:1}
+  .lt.esp .c{border-color:var(--amb);border-style:dashed}
+  .lt.esp .r{opacity:1;color:var(--mut)}
+  .verdade{font:700 1.05rem "JetBrains Mono",monospace;min-height:1.6em;overflow-wrap:anywhere;opacity:0;transition:opacity .3s}
+  .veredito{margin-top:12px;border-radius:10px;padding:10px 12px;font:700 .95rem Sora,sans-serif;opacity:0;transition:opacity .3s;border:1px solid var(--line)}
+  .veredito.s{background:var(--badbg);border-color:var(--bad);color:var(--bad)}
+  .veredito.a{border-color:var(--amb);border-style:dashed}
+  .veredito.k{border-color:var(--ok);color:var(--ok)}
+  .scan.fim .verdade,.scan.fim .veredito{opacity:1}
+  .tabela-wrap{overflow-x:auto;margin-top:48px;border:1px solid var(--line);border-radius:14px}
+  .tabela{border-collapse:collapse;width:100%;min-width:620px;font-size:.95rem}
+  .tabela th,.tabela td{padding:12px 14px;border-top:1px solid var(--line);text-align:left;vertical-align:top}
+  .tabela thead th{border-top:none;font:800 .95rem Sora,sans-serif;background:var(--bg2)}
+  .tabela tbody th{font-weight:600;white-space:nowrap}
+
+  /* questões */
+  .questao{margin-top:36px;padding-top:28px;border-top:1px dashed var(--line)}
+  .questao:first-of-type{border-top:none;padding-top:0}
+  .q-tit{display:flex;align-items:center;gap:14px;font-size:clamp(1.3rem,2.6vw,1.7rem);font-weight:800}
+  .q-tit span{flex:none;width:42px;height:42px;border-radius:12px;background:var(--fill);color:var(--tinta);display:grid;place-items:center;font-size:1.2rem}
+  .duas{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:24px}
+  .bloco{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px;min-width:0}
+  .bloco h3{font-size:1.15rem;font-weight:800;margin-bottom:8px}
+  .bloco p + p{margin-top:12px}
+  .medido{border-left:3px solid var(--fill);padding-left:12px;font-weight:500}
+  .msgs{display:grid;gap:10px;margin-top:6px}
+  .msg{background:#1f2c33;color:#e9edef;border-radius:14px 14px 14px 4px;padding:12px 14px;font-size:.97rem;max-width:30em}
+  .msg u{color:#53bdeb;text-decoration:underline}
+  .lista{list-style:none;margin:0;padding:0}
+  .lista li{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
+  .lista li:first-child{border-top:none}
+  .lista svg{width:18px;height:18px;margin-top:.28em;color:var(--mut)}
+  .lista.sim svg{color:var(--txt)}
+  .lista strong{font-weight:600;display:block}
+  .lista span{color:var(--mut);font-size:.97rem}
+
+  /* começar */
+  .tres{list-style:none;counter-reset:c;margin:28px 0 0;padding:0;display:grid;gap:12px}
+  .tres li{counter-increment:c;display:grid;grid-template-columns:34px minmax(0,1fr);gap:14px;align-items:start}
+  .tres li::before{content:counter(c);width:34px;height:34px;border-radius:10px;border:1px solid var(--dash);font:800 1rem/32px Sora,sans-serif;text-align:center}
+  .tres p{padding-top:.2em}
+  .pedido{margin-top:26px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card)}
+  .pedido-barra{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding:12px 14px 12px 18px;border-bottom:1px solid var(--line)}
+  .pedido-barra p{font-size:.95rem;color:var(--mut)}
+  .pedido-barra .btn{min-height:44px;padding:.5em 1.05em}
+  .pedido pre{margin:0;padding:18px;font:400 .9rem/1.65 ui-monospace,"SF Mono",Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--txt)}
+  .cartoes3{display:grid;grid-template-columns:1fr;gap:12px;margin-top:22px}
+  .cartoes3 h3{font-size:1.05rem;margin-bottom:6px}
+
+  /* vídeos */
+  .video16{margin-top:26px;position:relative;aspect-ratio:16/9;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#000;max-width:860px}
+  .video16 iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .videos{display:grid;grid-template-columns:repeat(2,minmax(0,260px));gap:16px;margin-top:26px}
+  .short{margin:0}
+  .short a{position:relative;display:block;aspect-ratio:9/16;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--bg2)}
+  .short img{width:100%;height:100%;object-fit:cover;display:block}
+  .short .play{position:absolute;inset:0;margin:auto;width:64px;height:64px;border-radius:50%;background:var(--fill);color:var(--tinta);display:grid;place-items:center;font-size:1.4rem}
+  .short figcaption{margin-top:10px;font:600 .95rem Sora,sans-serif}
+
+  /* medido */
+  .numeros{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:26px}
+  .numero{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:8px}
+  .numero b{font:800 2.1rem/1 Sora,sans-serif;color:var(--amb-t)}
+  .numero span{color:var(--mut);font-size:.93rem}
+
+  /* perguntas */
+  .faq{margin-top:26px;border-top:1px solid var(--line)}
+  .faq details{border-bottom:1px solid var(--line)}
+  .faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:17px 2px;font:600 1.05rem/1.35 Sora,sans-serif}
+  .faq summary::-webkit-details-marker{display:none}
+  .faq summary::after{content:"+";flex:none;font:400 1.5rem/1 Inter,sans-serif;color:var(--mut)}
+  .faq details[open] summary::after{content:"\2212"}
+  .faq details p{padding:0 2px 18px;color:var(--mut);max-width:42em}
+
+  .fecho{text-align:center}
+  .fecho h2{max-width:20em;margin:0 auto}
+  .fecho p{margin:16px auto 0;max-width:30em;font-size:1.1rem}
+  .fecho .cta{justify-content:center;margin-top:22px}
+  .tresv{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 20px;margin-top:20px;font-size:.95rem}
+
+  footer{border-top:1px solid var(--line);padding:30px 0 44px;color:var(--mut);font-size:.9rem}
+  footer .wrap{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;justify-content:space-between}
+  footer nav{display:flex;flex-wrap:wrap;gap:6px 18px}
+  footer a{color:var(--mut)}
+  footer a.inema{color:var(--sky)}
+  .tema{background:transparent;border:1px solid var(--line);color:var(--mut);border-radius:10px;min-height:40px;padding:.4em .9em;font:600 .875rem Sora,sans-serif;cursor:pointer}
+
+  @media (max-width:900px){
+    .hero .wrap{grid-template-columns:1fr;grid-template-areas:"top" "bot" "f2" "f1";gap:28px;padding-top:34px;padding-bottom:48px}
+    .publicos{grid-template-columns:1fr}
+    .jeito-l{grid-template-columns:1fr}
+    .duas{grid-template-columns:1fr}
+    .numeros{grid-template-columns:1fr 1fr}
+    .menu{display:none}
+    section{padding:52px 0}
+  }
+  @media (max-width:480px){
+    .wrap{padding:0 16px}
+    .manchete{font-size:clamp(1.6rem,6.4vw,2.2rem)}
+    .cta .btn{flex:1 1 auto}
+    .passo,.bloco{padding:18px}
+    .quem{grid-template-columns:1fr;gap:7px}
+    .n{width:40px;height:40px;line-height:40px;font-size:1.2rem}
+    .videos{grid-template-columns:1fr 1fr;gap:12px}
+    .numeros{grid-template-columns:1fr}
+    .pedido-barra .btn{width:100%}
+    .gemea .letra{font-size:3.2rem}
+    .lt{min-width:22px}
+    .lt .c{font-size:1.1rem}
+  }
+  @media (max-width:640px){
+    .tabela-wrap{position:relative;background:linear-gradient(to left,rgba(250,204,21,.18),transparent 28px) right/28px 100% no-repeat}
+    .tabela-wrap::before{content:"\2194";position:sticky;left:0;display:block;text-align:right;padding:6px 10px 0;color:var(--amb-t);font:700 1rem Sora,sans-serif}
+  }
+
+  /* cenas (novo-guia.py): base comum; o desenho de cada cena vem do <style> do corpo */
+  .scan [data-at]{opacity:.16;transition:opacity .3s,transform .3s,background .3s,border-color .3s}
+  .scan [data-at].on{opacity:1}
+  .scan .ctl>span{min-width:0}.scan .ctl button{flex:none;min-height:32px}
+  .q-img{margin:0;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+  .q-img img{display:block;width:100%;height:100%;object-fit:cover}
+  /* mapa "O que gasta IA" (#custos, D40): no celular cada etapa vira um bloco, para a variável aparecer sem arrastar */
+  #custos .tres-c{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:26px 0}
+  #custos code{overflow-wrap:anywhere}#custos table{width:100%;border-collapse:collapse}
+  @media(max-width:820px){#custos .tres-c{grid-template-columns:1fr}}
+  @media(max-width:540px){#custos table{min-width:0;display:block}#custos tbody,#custos thead{display:block}#custos tr:first-child{display:none}
+    #custos tr{display:block;padding:12px 14px;border-bottom:1px solid var(--line)}#custos td{display:block;padding:1px 0;border:0}#custos td:first-child{font-family:Sora;font-weight:800}}
+  .cta .btn{text-align:center}.tresv span{color:var(--mut)}.fonte{font-size:.93rem}
+
+/* só as cenas deste guia */
+.scan p{margin:0}
+.scan .tk{font:600 .78rem Sora,sans-serif;border:1px solid var(--line);border-left:4px solid var(--mut);border-radius:8px;padding:.5em .6em;margin:0 0 8px;background:var(--card)}
+.scan .tk.az{border-left-color:#38bdf8}.scan .tk.vd{border-left-color:#22c55e}
+.c-fila .fl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 8px;margin:0 0 16px}.c-fila .fl p{grid-column:1/-1;font:700 .86rem Sora,sans-serif}.c-fila .fl span{font:600 .74rem Sora,sans-serif;text-align:center;border:1px solid var(--line);border-bottom:4px solid var(--mut);border-radius:8px;padding:.45em .2em}.c-fila .fl .az{border-bottom-color:#38bdf8}.c-fila .fl .vd{border-bottom-color:#22c55e}
+.c-mem{display:flex;flex-direction:column;gap:10px}
+.c-mem .bal{max-width:78%;padding:.6em .85em;border-radius:14px;font-size:.92rem;border:1px solid var(--line);background:var(--card)}
+.c-mem .eu{align-self:flex-end;border-bottom-right-radius:3px}.c-mem .bot{align-self:flex-start;border-bottom-left-radius:3px}
+.c-mem .ap{align-self:flex-start;background:#22c55e;color:#0c0c10;border-radius:999px;padding:.35em 1em;font:700 .8rem Sora,sans-serif}
+.c-mem .nota{align-self:center;background:#FACC15;color:#0c0c10;padding:.8em 1.1em;font-weight:700;font-size:.9rem;transform:rotate(-4deg)}.c-mem .nota.on{transform:rotate(-1.5deg)}
+.c-ass .tq{display:grid;grid-template-columns:4.2em minmax(0,1fr) 9.5em;gap:10px;align-items:center;margin:10px 0}
+.c-ass .tubo{position:relative;height:26px;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--card)}
+.c-ass .tubo i{position:absolute;inset:0;width:0;transition:width .7s,opacity .3s}.c-ass .n1.on{width:34%;background:#d97757}.c-ass .z1{background:var(--card)}.c-ass .z1.on{width:100%}.c-ass .n2.on{width:82%;background:#22c55e}
+.c-ass .st{font-size:.82rem;color:#f87171;font-weight:700}.c-ass .st.ok{color:#22c55e}
+.c-ass .chave{text-align:center;font:700 .9rem Sora,sans-serif;margin:14px 0}
+body.light .c-ass .st{color:#b91c1c}body.light .c-ass .st.ok{color:#15803d}
+.c-ram .regua{position:relative;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);margin:26px 0 16px}
+.c-ram .regua i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:9px 0 0 9px;background:#38bdf8;transition:width .9s,opacity .3s}.c-ram .regua i.on{width:44%}
+.c-ram .regua b{position:absolute;left:50%;top:-6px;bottom:-6px;border-left:3px dashed #FACC15}.c-ram .regua b span{position:absolute;bottom:100%;left:0;transform:translateX(-50%);white-space:nowrap;font:600 .74rem Sora,sans-serif}
+.c-ram .linha{margin:8px 0}.c-ram .nao{display:inline-block;border:2px solid #f87171;border-radius:8px;padding:.4em .8em;font-weight:800;margin:6px 0}
+@media(max-width:540px){.c-ass .tq{grid-template-columns:4em minmax(0,1fr)}.c-ass .st{grid-column:1/-1}.scan .tk{font-size:.7rem;padding:.45em}}
 </style>
-<link href="https://inematds.github.io/openpcbotv3/guia/" hreflang="pt-BR" rel="alternate"/><link href="https://inematds.github.io/openpcbotv3/guia/en/" hreflang="en" rel="alternate"/><link href="https://inematds.github.io/openpcbotv3/guia/es/" hreflang="es" rel="alternate"/></head>
-<body><div class="inema-lang" style="position:fixed;right:14px;bottom:14px;z-index:9999;display:flex;gap:2px;padding:4px;border-radius:10px;background:rgba(12,12,16,.82);border:1px solid rgba(226,162,59,.45);font:600 12px/1 Sora,Inter,system-ui,sans-serif;backdrop-filter:blur(8px)" translate="no"><a href="../" hreflang="pt-BR" style="padding:6px 8px;border-radius:7px;text-decoration:none;color:#e9e9ee">PT</a><a href="./" hreflang="en" style="padding:6px 8px;border-radius:7px;text-decoration:none;color:#1a1206;background:#E2A23B">EN</a><a href="../es/" hreflang="es" style="padding:6px 8px;border-radius:7px;text-decoration:none;color:#e9e9ee">ES</a></div>
-<nav><div class="wrap">
-<a class="brand" href="#top"><span class="emoji">🤖</span> openpcbot v3</a>
-<span class="sep">|</span>
-<span class="clubpro">
-<a class="inema" href="https://inema.club" rel="noopener" target="_blank">INEMA.CLUB</a>
-<span class="sep">-</span>
-<a class="pro" href="https://inema.pro" rel="noopener" target="_blank">PRO</a>
-</span>
-<div class="links">
-<a class="sec" href="#oque">What it is</a>
-<a class="sec" href="#fluxo">How it works</a>
-<a class="sec" href="#guia">User guide</a>
-<a class="sec" href="#exemplos">Examples</a>
-<a class="sec" href="#motores">Engines</a>
-<button aria-label="Toggle theme" class="tgl" id="themeToggle" title="Toggle theme">🌙</button>
-<a class="btn" href="https://github.com/inematds/openpcbotv3" rel="noopener" target="_blank">GitHub</a>
+</head>
+<body>
+<div class="topo"><div class="wrap">
+  <span class="marca">
+    <a class="logo" href="#top">🤖 openpcbot v3</a>
+    <span class="sep" aria-hidden="true">|</span>
+    <a class="inema" href="https://inema.club" target="_blank" rel="noopener">INEMA.CLUB</a>
+    <span class="sep" aria-hidden="true">-</span>
+    <a class="pro" href="https://inema.pro" target="_blank" rel="noopener">PRO</a>
+  </span>
+  <nav class="menu" aria-label="Sections"><a href="#jeitos">4 parts</a><a href="#importantes">Questions</a><a href="#comecar">In practice</a><a href="#prova">Measured</a></nav>
+  <span class="lang" aria-label="Language"><a href="../">PT</a><a class="on" aria-current="true" href="./">EN</a><a href="../es/">ES</a></span>
+</div></div>
+
+<header class="hero" id="top"><div class="wrap">
+<div class="h-top">
+<h1>
+<span class="marcao"><span class="nm">openpcbot v3</span> <span class="esp">assistant with Claude or Codex</span></span><span class="vh">: </span>
+<span class="manchete"><span class="l">Install it on your PC.</span> <span class="l">Ask on Telegram.</span> <span class="l"><em>The AI works and replies.</em></span></span>
+</h1>
+<p class="lead">This kit installs a bot that takes your prompt and sends it to Claude Code or Codex. Both can work with files and run programs. Step away from your desk and get the result on your phone using the subscription you already have.</p>
 </div>
-</div></nav>
-<header class="hero" id="top">
-<div class="glow"></div>
-<div class="wrap">
-<div>
-<span class="chip">Personal assistant · Telegram · local</span>
-<h1>A bot that works <span class="amb">without exceeding</span> the machine's memory</h1>
-<p class="lead">Durable SQLite queue, Ollama manager with RAM preflight, per-call cost with budget, and a brain that remembers in PT-BR. Runs alongside v2 until parity.</p>
+<figure class="f2"><img alt="openpcbot v3 banner: ask on Telegram and your computer does the work" height="788" src="../assets/banner-en.jpg" width="1400"/></figure>
+<div class="h-bot">
 <div class="cta">
-<a class="btn" href="#guia">Start the guide</a>
-<a class="btn ghost" href="https://github.com/inematds/openpcbotv3" rel="noopener" target="_blank">View on GitHub</a>
+<a class="btn" href="#comecar">Copy the prompt and get started</a>
+<a class="btn ghost" href="#jeitos">See all 4 parts</a>
 </div>
-</div>
-<figure><img alt="Illustration of openpcbot v3: personal assistant running locally" src="../assets/hero.jpg"/></figure>
-</div>
-</header>
-<section id="resumo"><div class="wrap"><h2>In summary</h2><p class="sub">openpcbotv3 is a personal assistant you use through Telegram, the Jarvis dashboard, or other enabled channels. It organizes requests in a queue, maintains memory, and performs tasks with tools. You can choose between Claude Code and Codex subscriptions per chat, with Codex as the current default. To use subscription-based execution, you need to install the system and authenticate the desired CLIs.</p></div></section>
-<!-- VIDEOS:INICIO (gerado por guia-videos; não editar à mão) -->
-<!-- VIDEOS:FIM -->
-<section id="oque"><div class="wrap">
-<span class="chip">What it is</span>
-<h2>Successor to openpcbot v2, designed from real pain points</h2>
-<p class="sub">v2 works, but it's a monolith with no queue, no per-call cost tracking, and no Ollama management, and it experienced two out-of-memory crashes in August. v3 builds on what's already been completed and tested in other local repos, and organizes it in layers.</p>
-<div class="grid g3">
-<div class="card"><h3>🧱 A real queue</h3><p>Atomic claim, heartbeat lease, backoff, idempotency, and graceful drain, ported from inemaccbot with the original 107 tests. Lanes by type of work, one <code>Claude / Codex</code> at a time.</p></div>
-<div class="card"><h3>🧠 Brain in PT-BR</h3><p>Memories with salience and decay, FTS5 + bge-m3 vector search, nightly consolidation that detects contradictions, and a curated vault that only saves with your approval.</p></div>
-<div class="card"><h3>💸 Cost and RAM under control</h3><p>Every LLM call goes through a single gateway: local tier → low-cost → premium, monthly budget with a hard limit, and a preflight that refuses to load a large model without 40 GB free.</p></div>
-</div>
-</div></section>
-<section id="fluxo"><div class="wrap">
-<span class="chip">How it works</span>
-<h2>How a message flows</h2>
-<p class="sub">Channels only translate to an event bus. The orchestrator classifies with a small local model before spending any cloud tokens.</p>
-<div class="flow">
-<span>Telegram / CLI / HTTP</span><span class="arr">→</span>
-<span>Bus</span><span class="arr">→</span>
-<span>Router (llama3.2)</span><span class="arr">→</span>
-<span>Memory (3 layers)</span><span class="arr">→</span>
-<span>Direct local response or Claude/Codex agent</span><span class="arr">→</span>
-<span>Secrets guard</span><span class="arr">→</span>
-<span>Chat</span>
-</div>
-<div class="grid g4" style="margin-top:26px">
-<div class="card"><span class="num">1</span><h3>Router</h3><p>Returns JSON with route, agent, and tier. "direto" for conversation; "agente" when it needs a file, shell, repo, web, or skill.</p></div>
-<div class="card"><span class="num">2</span><h3>LLM gateway</h3><p>Budget → provider → RAM preflight → call → cost in <code>chamadas_llm</code>. Ollama costs nothing, but uses tokens and time.</p></div>
-<div class="card"><span class="num">3</span><h3>Queue</h3><p>The job runs in the queue with Claude Code or Codex through its subscription, according to the chat selection. The response and recorded usage return to the originating channel.</p></div>
-<div class="card"><span class="num">4</span><h3>Learning</h3><p>Every turn becomes a memory. A lasting fact generates a proposal for <code>MEMORY.md</code> / <code>USER.md</code>; you approve with a command.</p></div>
-</div>
-</div></section>
-<section id="motores"><div class="wrap">
-<h2>Your Jarvis with multiple subscriptions</h2>
-<p class="sub">If one subscription reaches its usage limit, you can choose the other for future requests. openpcbotv3 already supports Claude Code and Codex through their subscriptions, with manual selection per chat.</p>
-<div class="flow" aria-label="Engine selection flow"><span>You choose the engine</span><span class="arr" aria-hidden="true">→</span><span>The request enters the queue</span><span class="arr" aria-hidden="true">→</span><span>Claude or Codex runs it</span><span class="arr" aria-hidden="true">→</span><span>The response returns to the same chat</span></div>
-<h3 style="margin-top:32px">What is configured</h3>
-<ul>
-<li><strong>Default:</strong> Codex through its subscription, model <code>gpt-6.1-sol</code>, effort <code>medium</code>.</li>
-<li><strong>Alternative:</strong> Claude Code through its subscription, with a model and effort defined for each agent.</li>
-<li><strong>Scope:</strong> the selection applies to this chat and to requests created after the change. Work already in the queue keeps its original engine.</li>
-<li><strong>Continuity:</strong> each engine has its own session. When you switch, a new session receives the original request through job continuation and the available recent context. This is not a complete transfer of the conversation.</li>
+<ul class="fatos">
+<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Free and open source. Your AI helps you set it up.</span></li>
+<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>You need a Linux computer that stays on and a Claude or Codex subscription.</span></li>
+<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>292 tasks completed on INEMA’s computer from September through December 22, 2026.</span></li>
 </ul>
-<h3>How to switch in chat</h3>
-<div class="motor-table"><table><thead><tr><th>Command</th><th>What happens</th></tr></thead><tbody>
-<tr><td><code>/motor</code></td><td>Shows the engine, model, and effort for this chat.</td></tr>
-<tr><td><code>/motor codex</code></td><td>Selects Codex through its subscription for future requests.</td></tr>
-<tr><td><code>/motor claude</code></td><td>Selects Claude Code through its subscription for future requests.</td></tr>
-<tr><td><code>/motor padrao</code></td><td>Returns to the project's default configuration, currently Codex.</td></tr>
-<tr><td><code>/status 12345</code></td><td>Shows the status and engine of job 12345.</td></tr>
-<tr><td><code>/job 12345 continue de onde parou</code></td><td>Creates a continuation of the request using the engine currently selected. Replace 12345 with the actual ID.</td></tr>
-</tbody></table></div>
-<p>Example: Codex has run out of quota. Wait for the current request to finish or check its status; then select Claude and continue using the job ID.</p>
-<pre><code>/status 12345
-/motor claude
-/job 12345 continue de onde parou</code></pre>
-<p>You do not need to restart the bot to change engines. Each subscription needs its own valid login and availability. Commands, files, and connectors depend on the tools enabled for each executor.</p>
-<details><summary>Configuration and local checks</summary>
-<p>The <code>config/agentes-ia.yaml</code> file stores the default. The chat preference takes priority; use <code>/motor padrao</code> to follow the file again.</p>
-<pre><code>motor: codex
-codex:
-  modelo: gpt-6.1-sol
-  esforco: medium</code></pre>
-<pre><code>npm run ia -- ver
-npm run ia -- validar</code></pre>
-<p>These two commands only read and validate the configuration: they do not call models, test logins, or check balances. The CLIs use subscriptions; this adaptation did not enable any new model APIs.</p>
-</details>
-<h3 style="margin-top:32px">What if switching were automatic?</h3>
-<p><strong>This is a proposal for the next stage; it has not been implemented yet.</strong> The bot's code could detect an explicit Codex usage limit error and choose Claude without asking Codex to make that decision. Rule-based decisions do not consume AI tokens or require remaining Codex quota.</p>
-<ol>
-<li>The executor receives a usage limit refusal and classifies the error by code, type, or known message.</li>
-<li>The bot marks that engine as temporarily unavailable and checks whether the alternative is configured and has the required tools.</li>
-<li>Before resuming, it checks progress and any external effects already completed. A completed publication or delivery must not be repeated just because a later failure occurred.</li>
-<li>The bot opens a session on the other engine with the saved context, records the switch, and notifies the chat.</li>
+</div>
+<figure class="f1"><img alt="Someone holding a phone as they leave home, with their computer working in the background" height="733" src="../assets/hero.jpg" width="1100"/></figure>
+</div></header>
+
+<main>
+
+<section id="resumo"><div class="wrap"><div class="col">
+<p class="kicker">In one sentence</p>
+<p class="frase"><strong>You install a Telegram bot on your computer. It takes your prompt, puts it in the queue, sends it to Claude or Codex, and posts the answer in the chat.</strong> Four parts make this work:</p>
+<ul class="tres-j">
+<li>the <b>queue</b>: each prompt gets a number and waits its turn;</li>
+<li>the <b>memory</b>: the bot remembers what you said and saves permanent notes only if you say yes;</li>
+<li>the <b>two subscriptions</b>: you choose between Claude and Codex in each chat;</li>
+<li>the <b>computer safeguard</b>: it keeps AI running on your computer from freezing it.</li>
+</ul>
+<p class="mut">Your computer stays on while you're away.</p>
+<h2 style="margin-top:44px">What is an agent?</h2>
+<p class="sub">A chatbot just replies. An agent can also take action. It can open files, run programs, look things up, and write up the results. Claude Code and Codex are agents. Think of openpcbot as the front desk. It passes your prompt to them and brings back the answer.</p>
+<p class="analogia"><b>Like in everyday life:</b> think of a repair shop. You tell the person at the counter what you need, get a ticket, and leave. The mechanic does the work, and the person at the counter lets you know when it's ready.</p>
+</div></div></section>
+
+<section id="quem"><div class="wrap">
+<p class="kicker">Who it is for</p>
+<h2>It’s for you if…</h2>
+<div class="publicos">
+<article class="pub"><img alt="Man on the sidewalk holding his phone after sending a prompt" class="quem-img" height="507" loading="lazy" src="../assets/quem-fora.jpg" width="760"/>
+<h3>You remember a task when you’re away from your computer</h3>
+<p>An idea comes to you while you’re out or in line at the grocery store. You want to send the prompt right away and have the work done by the time you get back.</p>
+<p class="usa">You use the queue</p></article>
+<article class="pub"><img alt="Woman in a home office with code on a monitor behind her" class="quem-img" height="507" loading="lazy" src="../assets/quem-projetos.jpg" width="760"/>
+<h3>You already use Claude Code or Codex</h3>
+<p>They work well, but you have to be at your computer. You want to use the same subscription while you’re away, too.</p>
+<p class="usa">You use both subscriptions</p></article>
+<article class="pub"><img alt="Man at the counter of his shop with a closed planner beside him" class="quem-img" height="507" loading="lazy" src="../assets/quem-rotina.jpg" width="760"/>
+<h3>You explain the same things every time</h3>
+<p>You explain all over again how you like your answers, who the client is, and where to find the file. You want an assistant that remembers.</p>
+<p class="usa">You use memory</p></article>
+</div>
+</div></section>
+
+<section id="passos"><div class="wrap">
+<figure class="largo topo-sec"><img alt="The six features of openpcbot v3: task queue, memory, Claude or Codex, computer care, reminders, and a stop button" height="788" loading="lazy" src="../assets/banner-grade-en.jpg" width="1400"/></figure>
+<hr class="risco"/>
+<p class="kicker">How it works</p>
+<h2>How a prompt goes from message to answer in 4 steps</h2>
+<p class="sub">You take the first step. The rest happens on your computer.</p>
+<div class="passos">
+<article class="passo">
+<header><span class="n">1</span><h3>You send a message</h3></header>
+<div class="quem"><span class="tag">You</span><p>Write on Telegram the way you'd talk to someone: "In the store project, find out why the form won't submit."</p></div>
+<p class="porque"><span>Why</span> Telegram is already on your phone. The bot only replies in chats you approved during setup.</p>
+</article>
+<article class="passo">
+<header><span class="n">2</span><h3>It decides what goes in the queue</h3></header>
+<div class="quem"><span class="tag">The AI</span><p>A model running on your computer reads the message and decides how to handle it. It answers simple questions itself. Tasks involving files, software, or research go into the queue.</p></div>
+<p class="porque"><span>Why</span> A quick chat doesn't count toward your plan's usage limit.</p>
+</article>
+<article class="passo">
+<header><span class="n">3</span><h3>Claude or Codex does the work</h3></header>
+<div class="quem"><span class="tag">The AI</span><p>The agent you chose takes the prompt, uses the files and tools on your computer, and writes up the result. It handles one task at a time.</p></div>
+<p class="porque"><span>Why</span> When several agents run at once, they compete for your computer's memory and can reach your plan's usage limit faster.</p>
+</article>
+<article class="passo">
+<header><span class="n">4</span><h3>The reply comes back to the chat</h3></header>
+<div class="quem"><span class="tag prog">The program</span><p>Before sending the reply, it scans the text for passwords and keys and masks any it recognizes. Then it sends the result or tells you the task failed.</p></div>
+<p class="porque"><span>Why</span> You don't have to go back to your desk to find out if it's done.</p>
+</article>
+</div>
+</div></section>
+
+<section id="jeitos"><div class="wrap">
+<p class="kicker">The 4 parts</p>
+<h2>What makes it an assistant</h2>
+<p class="sub">Each animation uses a sample prompt to show how one part works.</p>
+<div class="jeitos-l">
+<article class="jeito-l">
+<div class="scan c-fila" data-cena="6" data-ms="900"><div class="ctl"><span>One job at a time, in order</span><button data-btn="" type="button">Pause</button></div>
+<div class="fl"><p>No. 41 · contract</p><span data-at="0">waiting</span><span class="az" data-at="1">in progress</span><span class="vd" data-at="2">done</span></div>
+<div class="fl"><p>No. 42 · spreadsheet</p><span data-at="0">waiting</span><span class="az" data-at="3">in progress</span><span class="vd" data-at="4">done</span></div>
+<div class="fl"><p>No. 43 · text</p><span data-at="1">waiting</span><span class="az" data-at="5">in progress</span><span class="vd" data-at="9">done</span></div>
+</div>
+<div class="jl-txt">
+<p class="num">Part 1</p>
+<h3>The queue</h3>
+<p class="bom">You can send prompts back to back without losing any.</p>
+<p>The bot gives each job a number and saves it to disk. Messages sent less than two seconds apart become one prompt. Wait a moment if you want them treated separately. If the bot restarts, waiting jobs stay in the queue. Use the job number to check its status, cancel it, or add details.</p>
+<p class="analogia">Like in everyday life: taking a number at the bakery. Nobody cuts in line, and nobody gets skipped.</p>
+<ul class="chips"><li>one job at a time</li><li>tells you if a job fails</li><li>scheduled reminders</li></ul>
+</div>
+</article>
+<article class="jeito-l">
+<div class="scan c-mem" data-cena="6" data-ms="1000"><div class="ctl"><span>You approve the note</span><button data-btn="" type="button">Pause</button></div>
+<p class="bal eu" data-at="0">Remember that I prefer short answers.</p>
+<p class="bal bot" data-at="1">Save this note?</p>
+<p class="ap" data-at="2">✓ You approved it</p>
+<p class="nota" data-at="3">📌 Prefers short answers</p>
+<p class="bal eu" data-at="4">What’s the capital of Rio Grande do Sul?</p>
+<p class="bal bot" data-at="5">Porto Alegre.</p>
+</div>
+<div class="jl-txt">
+<p class="num">Part 2</p>
+<h3>Memory</h3>
+<p class="bom">You don’t have to explain everything again in every conversation.</p>
+<p>The bot saves what you write and looks for details that relate to your new prompt. Memories fade when they go unused. A pinned note goes into every conversation. The bot saves it only after you approve it.</p>
+<p class="analogia">Like in everyday life: a good server remembers your order and asks before making a note that you always want it without onions.</p>
+<ul class="chips"><li>stays on your computer</li><li>you can ask it to forget</li><li>cleans up every night</li></ul>
+</div>
+</article>
+<article class="jeito-l">
+<div class="scan c-ass" data-cena="6" data-ms="900"><div class="ctl"><span>You hit the limit mid-job</span><button data-btn="" type="button">Pause</button></div>
+<div class="tq"><p><b>Claude</b></p><div class="tubo"><i class="n1" data-at="0"></i><i class="z1" data-at="1"></i></div><p class="st" data-at="1">limit reached</p></div>
+<p class="chave" data-at="2">You switch in the chat ⇄</p>
+<div class="tq"><p><b>Codex</b></p><div class="tubo"><i class="n2" data-at="3"></i></div><p class="st ok" data-at="4">No. 41 continues here</p></div>
+<p class="tk vd" data-at="5">No. 41 · done</p>
+</div>
+<div class="jl-txt">
+<p class="num">Part 3</p>
+<h3>The two subscriptions</h3>
+<p class="bom">You can keep the job going when you hit the limit on one subscription.</p>
+<p>The bot uses Claude by default. If you hit the limit, send a message to switch to Codex and ask it to continue by job number. The other AI gets only the original prompt and the most recent messages.</p>
+<p class="analogia">Like in everyday life: carrying two cards in your wallet. If one is declined, you hand over the other.</p>
+<ul class="chips"><li>you decide when to switch</li><li>the switch applies only to that chat</li><li>you can use just one subscription</li></ul>
+</div>
+</article>
+<article class="jeito-l">
+<div class="scan c-ram" data-cena="5" data-ms="1000"><div class="ctl"><span>Is there room for another model?</span><button data-btn="" type="button">Pause</button></div>
+<p class="lbl">Available memory on your computer</p>
+<div class="regua"><i data-at="0"></i><b data-at="1"><span>Minimum: 40 GB</span></b></div>
+<p class="linha" data-at="2">Available now: <b>35 GB</b></p>
+<p class="nao" data-at="3">✕ Large model blocked</p>
+<p class="linha" data-at="4">Your computer keeps running, and you get an alert.</p>
+</div>
+<div class="jl-txt">
+<p class="num">Part 4</p>
+<h3>Computer protection</h3>
+<p class="bom">Your computer can keep running everything else without the AI freezing it.</p>
+<p>AI that runs on your computer uses a lot of memory. Before loading a large model, the bot checks that at least 40 GB are available and that no other large model is running. If there isn’t room, the bot blocks it. There’s also a monthly spending limit for optional paid services.</p>
+<p class="analogia">Like in everyday life: an elevator operator counts the passengers before closing the door.</p>
+<ul class="chips"><li>one large model at a time</li><li>monthly spending limit</li><li>alerts you on Telegram</li></ul>
+</div>
+</article>
+</div>
+<div class="tabela-wrap">
+<table class="tabela">
+<thead><tr><th></th><th>The queue</th><th>Memory</th><th>The subscriptions</th><th>Computer protection</th></tr></thead>
+<tbody>
+<tr><th>Keeps you from</th><td>losing a prompt</td><td>repeating the background</td><td>having to stop when one AI hits its limit</td><td>getting stuck with a frozen computer</td></tr>
+<tr><th>What decides</th><td>the order jobs come in</td><td>you approve the pinned note</td><td>you choose in the chat</td><td>The program checks available memory</td></tr>
+<tr><th>What you do</th><td>ask using the job number</td><td>say yes or no</td><td>send a message</td><td>just read the alert</td></tr>
+</tbody>
+</table>
+</div>
+</div></section>
+
+<section id="importantes"><div class="wrap">
+<p class="kicker">Important questions</p>
+<h2>Two questions before you install</h2>
+<div class="questao">
+<h3 class="q-tit"><span>1</span>Can it change anything on my computer?</h3>
+<p class="sub">It can change quite a bit, so it’s good to know what it can access before you install it. The agent works on its own without asking for permission at each step. It has the same access as the user account it runs under.</p>
+<div class="duas">
+<figure class="q-img"><img alt="A key on a closed laptop next to a red stop button" height="507" loading="lazy" src="../assets/q-acesso.jpg" width="760"/></figure>
+<div class="bloco">
+<h3>What protects you</h3>
+<ul class="lista sim">
+<li><div><strong>Only the chats you approve</strong><span>The bot only replies in chats you’ve authorized.</span></div></li>
+<li><div><strong>Passwords and keys</strong><span>The bot removes known passwords and keys from the text before sending it.</span></div></li>
+<li><div><strong>Stop button</strong><span>One message stops everything and stays in effect after a restart.</span></div></li>
+</ul>
+<p class="mut">The safest setup is to use a separate computer or user account, keep any files you want to protect out of its reach, and keep a backup.</p>
+</div>
+</div>
+<p class="analogia"><b>Like in everyday life:</b> giving your house key to someone who cleans your home. You give it to someone you trust, agree on what they can do, and keep your safe somewhere else.</p>
+</div>
+<div class="questao">
+<h3 class="q-tit"><span>2</span>What if my subscription runs out in the middle of a job?</h3>
+<p class="sub">The job stops, and the bot tells you it failed. You have to switch to the other AI yourself.</p>
+<div class="duas">
+<figure class="q-img"><img alt="Two glass tanks, one empty and one full, with a hand-operated valve between them" height="507" loading="lazy" src="../assets/q-cota.jpg" width="760"/></figure>
+<div class="bloco">
+<h3>What you do</h3>
+<ul class="lista sim">
+<li><div><strong>Check what’s already done</strong><span>If the job involved sending or publishing anything, check whether it already happened so you don’t do it twice.</span></div></li>
+<li><div><strong>Choose the other AI</strong><span>Send <code>/motor codex</code> or <code>/motor claude</code> in the same chat.</span></div></li>
+<li><div><strong>Ask it to continue</strong><span>Use <code>/job</code> with the job number and the prompt “Pick up where you left off.”</span></div></li>
+</ul>
+</div>
+</div>
+<p class="analogia"><b>Like in everyday life:</b> switching drivers on a road trip. You tell the new driver where you are and where you’re headed, then double-check before you get back on the road.</p>
+</div>
+</div></section>
+
+<section id="custos"><div class="wrap">
+<p class="kicker">What uses AI</p>
+<h2>Where AI, the program, and APIs come in</h2>
+<p class="sub">By default, jobs count toward your Claude or Codex subscription limit. There’s no per-call charge. Simple chats use AI that runs on your computer.</p>
+<div class="tres-c">
+<div class="bloco"><h3>🧠 AI through your subscription</h3><p class="mut">Handles jobs involving files, code, research, and writing. These jobs count toward your plan’s usage limit.</p></div>
+<div class="bloco"><h3>⚙️ On your computer</h3><p class="mut">The queue, reminders, memory, and local AI all run on your computer. Local AI sorts incoming prompts and replies to simple chats.</p></div>
+<div class="bloco"><h3>🔌 Service APIs</h3><p class="mut">Telegram is free. OpenRouter is optional and charges based on usage. If you add an API key, it can serve as a backup for local AI.</p></div>
+</div>
+<table class="tabela">
+<tr><th>Step</th><th>What handles it</th><th>Cost or usage</th><th>Where to change the model</th></tr>
+<tr><td>Tell chats and jobs apart</td><td>🧠 Local AI</td><td>only uses your computer</td><td><code>roteador</code> in <code>config/ollama.yaml</code></td></tr>
+<tr><td>Reply to a simple chat</td><td>🧠 Local AI</td><td>only uses your computer</td><td><code>geral</code> in <code>config/ollama.yaml</code></td></tr>
+<tr><td>Search memory</td><td>🧠 Local AI</td><td>only uses your computer</td><td><code>embed</code> in <code>config/ollama.yaml</code></td></tr>
+<tr><td>Handle a job with Claude</td><td>🧠 Claude</td><td>counts toward your subscription limit</td><td><code>INEMA_CLAUDE_MENOR</code> for the main agent and <code>INEMA_CLAUDE_TOPO</code> for specialist agents</td></tr>
+<tr><td>Handle a job with Codex</td><td>🧠 Codex</td><td>counts toward your subscription limit</td><td><code>INEMA_CODEX_TOPO</code></td></tr>
+<tr><td>Manage the queue and reminders and protect secrets</td><td>⚙️ The program</td><td>no charge</td><td>no model required</td></tr>
+<tr><td>Receive and send messages</td><td>🔌 Telegram API</td><td>free</td><td>no model required</td></tr>
+<tr><td>Back up local AI (optional)</td><td>🔌 OpenRouter API</td><td>pay as you go, with a monthly limit</td><td><code>barato</code> in <code>config/precos.yaml</code></td></tr>
+</table>
+<p class="sub">The table lists the setting names because they stay the same when you change models. Settings that start with <code>INEMA_</code> are in <code>~/.config/inema/modelos.env</code>.</p>
+</div></section>
+
+<section id="precisa"><div class="wrap">
+<p class="kicker">Before you install</p>
+<h2>What you need and what the kit doesn’t promise</h2>
+<div class="duas">
+<div class="bloco">
+<h3>What you need</h3>
+<ul class="lista sim">
+<li><div><strong>A Linux computer that stays on.</strong><span>The bot was built and tested on Linux. The current setup doesn’t work on Windows or Mac.</span></div></li>
+<li><div><strong>A Claude or Codex subscription.</strong><span>One is enough. If you have both, you can switch when you hit a usage limit.</span></div></li>
+<li><div><strong>Enough memory to run AI locally.</strong><span>The default model uses about 17 GB and loads only when 40 GB is available. If your computer has less memory, your AI will help you choose a smaller model.</span></div></li>
+<li><div><strong>Your own Telegram bot.</strong><span>It’s free. You can set it up in a few minutes with BotFather, Telegram’s official tool for creating bots.</span></div></li>
+</ul>
+</div>
+<div class="bloco">
+<h3>What the kit doesn’t promise</h3>
+<ul class="lista">
+<li><div><strong>One-click installation.</strong><span>The kit was built for INEMA’s workflow. Your AI will adjust the file paths and settings for your computer.</span></div></li>
+<li><div><strong>Success on every job.</strong><span>When we used the bot, 39 of 332 jobs failed. The bot lets you know when a job fails, and you decide whether to try again.</span></div></li>
+<li><div><strong>Automatic subscription switching.</strong><span>This feature is planned.</span></div></li>
+<li><div><strong>Running while your computer is off.</strong><span>The bot needs your computer to stay on to do its work.</span></div></li>
+</ul>
+</div>
+</div>
+</div></section>
+
+<section id="comecar"><div class="wrap"><div class="col">
+<p class="kicker">In practice</p>
+<h2>To get started, paste this prompt into your AI assistant</h2>
+<ol class="tres">
+<li><p>On the computer you'll leave running, open Claude Code or Codex in a folder of your own.</p></li>
+<li><p>Paste the prompt. The AI reviews the project, checks your computer, and tells you what you need before installing.</p></li>
+<li><p>Say yes. The AI walks you through creating a Telegram bot and installs the program.</p></li>
+<li><p>Send "hi" from your phone. Then ask for something simple, like "list the files in the test folder and tell me which one is largest," and watch for the reply.</p></li>
 </ol>
-<p><strong>No tokens used for the decision does not mean execution uses none.</strong> The refused call may already have done part of the work; checking availability with a new call may also consume quota. Claude will use its own subscription to continue and receive the saved context. If both engines are limited, or the state of an external action is uncertain, the process should wait or request intervention.</p>
-<p>Automatic resumption requires progress tracking independent of the model. There is currently no automatic switch when quota runs out. The API agent executor, with shell and connectors, is also NOT READY; the old message adapters are not equivalent to this complete agent.</p>
-<p><a href="https://github.com/inematds/openpcbotv3/blob/main/docs/MOTORES-ASSINATURA.md" target="_blank" rel="noopener">Operations and limitations (in Portuguese)</a> · <a href="https://github.com/inematds/openpcbotv3/blob/main/docs/PLANO-MULTIPROVEDORES.md" target="_blank" rel="noopener">Complete plan, subject to approval (in Portuguese)</a></p>
+<div class="pedido">
+<div class="pedido-barra">
+<p>This prompt is for the AI. Just copy it.</p>
+<button class="btn" id="copiar" type="button">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span id="copiarTxt">Copy the prompt</span></button>
+</div>
+<pre id="pedidoTxt">Read the https://github.com/inematds/openpcbotv3 repository (the README, the config folder, and the .env.exemplo file). Explain in plain English what openpcbot v3 does, what it can access on my computer, and what the risks are. Wait for my approval before you install or change anything.
+
+Check my operating system, available memory, Node, and Ollama. Check whether Claude Code or Codex is installed and signed in. Tell me what's missing and whether I have enough memory for the default local model. If I don't, suggest a smaller one and wait for my approval before downloading any model.
+
+Once I approve, download the project into a folder of my own. Update the paths that point to the author's computer. Walk me through creating a bot in BotFather and finding my chat ID. Set up the bot so it only responds to me. Never display the bot token. It's the bot's password. Use only my subscription, without a paid API key. Run the project's tests and diagnostics and show me the results.
+
+Finally, help me send "hi" on Telegram, ask the bot to do a small task in a test folder, and use the message that stops everything.</pre>
+</div>
+<span aria-live="polite" class="vh" id="aviso" role="status"></span>
+<div class="cartoes3">
+<div class="bloco"><h3>Just want to see how it works?</h3><p class="mut">Explore <a href="#jeitos">the 4 parts</a>. You can use the same idea with the assistant you already use.</p></div>
+<div class="bloco"><h3>Where can you download it?</h3><p class="mut">There's no installer. The repository is at <a href="https://github.com/inematds/openpcbotv3" target="_blank" rel="noopener">github.com/inematds/openpcbotv3</a>.</p></div>
+<div class="bloco"><h3>Are you technical?</h3><p class="mut">The commands, files, and tests are in the <a href="https://github.com/inematds/openpcbotv3/blob/main/README.en.md" target="_blank" rel="noopener">README</a>.</p></div>
+</div>
+</div></div></section>
+
+<section id="video" data-gv-secao hidden><div class="wrap">
+<p class="kicker">Videos</p>
+<h2>See the project in action</h2>
+
+<!-- VIDEOS:INICIO (gerado por guia-videos; não editar à mão) -->
+
+
+<!-- VIDEOS:FIM -->
 </div></section>
 
-<section id="pre"><div class="wrap">
-<span class="chip">Prerequisites</span>
-<h2>What needs to be live</h2>
-<p class="sub">Everything is local. Shared API keys are read at runtime from <code>.env</code> from v2; v3 only needs its own bot token.</p>
-<div class="grid g3">
-<div class="card"><h3>Ollama as a service</h3><p>HTTP only on 11434. Never a <code>ollama serve</code> in parallel.</p><pre><span class="c"># models used (same tags as v2)</span>
-<span class="k">ollama</span> pull qwen3.8:27b
-<span class="k">ollama</span> pull llama3.2
-<span class="k">ollama</span> pull bge-m3</pre></div>
-<div class="card"><h3>Node 20+ and an agent subscription</h3><p>Install and authenticate Codex and/or Claude Code. Execution uses the CLI subscription; check the login before using the bot.</p><pre><code>node -v
-codex --version
-claude --version</code></pre></div>
-<div class="card"><h3>Your own Telegram bot</h3><p>Create one in BotFather. The v2 token is rejected at boot (two <code>getUpdates</code> = 409 and the bot goes silent).</p><pre><span class="c"># ~/projetos/openpcbotv3/.env</span>
-TELEGRAM_BOT_TOKEN_V3=<span class="s">123456:AAH...</span>
-PORT_V3=3142
-PISO_RAM_GB=40</pre></div>
-</div>
-</div></section>
-<section id="guia"><div class="wrap">
-<span class="chip">User guide · step by step</span>
-<h2>From clone to a responsive bot</h2>
-<p class="sub">Five commands. The service starts even without a Telegram token, with HTTP and CLI.</p>
-<div class="step"><div class="b">1</div><div>
-<h3>Install and configure</h3>
-<p>Copy the example from <code>.env</code> and fill in only what belongs to v3.</p>
-<pre><span class="k">git clone</span> <span class="s">git@github.com:inematds/openpcbotv3.git</span> &amp;&amp; <span class="k">cd</span> openpcbotv3
-<span class="k">npm install</span>
-<span class="k">cp</span> .env.exemplo .env   <span class="c"># TELEGRAM_BOT_TOKEN_V3, PORT_V3, PISO_RAM_GB, ORCAMENTO_MENSAL_USD</span></pre>
-</div></div>
-<div class="step"><div class="b">2</div><div>
-<h3>Run the doctor</h3>
-<p>Checks env, Ollama and models, RAM, CLIs, active v2, unit, and memory limit. Changes nothing.</p>
-<pre><span class="k">npm run doctor</span>
-<span class="c">✅ same general model as v2   v2=qwen3.8:27b v3=qwen3.8:27b
-✅ RAM                          63.8 GB available · minimum to load a large model: 40 GB
-⚠️  TELEGRAM_BOT_TOKEN_V3        missing — Telegram channel disabled</span></pre>
-</div></div>
-<div class="step"><div class="b">3</div><div>
-<h3>Import memories from v2</h3>
-<p>Snapshot with <code>VACUUM INTO</code>: the v2 database is never opened for writing. Idempotent.</p>
-<pre><span class="k">npx tsx</span> src/cli/importar.ts
-<span class="c">v2 memories: read 308 · inserted 291 · already existed 17</span></pre>
-</div></div>
-<div class="step"><div class="b">4</div><div>
-<h3>Install the service</h3>
-<p>User unit with <code>Restart=on-failure</code>, <code>MemoryHigh=1.5G</code> e <code>MemoryMax=2G</code>. The same script can be used to restart after changes <code>src/</code> or <code>.env</code>.</p>
-<pre><span class="k">bash</span> scripts/instalar-servico.sh
-<span class="c"># build + daemon-reload + enable + restart; no sudo</span>
-<span class="k">journalctl</span> --user -u openpcbotv3 -f -o cat</pre>
-</div></div>
-<div class="step"><div class="b">5</div><div>
-<h3>Chat</h3>
-<p>On Telegram, or via HTTP and CLI until there's a token.</p>
-<pre><span class="k">npm run cli</span> -- <span class="s">"/health"</span>
-<span class="k">npm run cli</span> -- <span class="s">"lembra que eu prefiro respostas curtas"</span>
-<span class="k">npm run cli</span> -- <span class="s">"no projeto X, conta as linhas de src/app.ts"</span>   <span class="c"># becomes an agent job</span></pre>
-</div></div>
-<div class="step"><div class="b">6</div><div>
-<h3>Operate through chat</h3>
-<p>Queue, cost, memory, tasks, and cron without leaving Telegram. The dashboard is at <code>http://127.0.0.1:3142/</code>.</p>
-<pre><span class="k">/status</span> [id]        <span class="c"># queue by lane or details for a job</span>
-<span class="k">/usage</span>              <span class="c"># cost today/week/month, by tier and agent, budget</span>
-<span class="k">/health</span>             <span class="c"># Ollama, RAM, RSS, queue, heartbeat, channels</span>
-<span class="k">/memoria</span> lista|buscar|salvar|propostas|aprovar &lt;id&gt;
-<span class="k">/tarefa</span> add amanhã 9h revisar PR   <span class="c"># reminder + summary in /daily</span>
-<span class="k">/cron</span> lista · <span class="k">/ollama</span> status · <span class="k">/consolidar</span> · <span class="k">/novo</span></pre>
-</div></div>
-</div></section>
-<section id="exemplos"><div class="wrap">
-<span class="chip">Examples</span>
-<h2>What happened during the first live tests</h2>
-<p class="sub">Real exchanges from the day v3 went live, with v2 active on the same machine.</p>
-<div class="grid g2">
-<div class="card"><h3>Memory across sessions</h3><pre><span class="c">you&gt;</span> qual a capital do RS? e lembra que eu prefiro respostas curtas
-<span class="c">bot&gt;</span>  Porto Alegre.
-<span class="c">bot&gt;</span>  📝 Guardar no vault? "…prefiro respostas curtas" → /memoria aprovar 1
-<span class="c">you&gt;</span> o que eu te disse que prefiro?
-<span class="c">bot&gt;</span>  Respostas curtas.</pre></div>
-<div class="card"><h3>Agent job with actual cost</h3><pre><span class="c">you&gt;</span> no projeto openpcbotv3, conta as linhas de src/fila/worker.ts
-<span class="c">bot&gt;</span>  🧠 lead — job #7. /status 7 acompanha.
-<span class="c">bot&gt;</span>  419
-<span class="c"># chamadas_llm: claude-cli · sonnet · premium · US$ 0,1465 · 7,8 s
-# unit memory peak: 636 MB (2 G limit)</span></pre></div>
-<div class="card"><h3>RAM preflight refusing</h3><pre><span class="k">/ollama preflight</span> qwen3.6:35b-a3b
-<span class="c">⛔ a large model is already resident (qwen3.8:27b) — 1-resident policy</span>
 
-<span class="k">/ollama descarregar</span> qwen3.8:27b
-<span class="c">⛔ was not loaded by this process (may belong to v2) — rejected</span></pre></div>
-<div class="card"><h3>Health consumed by the hub</h3><pre><span class="k">GET</span> /health
-{ "ok": true, "rss_mb": 82, "canais": ["telegram","http"],
-  "ram": { "disponivelGb": 35.3, "swapUsadoGb": 8.5 },
-  "ollama": { "online": true, "carregados": ["qwen3.8:27b"] },
-  "orcamento": { "pct": 0, "limite_usd": 50, "travado": false } }</pre></div>
+
+<section id="prova"><div class="wrap">
+<p class="kicker">Measured</p>
+<h2>What the INEMA bot has done so far</h2>
+<div class="numeros">
+<div class="numero"><b>292</b><span>agent tasks completed out of 332 requests. Another 39 failed, and 1 was canceled.</span></div>
+<div class="numero"><b>329</b><span>memories saved on the computer, including those carried over from the previous version.</span></div>
+<div class="numero"><b>753</b><span>calls to the local AI at no charge.</span></div>
+<div class="numero"><b>463</b><span>automated tests for the project passed on December 22, 2026.</span></div>
 </div>
+<p class="sub" style="font-size:.93rem">The figures come from the bot’s own database on one computer and cover September through December 22, 2026. Your results depend on what you ask for.</p>
 </div></section>
-<section id="roadmap"><div class="wrap">
-<span class="chip">Roadmap</span>
-<h2>Throttle, don't cut off abruptly</h2>
-<p class="sub">v3 launches with its own bot alongside v2. Nothing is deleted until parity is reached: all v2 commands working in v3, 7 days with no lost jobs, and weekly costs measured.</p>
-<div class="phase"><div class="tag">0–2 ✓</div><div class="d"><strong>Foundation, queue, Ollama, cost, telemetry</strong><span>Bus, YAML config, unit with a memory limit; ported queue; Ollama manager with preflight; LLM gateway with budget; /status, /usage, /health, alerts.</span></div></div>
-<div class="phase"><div class="tag">3–5 ✓</div><div class="d"><strong>Channels, orchestrator, brain, tasks</strong><span>Telegram/CLI/HTTP; local router; CLI agent with session and actual cost; PT-BR memory imported from v2, embeddings, nightly consolidation, curated vault; cron as jobs, heartbeat, /tarefa, /daily.</span></div></div>
-<div class="phase"><div class="tag">6–7 ✓</div><div class="d"><strong>Slack, WhatsApp, dashboard, doctor, backup</strong><span>Slack via Web API (disabled until cutover); WhatsApp with a guard that refuses while v2 owns the session; single-page dashboard; doctor; encrypted nightly backup.</span></div></div>
-<div class="phase"><div class="tag">8</div><div class="d"><strong>Cut</strong><span>Switch the production token, keep v2 read-only for 30 days, then archive it. Only with explicit authorization. Afterward: real WhatsApp in a separate daemon, enable Slack, set job table retention.</span></div></div>
-</div></section>
-<footer>
-<div class="wrap">
-<div class="pill">TypeScript · Node 20</div><div class="pill">SQLite · FTS5</div><div class="pill">Ollama · qwen3.8 · bge-m3</div><div class="pill">grammy</div><div class="pill">Claude Code · Codex CLI</div><div class="pill">systemd --user</div>
-<p style="margin-top:18px">openpcbot v3 · INEMA research and education project ·
-      <a href="https://github.com/inematds/openpcbotv3">inematds/openpcbotv3</a> ·
-      <a href="https://inema.club">INEMA.CLUB</a></p>
+
+<section id="perguntas"><div class="wrap"><div class="col">
+<p class="kicker">Questions</p>
+<h2>Questions before you get started</h2>
+<div class="faq">
+<details><summary>Do I need to know how to code?</summary><p>You just type in Telegram. Your AI handles the technical setup, but you’ll need to leave a computer on all day. If you’ve never used Claude Code or Codex, start there.</p></details>
+<details><summary>How much does it cost?</summary><p>The kit is free. You use the subscription you already pay for and cover the cost of keeping your computer on. The pay-as-you-go service is optional and has a monthly limit.</p></details>
+<details><summary>Where are my messages stored?</summary><p>Your memory and chat history stay on your computer. Messages go through Telegram, and the text for each task goes to Claude or Codex, just as it does when you use them directly.</p></details>
+<details><summary>Can someone else control my bot?</summary><p>The bot ignores chats you haven’t authorized. Anyone with access to your unlocked phone can send messages as you. Set a passcode for Telegram.</p></details>
+<details><summary>Can it understand voice messages?</summary><p>Not yet. Send a text message or use dictation on your phone’s keyboard.</p></details>
+<details><summary>How do I stop everything?</summary><p>Send <code>/parar tudo</code> in the chat. The bot cancels running tasks within 30 seconds. It starts replying and working again when you send <code>/retomar</code>. Memory maintenance continues in the background.</p></details>
 </div>
-</footer>
+</div></div></section>
+
+<section class="fecho"><div class="wrap">
+<h2>What would you ask your computer to do right now if it could handle it while you’re away?</h2>
+<p>The openpcbot v3 kit is free to use online at inema.club.</p>
+<div class="cta"><a class="btn" href="#comecar">Copy the prompt and get started</a></div>
+<p class="tresv"><a href="https://github.com/inematds/openpcbotv3/blob/main/README.en.md" target="_blank" rel="noopener">How it works under the hood (README)</a> <span>·</span> <a href="https://github.com/inematds/openpcbotv3" target="_blank" rel="noopener">The kit on GitHub</a></p>
+</div></section>
+
+</main>
+
+<footer><div class="wrap">
+  <nav aria-label="Footer">
+    <span>openpcbot v3 · an INEMA kit</span>
+    <a class="inema" href="https://inema.club" target="_blank" rel="noopener">INEMA.CLUB</a>
+    <a href="https://github.com/inematds/openpcbotv3" target="_blank" rel="noopener">GitHub</a>
+  </nav>
+  <button class="tema" id="tema" type="button">Light theme</button>
+</div></footer>
 <script>
-  (function(){
-    var KEY='openpcbotv3-theme';
-    var b=document.body, t=document.getElementById('themeToggle');
-    if(localStorage.getItem(KEY)==='light'){ b.classList.add('light'); t.textContent='☀️'; }
-    t.addEventListener('click',function(){
-      var light=b.classList.toggle('light');
-      t.textContent=light?'☀️':'🌙';
-      localStorage.setItem(KEY, light?'light':'dark');
-    });
-  })();
+var T={"temaClaro": "Light theme", "temaEscuro": "Dark theme", "copiado": "Copied", "avisoCopiado": "Prompt copied.", "selecione": "Select the text and copy", "pausar": "Pause", "repetir": "Replay"};
+(function(){
+  var K='openpcbotv3-theme', b=document.body, t=document.getElementById('tema');
+  function rot(){ t.textContent = b.classList.contains('light') ? T.temaEscuro : T.temaClaro; }
+  try{ if(localStorage.getItem(K)==='light') b.classList.add('light'); }catch(e){}
+  rot();
+  t.addEventListener('click',function(){
+    var l=b.classList.toggle('light'); rot();
+    try{ localStorage.setItem(K, l?'light':'dark'); }catch(e){}
+  });
+
+  var bt=document.getElementById('copiar'), lb=document.getElementById('copiarTxt'),
+      tx=document.getElementById('pedidoTxt'), av=document.getElementById('aviso'), orig=lb.textContent, timer;
+  function ok(){ lb.textContent=T.copiado; av.textContent=T.avisoCopiado; clearTimeout(timer);
+    timer=setTimeout(function(){ lb.textContent=orig; av.textContent=''; },2500); }
+  function falhou(){ lb.textContent=T.selecione; var r=document.createRange(); r.selectNodeContents(tx);
+    var s=window.getSelection(); s.removeAllRanges(); s.addRange(r); }
+  function direto(){
+    var a=document.createElement('textarea'); a.value=tx.textContent; a.setAttribute('readonly','');
+    a.style.position='fixed'; a.style.opacity='0'; document.body.appendChild(a); a.select();
+    var feito=false; try{ feito=document.execCommand('copy'); }catch(e){}
+    document.body.removeChild(a); return feito;
+  }
+  bt.addEventListener('click',function(){
+    if(direto()){ ok(); return; }
+    var resolvido=false;
+    function fim(f){ return function(){ if(!resolvido){ resolvido=true; f(); } }; }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      try{ navigator.clipboard.writeText(tx.textContent).then(fim(ok), fim(falhou)); }catch(e){ fim(falhou)(); }
+      setTimeout(fim(falhou),1500);
+    }else{ falhou(); }
+  });
+})();
+
+/* Um loop rAF só, parado fora da tela; movimento reduzido = estado final parado. */
+(function(){
+  var reduz=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches, FIM=3500;
+  var cenas=[].slice.call(document.querySelectorAll('[data-cena]')).map(function(el){
+    var n=+el.getAttribute('data-cena'),passo=+(el.getAttribute('data-ms')||700),btn=el.querySelector('[data-btn]');
+    var s={el:el,passo:passo,total:n*passo+FIM,t:0,vis:false,play:!reduz,btn:btn,its:[].slice.call(el.querySelectorAll('[data-at]'))};
+    btn.onclick=function(){if(s.t>=s.total-1){s.t=0;s.play=true}else s.play=!s.play;btn.textContent=s.play?T.pausar:T.repetir;kick()};
+    if(reduz){s.t=s.total-1;btn.textContent=T.repetir}
+    desenha(s);return s});
+  function desenha(s){var k=Math.floor(s.t/s.passo);s.its.forEach(function(e){var a=+e.getAttribute('data-at');e.classList.toggle('on',k>=a);e.classList.toggle('cur',k===a)})}
+  var io='IntersectionObserver' in window?new IntersectionObserver(function(es){es.forEach(function(e){cenas.forEach(function(s){if(s.el===e.target)s.vis=e.isIntersecting})});kick()},{threshold:.2}):null;
+  cenas.forEach(function(s){if(io)io.observe(s.el);else s.vis=true});
+  var rodando=false,ult=0;
+  function kick(){if(!rodando&&cenas.some(function(s){return s.vis&&s.play})){rodando=true;ult=performance.now();requestAnimationFrame(loop)}}
+  function loop(now){var dt=Math.min(64,now-ult),algum=false;ult=now;cenas.forEach(function(s){if(!s.vis||!s.play)return;algum=true;s.t+=dt;if(s.t>=s.total){if(reduz){s.t=s.total-1;s.play=false;s.btn.textContent=T.repetir}else s.t=0}desenha(s)});if(algum)requestAnimationFrame(loop);else rodando=false}
+  kick();
+})();
 </script>
 </body>
 </html>

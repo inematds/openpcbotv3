@@ -1,10 +1,12 @@
 # openpcbot v3
 
+[![openpcbot v3: pide por Telegram, tu computadora lo hace](guia/assets/banner-es.jpg)](https://inematds.github.io/openpcbotv3/guia/es/)
+
 **🇧🇷 [Português](README.md) · 🇺🇸 [English](README.en.md) · 🇪🇸 [Español](README.es.md)**
 
 ## Qué es
 
-openpcbotv3 es un asistente personal que puedes usar por Telegram, el panel Jarvis u otros canales habilitados. Organiza los pedidos en una cola, mantiene la memoria y ejecuta tareas con herramientas. Puedes elegir entre las suscripciones de Claude Code y Codex por chat, con Codex como configuración predeterminada actual. Para usar la ejecución mediante suscripción, hay que instalar el sistema y autenticar los CLI que quieras usar.
+openpcbot v3 es un bot de Telegram que instalas en tu propia computadora. Recibe tu pedido, lo pone en una cola, llama a Claude Code o a Codex (las IA que editan archivos y ejecutan programas) y devuelve la respuesta al chat. Sirve para quien ya tiene una de esas suscripciones y quiere usarla lejos del escritorio. Recuerda lo que dijiste, solo guarda notas fijas con tu aprobación y tiene un botón para detener todo. Necesita una computadora con Linux que quede encendida; Claude es el predeterminado y cambias a Codex en el mismo chat.
 
 Plan y arquitectura: [PLANO-MIGRACAO-V3.md](PLANO-MIGRACAO-V3.md). Estado por fase: [CHANGELOG.md](CHANGELOG.md). Fallas: [FALHAS.md](FALHAS.md).
 
@@ -14,7 +16,7 @@ Bot en Telegram: **@inemav3bot** (el v2 continúa en @inemaclaudebot).
 
 ## Jarvis con varias suscripciones: Claude y Codex
 
-openpcbotv3 ya permite elegir el agente ejecutor por chat. La configuración predeterminada es **Claude Code mediante suscripción** (desde el 01/12/2026, cuando Codex se quedó sin cuota), con modelo y esfuerzo definidos por agente. Codex mediante suscripción (modelo `gpt-6.1-sol`, esfuerzo `medium`, cuenta de `codex-conta.env`) es la alternativa. Cada suscripción necesita un inicio de sesión válido y cuota disponible.
+openpcbotv3 ya permite elegir el agente ejecutor por chat. La configuración predeterminada es **Claude Code mediante suscripción** (desde el 01/12/2026, cuando Codex se quedó sin cuota), con el modelo según los niveles de `~/.config/inema/modelos.env`: `INEMA_CLAUDE_MENOR` en el agente principal e `INEMA_CLAUDE_TOPO` en los especialistas. Codex mediante suscripción (nivel `INEMA_CODEX_TOPO`, esfuerzo `medium`, cuenta de `codex-conta.env`) es la alternativa. Cada suscripción necesita un inicio de sesión válido y cuota disponible.
 
 | Comando en el chat | Resultado |
 |---|---|
@@ -40,7 +42,7 @@ Configuración predeterminada actual:
 ```yaml
 motor: claude
 codex:
-  modelo: gpt-6.1-sol
+  modelo: TOPO
   esforco: medium
 ```
 
@@ -59,7 +61,7 @@ Continuar en Claude consume su suscripción, incluso para recibir el contexto. L
 
 El registro duradero del progreso, el cambio automático controlado y las API como agentes completos forman parte de la adaptación completa, que está pendiente de aprobación. En esta etapa no se habilitó ninguna API nueva.
 
-[Paso a paso en la guía](https://inematds.github.io/openpcbotv3/guia/es/#motores) · [Operación y límites (en portugués)](docs/MOTORES-ASSINATURA.md) · [Plan completo (en portugués)](docs/PLANO-MULTIPROVEDORES.md)
+[Paso a paso en la guía](https://inematds.github.io/openpcbotv3/guia/es/#jeitos) · [Operación y límites (en portugués)](docs/MOTORES-ASSINATURA.md) · [Plan completo (en portugués)](docs/PLANO-MULTIPROVEDORES.md)
 
 ## Jev para observar el enrutamiento
 
@@ -72,6 +74,8 @@ Los comandos Jev también están en la ayuda del bot: envía `/help` o `/ajuda` 
 Guía completa (landing + paso a paso): **https://inematds.github.io/openpcbotv3/guia/es/**
 
 ---
+
+## Instalación técnica
 
 ## 1. Iniciar
 
@@ -96,7 +100,7 @@ Sin token de Telegram, el servicio inicia de todas formas con HTTP (`127.0.0.1:3
 | Reiniciar después de cambiar `src/` o `.env` | `bash scripts/instalar-servico.sh` |
 | Diagnóstico | `npm run doctor` (config) · `npm run doctor -- --deep` (pruebas reales: envía un mensaje en Telegram y ejecuta un job) |
 | Detener todo ahora | `/parar tudo <motivo>` en el chat; `/retomar` libera |
-| Pruebas | `npm test` (202) |
+| Pruebas | `npm test` (463) |
 
 ---
 

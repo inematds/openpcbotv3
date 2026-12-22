@@ -1,5 +1,10 @@
 # CHANGELOG — openpcbotv3
 
+## 3.51.42 · 22/12/2026
+
+- O agente principal (`lead`) no Claude segue o nível `MENOR` do `modelos.env`; antes era o apelido `sonnet` fixo no código. Esforço continua medium. Teste em `agentes.test.ts`.
+- Guia refeito no padrão v2 (PT/EN/ES), com o padrão correto (Claude, não Codex), mapa "O que gasta IA" e banners novos; READMEs com o mesmo resumo.
+
 ## 3.51.41 · 22/12/2026
 
 - Bloco **Recursos**: os três recursos têm principal + reserva (Nei, 22/12: "a gente ter lá no painel sempre um e o bk"; "apenas tem de aprovar o uso no terminal ou no painel"). Transcrição ganha o Gemini (`gemini-transcribe-1`) ao lado da Groq; imagem ganha a Agnes como reserva; vídeo ganha reserva (`INEMA_VIDEO_RESERVA`, lida pelo musicavideo).
