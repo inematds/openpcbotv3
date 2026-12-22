@@ -1,5 +1,9 @@
 # CHANGELOG — openpcbotv3
 
+## 3.51.36 · 22/12/2026
+
+- Painel, card do exb: bloco **Por sistema e etapa**. Muda plataforma, nível e esforço de UMA etapa de um sistema (vigias, r7ex, virais, Zelador…); "igual ao nível" volta a seguir o geral. Usa `motor-troca etapa` do EngineBridge 1.6.4+. Imagem e API seguem fixas; MCP e Zelador só mudam nível e esforço.
+
 ## 3.51.35 · 22/12/2026
 
 - Painel, card do exb: bloco **Modelo do Claude**. O Nei escolhe o modelo de cada nível (SUPER/TOPO/EXECUTOR/MENOR), incluindo Opus 5.5/5.6 e Sonnet 5.5/5.6; grava `INEMA_CLAUDE_*` no `modelos.env`. A lista vem de `INEMA_CLAUDE_OPCOES`: modelo novo entra só ali. As listas do Tradutor e do Crítico usam a mesma variável.

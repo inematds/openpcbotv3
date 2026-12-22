@@ -32,6 +32,15 @@ describe('motor-troca no painel', () => {
     expect(ch.length).toBe(5);
   });
 
+  it('ajuste de uma etapa: só o que está na lista vira argumento', async () => {
+    const ch: string[][] = [], d = deps(ch), ok = { acao: 'etapa', servico: 'ag:vigia-izabela', etapa: 'ficha', motor: 'claude', nivel: 'TOPO', esforco: 'low' };
+    expect((await trocarMotor(d, JSON.stringify(ok))).status).toBe(200);
+    expect(ch).toEqual([['etapa', 'ag:vigia-izabela', 'ficha', 'claude', 'TOPO', 'low']]);
+    for (const ruim of [{ servico: 'exb' }, { servico: 'ag:../x' }, { etapa: '--x' }, { etapa: 'a b' }, { etapa: '' }, { motor: 'openrouter' }, { nivel: 'claude-opus-5-6' }, { nivel: 'IMAGEM' }, { esforco: '' }, { esforco: 'ultra' }])
+      expect((await trocarMotor(d, JSON.stringify({ ...ok, ...ruim }))).status).toBe(400);
+    expect(ch.length).toBe(1);
+  });
+
   it('na 3142 o POST exige Bearer', async () => {
     const ch: string[][] = [];
     const srv = servidorPainel(deps(ch, 'segredo'));

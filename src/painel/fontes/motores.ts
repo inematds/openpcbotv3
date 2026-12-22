@@ -92,6 +92,8 @@ export async function coletarEngineBridge(d: DepsPainel) {
   const erros = dia.filter((e) => e.status !== 'ok').slice(-10).reverse().map((e) => ({ quando: Math.round(e.t), projeto: e.projeto, etapa: e.etapa, motor: e.motor, modelo: e.modelo, erro: e.erro ?? e.status }));
   return { dados: { pools, conta_claude: claude, conta_codex: codexHome ? contaCodexNome(codexHome) : null, niveis, padrao_claude, padrao_codex,
     traducao: traducaoAtual(env, catalogo), critico: criticoAtual(env, catalogo), modelo_imagem: env.INEMA_CODEX_IMAGEM || padrao_codex.modelo, modelos_codex: opcoesNivelCodex(env, catalogo), modelos_claude: opcoesNivelClaude(env),
+    // Ajuste individual por sistema e etapa (Nei, 22/12/2026), no mesmo card dos modelos.
+    sistemas: (st?.agendados ?? []).filter((a) => a.etapas.some((e) => e.ajuste)).map((a) => ({ id: a.id, nome: a.nome, etapas: a.etapas.filter((e) => e.ajuste) })),
     servicos: st?.servicos ?? [], contas: st?.contas ?? null, modelos_mudou_em: envMudou, execucoes_24h: Object.entries(porMotor).map(([k, v]) => ({ motor: k, ...v })).sort((a, b) => b.ok + b.erro - a.ok - a.erro), erros_24h: erros,
     ...semana(ex, agora) }, ausentes };
 }
@@ -311,7 +313,7 @@ function lerStatusTroca(d: DepsPainel): Promise<StatusTroca | null> {
   });
 }
 
-export interface EtapaAgendada { etapa: string; motor: string; modelo: string | null; esforco: string | null; capacidade?: string | null; trocavel: boolean; motivo: string | null; alerta?: string | null }
+export interface EtapaAgendada { etapa: string; motor: string; modelo: string | null; esforco: string | null; capacidade?: string | null; trocavel: boolean; motivo: string | null; alerta?: string | null; nivel?: string | null; esforco_proprio?: boolean; ajuste?: 'tudo' | 'nivel' | null }
 export interface Agendado { id: string; nome: string; timers: string[]; cron: string[]; motor: string | null; trocavel: boolean; etapas: EtapaAgendada[]; conta: Record<string, string>; alertas?: string[]; motivo?: string; arquivo?: string }
 
 /** Card Agendados (Nei, 02/12/2026): cron e timers que chamam IA, com plataforma, modelo e esforço de cada etapa. */
@@ -329,6 +331,8 @@ interface StatusTroca {
 // Lista FECHADA do que o painel pode pedir (a rota sai por ccc.inema.pro): nada de texto livre.
 const SERV_TROCA = new Set(['exb', 'v3', 'inemaccbot', 'aventuras', 'todos', 'agendados']);
 const AG_ID = /^ag:[a-z0-9-]{1,40}$/;  // o motor-troca confere o id na lista fechada dele
+const ETAPA_NOME = /^[A-Za-z0-9_][A-Za-z0-9_-]{0,59}$/;  // idem: o motor-troca só aceita etapa que existe no arquivo
+const ESFORCO_ETAPA = new Set(['nivel', 'low', 'medium', 'high', 'xhigh', 'max']);
 const MOTOR_TROCA = new Set(['claude', 'codex']);
 const CONTA_TROCA: Record<string, Set<string>> = { claude: new Set(['nei', 'inematds']), codex: new Set(['inematds', 'tec']) };  // Codex nei banida (04/11)
 
@@ -347,7 +351,8 @@ export async function trocarMotor(d: DepsPainel, corpoBruto: string): Promise<{ 
   let args: string[];
   if (s('acao') === 'motor' && (SERV_TROCA.has(s('servico')) || AG_ID.test(s('servico'))) && MOTOR_TROCA.has(s('motor'))) args = ['motor', s('servico'), s('motor')];
   else if ((s('acao') === 'conta' || s('acao') === 'tudo') && MOTOR_TROCA.has(s('plataforma')) && CONTA_TROCA[s('plataforma')].has(s('conta'))) args = [s('acao'), s('plataforma'), s('conta')];
-  else return { status: 400, corpo: { erro: 'pedido fora da lista (serviço, motor ou conta)' } };
+  else if (s('acao') === 'etapa' && AG_ID.test(s('servico')) && ETAPA_NOME.test(s('etapa')) && MOTOR_TROCA.has(s('motor')) && NIVEIS_EXB.includes(s('nivel')) && ESFORCO_ETAPA.has(s('esforco'))) args = ['etapa', s('servico'), s('etapa'), s('motor'), s('nivel'), s('esforco')];
+  else return { status: 400, corpo: { erro: 'pedido fora da lista (serviço, etapa, motor, nível, esforço ou conta)' } };
   const r = await d.exec(d.caminhos.scriptMotorTroca, args, 30_000);
   d.cache.apagar('motores:troca'); d.cache.apagar('painel');
   if (!r.ok) return { status: 500, corpo: { erro: 'o motor-troca recusou', saida: (r.stderr || r.stdout || r.erro || '').slice(-500) } };
