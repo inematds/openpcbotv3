@@ -40,7 +40,7 @@ Configuração padrão atual:
 ```yaml
 motor: claude
 codex:
-  modelo: gpt-6.1-sol
+  modelo: TOPO    # nível do modelos.env (ou um gpt-… explícito)
   esforco: medium
 ```
 

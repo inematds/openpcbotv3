@@ -1,5 +1,9 @@
 # CHANGELOG — openpcbotv3
 
+## 3.51.40 · 22/12/2026
+
+- `/motor codex` segue o nível do Codex no painel: `config/agentes-ia.yaml` aceita `modelo: TOPO|SUPER|EXECUTOR|MENOR` (lê `INEMA_CODEX_<NIVEL>` do `modelos.env`) e `esforco` fixo ou igual ao nível. Agora usa `TOPO` com esforço medium, no lugar do `gpt-6.1-sol` fixo. Nome `gpt-…` explícito continua valendo.
+
 ## 3.51.39 · 22/12/2026
 
 - Bloco **Recursos** no card exb do painel (Nei, 22/12: "tanto imagem, vídeo, transcrição... são variável"; a segunda opção "tem de estar definida"): escolhe quem faz a transcrição, a imagem e o vídeo e qual a reserva, gravados em `INEMA_<RECURSO>_MOTOR/_MODELO/_RESERVA` no `modelos.env` (`acao: recurso` em `/api/motores/trocar`, lista fechada). Reserva "nenhuma" = falhou, para e avisa.

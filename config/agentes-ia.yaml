@@ -3,6 +3,7 @@
 # Alterações aqui valem para os próximos pedidos, sem editar código.
 motor: claude
 codex:
-  modelo: gpt-6.1-sol
+  # Nível do painel (SUPER|TOPO|EXECUTOR|MENOR → INEMA_CODEX_* do modelos.env) ou um gpt-… explícito.
+  modelo: TOPO
   esforco: medium
 # Claude mantém modelo/esforço de cada agent.yaml e a fonte central existente.

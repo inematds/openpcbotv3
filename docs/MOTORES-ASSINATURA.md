@@ -1,6 +1,6 @@
 # Agentes por assinatura — etapa 1 (3.36.17)
 
-O openpcbotv3 executa os agentes por Codex ou Claude Code, exclusivamente pelas assinaturas. O padrão passou a ser Codex `gpt-6.1-sol`, esforço `medium`, para operar enquanto o Claude está limitado. Não há troca automática de motor nem novas APIs habilitadas.
+O openpcbotv3 executa os agentes por Codex ou Claude Code, exclusivamente pelas assinaturas. O padrão passou a ser Codex no nível `TOPO` do `modelos.env` (desde a 3.51.40; antes `gpt-6.1-sol` fixo), esforço `medium`, para operar enquanto o Claude está limitado. Não há troca automática de motor nem novas APIs habilitadas.
 
 ## Operação
 
