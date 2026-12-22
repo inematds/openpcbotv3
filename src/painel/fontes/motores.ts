@@ -21,7 +21,7 @@ interface Exec { data: string; t: number; etapa: string; motor: string; modelo: 
 
 function lerEnv(txt: string | null): Record<string, string> {
   const o: Record<string, string> = {};
-  for (const l of (txt ?? '').split('\n')) { const m = l.match(/^\s*([A-Z0-9_]+)=(.*)$/); if (m) o[m[1]] = m[2].trim().replace(/^["']|["']$/g, ''); }
+  for (const l of (txt ?? '').split('\n')) { const m = l.match(/^([A-Z0-9_]+)=(.*)$/); if (m) o[m[1]] = m[2].trim().replace(/^["']|["']$/g, ''); }
   return o;
 }
 
