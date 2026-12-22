@@ -239,12 +239,12 @@ function trocarRevisor(d: DepsPainel, motor: string, modelo: string, esforco: st
 
 // Recursos (Nei, 22/12/2026: "tanto imagem, vídeo, transcrição... são variável"; a segunda opção "tem de estar definida").
 // Grava INEMA_<RECURSO>_MOTOR/_MODELO/_RESERVA no modelos.env. Lista FECHADA de motor:modelo; reserva vazia = falhou, para e avisa.
-// IMAGEM não grava _MODELO: o modelo do Codex é INEMA_CODEX_IMAGEM (bloco Modelo do Codex). VIDEO não tem reserva: nenhum sistema a lê.
+// IMAGEM não grava _MODELO: o modelo do Codex é INEMA_CODEX_IMAGEM (bloco Modelo do Codex). Escolher aqui é a aprovação de uso (Nei, 22/12/2026).
 const RECURSOS: Record<string, { nome: string; padrao: string; motores: string[]; reservas: string[]; nota: string }> = {
-  TRANSCRICAO: { nome: 'Transcrição', padrao: 'whisper-local:large-v3', motores: ['whisper-local:large-v3', 'groq:whisper-large-v3-turbo', 'groq:whisper-large-v3'],
-    reservas: ['whisper-local:large-v3', 'groq:whisper-large-v3-turbo', 'groq:whisper-large-v3'], nota: 'inemavox, explicavideos, refazvideo, r7ex, rtex, rtexjp e cardshorts. A Groq é API externa e pode cobrar por uso' },
-  IMAGEM: { nome: 'Imagem', padrao: 'codex', motores: ['codex'], reservas: ['inemaimg:flux2-klein'], nota: 'o modelo do Codex fica no bloco Modelo do Codex. A reserva vale para a capa do yt-pubx; r7ex, rtex e explicavideos param se o Codex falhar' },
-  VIDEO: { nome: 'Vídeo', padrao: 'agnes:agnes-video-2.5-flash', motores: ['agnes:agnes-video-2.5-flash', 'kling:kling-v2_5', 'kling:kling-v2_6', 'kling:kling-v3_0_turbo'], reservas: [], nota: 'clipe do musicavideo. O Kling gasta crédito da assinatura. Sem reserva: falhou, para' },
+  TRANSCRICAO: { nome: 'Transcrição', padrao: 'whisper-local:large-v3', motores: ['whisper-local:large-v3', 'groq:whisper-large-v3-turbo', 'groq:whisper-large-v3', 'gemini:gemini-transcribe-1'],
+    reservas: ['whisper-local:large-v3', 'groq:whisper-large-v3-turbo', 'groq:whisper-large-v3', 'gemini:gemini-transcribe-1'], nota: 'inemavox, explicavideos, refazvideo, r7ex, rtex, rtexjp e cardshorts. Groq e Gemini são serviços externos: podem cobrar por uso e, na camada grátis do Gemini, o Google usa o áudio para melhorar os produtos dele' },
+  IMAGEM: { nome: 'Imagem', padrao: 'codex', motores: ['codex'], reservas: ['agnes:agnes-image-2.1-flash', 'inemaimg:flux2-klein'], nota: 'o modelo do Codex fica no bloco Modelo do Codex. A reserva vale para a thumb do yt-pubx e as imagens sem texto do r7ex e do explicavideos. Capa com manchete desenhada (r7ex, rtex, explicavideos) é só do Codex: falhou, para. A Agnes é serviço externo, sem custo; o inemaimg roda nesta máquina' },
+  VIDEO: { nome: 'Vídeo', padrao: 'agnes:agnes-video-2.5-flash', motores: ['agnes:agnes-video-2.5-flash', 'kling:kling-v2_5', 'kling:kling-v2_6', 'kling:kling-v3_0_turbo'], reservas: ['agnes:agnes-video-2.5-flash', 'kling:kling-v2_5', 'kling:kling-v2_6', 'kling:kling-v3_0_turbo'], nota: 'clipe do musicavideo. O Kling gasta crédito da assinatura, inclusive como reserva. Com reserva, o limite do dia da Agnes passa para ela em vez de esperar a cota voltar' },
 };
 function recursosAtuais(env: Record<string, string>) {
   return Object.entries(RECURSOS).map(([id, r]) => {

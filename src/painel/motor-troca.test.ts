@@ -132,10 +132,15 @@ describe('tradutor, motor padrão e 7 dias (08/12/2026)', () => {
     expect(readFileSync(arq, 'utf8')).toBe('INEMA_TRANSCRICAO_MODELO=large-v3\nINEMA_CODEX_IMAGEM=gpt-x\nINEMA_TRANSCRICAO_MOTOR=whisper-local\nINEMA_TRANSCRICAO_RESERVA=groq:whisper-large-v3-turbo\nINEMA_IMAGEM_MOTOR=codex\nINEMA_IMAGEM_RESERVA=\n');
     const antes = readFileSync(arq, 'utf8');
     for (const ruim of [{ recurso: 'OUTRO', principal: 'codex', reserva: '' }, { recurso: 'constructor', principal: 'x', reserva: '' }, { recurso: 'IMAGEM', principal: 'agnes:x', reserva: '' },
-      { recurso: 'TRANSCRICAO', principal: 'whisper-local:large-v3', reserva: 'whisper-local:large-v3' }, { recurso: 'VIDEO', principal: 'agnes:agnes-video-2.5-flash', reserva: 'kling:kling-v2_6' },
+      { recurso: 'TRANSCRICAO', principal: 'whisper-local:large-v3', reserva: 'whisper-local:large-v3' }, { recurso: 'VIDEO', principal: 'agnes:agnes-video-2.5-flash', reserva: 'agnes:agnes-video-2.5-flash' },
       { recurso: 'IMAGEM', principal: 'codex', reserva: 'x\nY=1' }])
       expect((await pede(ruim)).status).toBe(400);
     expect(readFileSync(arq, 'utf8')).toBe(antes);
+    // principal + reserva nos três recursos (Nei, 22/12/2026)
+    for (const bom of [{ recurso: 'TRANSCRICAO', principal: 'groq:whisper-large-v3-turbo', reserva: 'gemini:gemini-transcribe-1' },
+      { recurso: 'IMAGEM', principal: 'codex', reserva: 'agnes:agnes-image-2.1-flash' }, { recurso: 'VIDEO', principal: 'agnes:agnes-video-2.5-flash', reserva: 'kling:kling-v2_6' }])
+      expect((await pede(bom)).status).toBe(200);
+    expect(readFileSync(arq, 'utf8')).toContain('INEMA_VIDEO_RESERVA=kling:kling-v2_6\n');
   });
 
   it('modelo do Claude por nível: lista do modelos.env, vai e volta entre 5.5 e 5.6, resto intacto', async () => {

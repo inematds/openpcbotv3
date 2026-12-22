@@ -1,5 +1,9 @@
 # CHANGELOG — openpcbotv3
 
+## 3.51.41 · 22/12/2026
+
+- Bloco **Recursos**: os três recursos têm principal + reserva (Nei, 22/12: "a gente ter lá no painel sempre um e o bk"; "apenas tem de aprovar o uso no terminal ou no painel"). Transcrição ganha o Gemini (`gemini-transcribe-1`) ao lado da Groq; imagem ganha a Agnes como reserva; vídeo ganha reserva (`INEMA_VIDEO_RESERVA`, lida pelo musicavideo).
+
 ## 3.51.40 · 22/12/2026
 
 - `/motor codex` segue o nível do Codex no painel: `config/agentes-ia.yaml` aceita `modelo: TOPO|SUPER|EXECUTOR|MENOR` (lê `INEMA_CODEX_<NIVEL>` do `modelos.env`) e `esforco` fixo ou igual ao nível. Agora usa `TOPO` com esforço medium, no lugar do `gpt-6.1-sol` fixo. Nome `gpt-…` explícito continua valendo.
