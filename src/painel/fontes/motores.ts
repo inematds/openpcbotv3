@@ -91,7 +91,7 @@ export async function coletarEngineBridge(d: DepsPainel) {
   for (const e of dia) { const k = e.motor + ' · ' + e.modelo; porMotor[k] = porMotor[k] ?? { ok: 0, erro: 0 }; if (e.status === 'ok') porMotor[k].ok++; else porMotor[k].erro++; }
   const erros = dia.filter((e) => e.status !== 'ok').slice(-10).reverse().map((e) => ({ quando: Math.round(e.t), projeto: e.projeto, etapa: e.etapa, motor: e.motor, modelo: e.modelo, erro: e.erro ?? e.status }));
   return { dados: { pools, conta_claude: claude, conta_codex: codexHome ? contaCodexNome(codexHome) : null, niveis, padrao_claude, padrao_codex,
-    traducao: traducaoAtual(env, catalogo), critico: criticoAtual(env, catalogo), revisor: revisorAtual(env, catalogo), recursos: recursosAtuais(env), modelo_imagem: env.INEMA_CODEX_IMAGEM || padrao_codex.modelo, modelos_codex: opcoesNivelCodex(env, catalogo), modelos_claude: opcoesNivelClaude(env),
+    traducao: traducaoAtual(env, catalogo), critico: criticoAtual(env, catalogo), revisor: revisorAtual(env, catalogo), recursos: recursosAtuais(env), usos_imagem: usosImagem(env), modelo_imagem: env.INEMA_CODEX_IMAGEM || padrao_codex.modelo, modelos_codex: opcoesNivelCodex(env, catalogo), modelos_claude: opcoesNivelClaude(env),
     // Ajuste individual por sistema e etapa (Nei, 22/12/2026), no mesmo card dos modelos.
     sistemas: (st?.agendados ?? []).filter((a) => a.etapas.some((e) => e.ajuste)).map((a) => ({ id: a.id, nome: a.nome, etapas: a.etapas.filter((e) => e.ajuste) })),
     servicos: st?.servicos ?? [], contas: st?.contas ?? null, modelos_mudou_em: envMudou, execucoes_24h: Object.entries(porMotor).map(([k, v]) => ({ motor: k, ...v })).sort((a, b) => b.ok + b.erro - a.ok - a.erro), erros_24h: erros,
@@ -246,6 +246,20 @@ const RECURSOS: Record<string, { nome: string; padrao: string; motores: string[]
   IMAGEM: { nome: 'Imagem', padrao: 'codex', motores: ['codex'], reservas: ['agnes:agnes-image-2.1-flash', 'inemaimg:flux2-klein'], nota: 'o modelo do Codex fica no bloco Modelo do Codex. A reserva vale para a thumb do yt-pubx e as imagens sem texto do r7ex, explicavideos, promoavatar, reels e otimizevideo. Capa com manchete desenhada (r7ex, rtex, explicavideos) é só do Codex: falhou, para. A Agnes é serviço externo, sem custo; o inemaimg roda nesta máquina' },
   VIDEO: { nome: 'Vídeo', padrao: 'agnes:agnes-video-2.5-flash', motores: ['agnes:agnes-video-2.5-flash', 'kling:kling-v2_5', 'kling:kling-v2_6', 'kling:kling-v3_0_turbo'], reservas: ['agnes:agnes-video-2.5-flash', 'kling:kling-v2_5', 'kling:kling-v2_6', 'kling:kling-v3_0_turbo'], nota: 'clipe do musicavideo. O Kling gasta crédito da assinatura, inclusive como reserva. No limite do dia da Agnes: com reserva, ela assume; sem reserva, o clipe espera a cota voltar' },
 };
+// Escolha por skill (Nei, 22/12/2026: "uma skill usa um padrão e eu posso mudar"): INEMA_IMAGEM_MOTOR__<SKILL>, lida pelo
+// inema-imagem e pelo gen-imagem.py. Vazio = segue o padrão. Só entra aqui skill que cria imagem SEM foto de referência e sem
+// manchete desenhada (a Agnes não aceita referência e erra letra).
+const USOS_IMAGEM: Record<string, string> = { REEL_EDITA_INEMA: 'reel-edita-inema', REEL_EDITA_INEMATDS: 'reel-edita-inematds', FILME: 'filme', PIXFLOW: 'pixflow (motion e trailer)' };
+const MOTORES_USO_IMAGEM = ['codex', 'agnes', 'inemaimg'];
+function usosImagem(env: Record<string, string>) {
+  return { motores: MOTORES_USO_IMAGEM, usos: Object.entries(USOS_IMAGEM).map(([id, nome]) => ({ id, nome, motor: env[`INEMA_IMAGEM_MOTOR__${id}`] || '' })) };
+}
+function trocarUsoImagem(d: DepsPainel, uso: string, motor: string): { status: number; corpo: unknown } {
+  if (!Object.hasOwn(USOS_IMAGEM, uso) || (motor !== '' && !MOTORES_USO_IMAGEM.includes(motor))) return { status: 400, corpo: { erro: 'escolha fora da lista (skill ou gerador)' } };
+  const erro = gravarModelosEnv(d, { [`INEMA_IMAGEM_MOTOR__${uso}`]: motor });
+  if (erro) return { status: 500, corpo: { erro } };
+  return { status: 200, corpo: { ok: true, uso_imagem: { nome: USOS_IMAGEM[uso], motor: motor || null } } };
+}
 function recursosAtuais(env: Record<string, string>) {
   return Object.entries(RECURSOS).map(([id, r]) => {
     const motor = env[`INEMA_${id}_MOTOR`] || '', modelo = env[`INEMA_${id}_MODELO`] || '';
@@ -403,6 +417,7 @@ export async function trocarMotor(d: DepsPainel, corpoBruto: string): Promise<{ 
   if (s('acao') === 'modelo_claude') return trocarModeloClaude(d, s('nivel'), s('modelo'));
   if (s('acao') === 'traducao') return trocarTraducao(d, s('motor'), s('modelo'), s('esforco'));
   if (s('acao') === 'critico') return trocarCritico(d, s('motor'), s('modelo'), s('esforco'), s('conta'));
+  if (s('acao') === 'uso_imagem') return trocarUsoImagem(d, s('uso'), s('motor'));
   if (s('acao') === 'recurso') return trocarRecurso(d, s('recurso'), s('principal'), s('reserva'));
   if (s('acao') === 'revisor') return trocarRevisor(d, s('motor'), s('modelo'), s('esforco'), s('conta'));
   let args: string[];

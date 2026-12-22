@@ -143,6 +143,23 @@ describe('tradutor, motor padrão e 7 dias (08/12/2026)', () => {
     expect(readFileSync(arq, 'utf8')).toContain('INEMA_VIDEO_RESERVA=kling:kling-v2_6\n');
   });
 
+  it('imagem por skill: grava só a linha da skill, vazio volta ao padrão, recusa fora da lista (22/12/2026)', async () => {
+    const { mkdtempSync, mkdirSync, writeFileSync, readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const home = mkdtempSync(join(tmpdir(), 'uso-'));
+    mkdirSync(join(home, '.config/inema'), { recursive: true });
+    const arq = join(home, '.config/inema/modelos.env');
+    writeFileSync(arq, 'INEMA_IMAGEM_MOTOR=codex\n');
+    const d = { ...deps([]), caminhos: caminhosPadrao(home, home) } as DepsPainel;
+    const pede = (c: object) => trocarMotor(d, JSON.stringify({ acao: 'uso_imagem', ...c }));
+    expect((await pede({ uso: 'FILME', motor: 'agnes' })).status).toBe(200);
+    expect(readFileSync(arq, 'utf8')).toBe('INEMA_IMAGEM_MOTOR=codex\nINEMA_IMAGEM_MOTOR__FILME=agnes\n');
+    for (const ruim of [{ uso: 'OUTRA', motor: 'agnes' }, { uso: 'constructor', motor: 'agnes' }, { uso: 'FILME', motor: 'kling' }, { uso: 'FILME', motor: 'agnes\nX=1' }])
+      expect((await pede(ruim)).status).toBe(400);
+    expect((await pede({ uso: 'FILME', motor: '' })).status).toBe(200);
+    expect(readFileSync(arq, 'utf8')).toBe('INEMA_IMAGEM_MOTOR=codex\nINEMA_IMAGEM_MOTOR__FILME=\n');
+  });
+
   it('modelo do Claude por nível: lista do modelos.env, vai e volta entre 5.5 e 5.6, resto intacto', async () => {
     const { mkdtempSync, mkdirSync, writeFileSync, readFileSync } = await import('node:fs');
     const { join } = await import('node:path');
