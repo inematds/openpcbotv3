@@ -99,6 +99,25 @@ describe('tradutor, motor padrão e 7 dias (08/12/2026)', () => {
       expect((await trocarMotor(d, ruim)).status).toBe(400);
   });
 
+  it('revisor de guias pelo painel: grava INEMA_REVISOR_* e recusa fora da lista (22/12/2026)', async () => {
+    const { mkdtempSync, mkdirSync, writeFileSync, readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const home = mkdtempSync(join(tmpdir(), 'rev-'));
+    mkdirSync(join(home, '.config/inema'), { recursive: true });
+    const arq = join(home, '.config/inema/modelos.env');
+    writeFileSync(arq, '# x\nINEMA_CRITICO_MOTOR=codex\n');
+    const d = { ...deps([]), caminhos: caminhosPadrao(home, home) } as DepsPainel;
+    const r = await trocarMotor(d, '{"acao":"revisor","motor":"codex","modelo":"gpt-6.3-astra","esforco":"high","conta":"nei"}');
+    expect(r.status).toBe(200);
+    expect(readFileSync(arq, 'utf8')).toBe('# x\nINEMA_CRITICO_MOTOR=codex\nINEMA_REVISOR_MOTOR=codex\nINEMA_REVISOR_MODELO=gpt-6.3-astra\nINEMA_REVISOR_EFFORT=high\nINEMA_REVISOR_CLAUDE_DIR=\n');
+    expect((await trocarMotor(d, '{"acao":"revisor","motor":"claude","modelo":"claude-opus-5-5","esforco":"max","conta":"inematds"}')).status).toBe(200);
+    expect(readFileSync(arq, 'utf8')).toContain('INEMA_REVISOR_CLAUDE_DIR=~/.claude-inematds\n');
+    for (const ruim of ['{"acao":"revisor","motor":"codex","modelo":"gpt-6.3-astra","esforco":"max","conta":"nei"}',
+      '{"acao":"revisor","motor":"ollama","modelo":"x","esforco":"","conta":"nei"}', '{"acao":"revisor","motor":"codex","modelo":"x\\nY=1","esforco":"","conta":"nei"}',
+      '{"acao":"revisor","motor":"codex","modelo":"gpt-6.3-astra","esforco":"","conta":"outra"}'])
+      expect((await trocarMotor(d, ruim)).status).toBe(400);
+  });
+
   it('modelo do Claude por nível: lista do modelos.env, vai e volta entre 5.5 e 5.6, resto intacto', async () => {
     const { mkdtempSync, mkdirSync, writeFileSync, readFileSync } = await import('node:fs');
     const { join } = await import('node:path');

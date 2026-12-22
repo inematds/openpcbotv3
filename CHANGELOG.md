@@ -1,5 +1,9 @@
 # CHANGELOG — openpcbotv3
 
+## 3.51.38 · 22/12/2026
+
+- Bloco **Revisor (guias e cursos)** no card exb do painel (Nei, 22/12: "sim faz o bloco revisor no exb agora"): plataforma, modelo, esforço e conta do Claude do revisor independente, gravados em `INEMA_REVISOR_MOTOR/MODELO/EFFORT/CLAUDE_DIR` no `modelos.env` (`acao: revisor` em `/api/motores/trocar`, mesma lista fechada do crítico). Quem lê é o `~/projetos/wifi/scripts/revisor.sh`; sem escolha gravada ele usa Codex `gpt-6.3-astra` (cruzada com o Claude que escreve). Teste em `motor-troca.test.ts`.
+
 ## 3.51.37 · 22/12/2026
 
 - O aviso automático "⏳ #N ainda rodando há X min" (a cada 30 min) fica desligado (Nei, 22/12: "não quero receber avisos que está sendo feito ou terminou no v3, só o que é relevante"). `V3_AVISA_RODANDO=1` religa. Perguntar "situação?" continua respondendo na hora. O filtro dos avisos dos outros sistemas é o `~/projetos/wifi/scripts/aviso_relevante.py`.
