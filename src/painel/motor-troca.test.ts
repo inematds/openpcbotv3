@@ -118,6 +118,26 @@ describe('tradutor, motor padrão e 7 dias (08/12/2026)', () => {
       expect((await trocarMotor(d, ruim)).status).toBe(400);
   });
 
+  it('recursos pelo painel: grava motor, modelo e reserva declarada; recusa fora da lista (22/12/2026)', async () => {
+    const { mkdtempSync, mkdirSync, writeFileSync, readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const home = mkdtempSync(join(tmpdir(), 'rec-'));
+    mkdirSync(join(home, '.config/inema'), { recursive: true });
+    const arq = join(home, '.config/inema/modelos.env');
+    writeFileSync(arq, 'INEMA_TRANSCRICAO_MODELO=large-v3\nINEMA_CODEX_IMAGEM=gpt-x\n');
+    const d = { ...deps([]), caminhos: caminhosPadrao(home, home) } as DepsPainel;
+    const pede = (c: object) => trocarMotor(d, JSON.stringify({ acao: 'recurso', ...c }));
+    expect((await pede({ recurso: 'TRANSCRICAO', principal: 'whisper-local:large-v3', reserva: 'groq:whisper-large-v3-turbo' })).status).toBe(200);
+    expect((await pede({ recurso: 'IMAGEM', principal: 'codex', reserva: '' })).status).toBe(200);
+    expect(readFileSync(arq, 'utf8')).toBe('INEMA_TRANSCRICAO_MODELO=large-v3\nINEMA_CODEX_IMAGEM=gpt-x\nINEMA_TRANSCRICAO_MOTOR=whisper-local\nINEMA_TRANSCRICAO_RESERVA=groq:whisper-large-v3-turbo\nINEMA_IMAGEM_MOTOR=codex\nINEMA_IMAGEM_RESERVA=\n');
+    const antes = readFileSync(arq, 'utf8');
+    for (const ruim of [{ recurso: 'OUTRO', principal: 'codex', reserva: '' }, { recurso: 'constructor', principal: 'x', reserva: '' }, { recurso: 'IMAGEM', principal: 'agnes:x', reserva: '' },
+      { recurso: 'TRANSCRICAO', principal: 'whisper-local:large-v3', reserva: 'whisper-local:large-v3' }, { recurso: 'VIDEO', principal: 'agnes:agnes-video-2.5-flash', reserva: 'kling:kling-v2_6' },
+      { recurso: 'IMAGEM', principal: 'codex', reserva: 'x\nY=1' }])
+      expect((await pede(ruim)).status).toBe(400);
+    expect(readFileSync(arq, 'utf8')).toBe(antes);
+  });
+
   it('modelo do Claude por nível: lista do modelos.env, vai e volta entre 5.5 e 5.6, resto intacto', async () => {
     const { mkdtempSync, mkdirSync, writeFileSync, readFileSync } = await import('node:fs');
     const { join } = await import('node:path');

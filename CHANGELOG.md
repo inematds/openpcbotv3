@@ -1,5 +1,9 @@
 # CHANGELOG — openpcbotv3
 
+## 3.51.39 · 22/12/2026
+
+- Bloco **Recursos** no card exb do painel (Nei, 22/12: "tanto imagem, vídeo, transcrição... são variável"; a segunda opção "tem de estar definida"): escolhe quem faz a transcrição, a imagem e o vídeo e qual a reserva, gravados em `INEMA_<RECURSO>_MOTOR/_MODELO/_RESERVA` no `modelos.env` (`acao: recurso` em `/api/motores/trocar`, lista fechada). Reserva "nenhuma" = falhou, para e avisa.
+
 ## 3.51.38 · 22/12/2026
 
 - Bloco **Revisor (guias e cursos)** no card exb do painel (Nei, 22/12: "sim faz o bloco revisor no exb agora"): plataforma, modelo, esforço e conta do Claude do revisor independente, gravados em `INEMA_REVISOR_MOTOR/MODELO/EFFORT/CLAUDE_DIR` no `modelos.env` (`acao: revisor` em `/api/motores/trocar`, mesma lista fechada do crítico). Quem lê é o `~/projetos/wifi/scripts/revisor.sh`; sem escolha gravada ele usa Codex `gpt-6.3-astra` (cruzada com o Claude que escreve). Teste em `motor-troca.test.ts`.
