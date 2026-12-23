@@ -141,6 +141,8 @@ describe('tradutor, motor padrão e 7 dias (08/12/2026)', () => {
       { recurso: 'IMAGEM', principal: 'codex', reserva: 'agnes:agnes-image-2.1-flash' }, { recurso: 'VIDEO', principal: 'agnes:agnes-video-2.5-flash', reserva: 'kling:kling-v2_6' }])
       expect((await pede(bom)).status).toBe(200);
     expect(readFileSync(arq, 'utf8')).toContain('INEMA_VIDEO_RESERVA=kling:kling-v2_6\n');
+    expect((await pede({ recurso: 'DECISAO', principal: 'gemini:gemini-decision-2', reserva: 'jev:latest' })).status).toBe(200);
+    expect(readFileSync(arq, 'utf8')).toContain('INEMA_DECISAO_MOTOR=gemini\nINEMA_DECISAO_MODELO=gemini-decision-2\nINEMA_DECISAO_RESERVA=jev:latest\n');
   });
 
   it('imagem por skill: grava só a linha da skill, vazio volta ao padrão, recusa fora da lista (22/12/2026)', async () => {

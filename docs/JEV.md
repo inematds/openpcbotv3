@@ -24,6 +24,19 @@ Os três primeiros comandos usam o chat principal configurado, ou `http` quando 
 
 Novas instalações começam desligadas. A preferência é persistida em SQLite e pode ser alterada sem reiniciar.
 
+## Escolher o modelo ou desligar (3.51.46)
+
+No painel: card exb, bloco Recursos, linha **Decisão (Jev)**. Ou direto no `~/.config/inema/modelos.env` (vale na próxima mensagem, sem reiniciar):
+
+```
+INEMA_DECISAO_MOTOR=jev        # jev | gemini | desligado
+INEMA_DECISAO_MODELO=latest    # jev: latest ou 1.16 · gemini: gemini-decision-2 · desligado: nenhum
+INEMA_DECISAO_RESERVA=         # motor:modelo; vazio = falhou, para
+```
+
+(No arquivo real, sem comentário na mesma linha.) `desligado` vale para todos os chats; `/jev off` desliga só o chat. O Gemini usa a
+`GEMINI_API_KEY` do `wifi/.env` (camada grátis: o Google pode usar o texto para melhorar os produtos); o custo gravado é o de tabela.
+
 ## Histórico e relatórios (3.4.4)
 
 Cada observação (acerto ou erro) vira uma linha em `jev_comparacoes`: chat, trace, rota atual, sugestão, skill, confidence,

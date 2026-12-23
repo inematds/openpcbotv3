@@ -12,6 +12,7 @@ import { join, relative } from 'node:path';
 import { abrirSomenteLeitura } from './bots.js';
 import type { DepsPainel } from '../tipos.js';
 import { lerFim, lerJson, lerTexto } from '../util.js';
+import { OPCOES_DECISAO } from '../../provedores/decisao.js';
 
 export const QUARENTENA_LIMPAS = 10;
 // Janela longa: etapa semanal leva 10 semanas para somar 10 limpas; a troca não pode sair da janela antes.
@@ -245,6 +246,8 @@ const RECURSOS: Record<string, { nome: string; padrao: string; motores: string[]
     reservas: ['whisper-local:large-v3', 'groq:whisper-large-v3-turbo', 'groq:whisper-large-v3', 'gemini:gemini-transcribe-1'], nota: 'inemavox, explicavideos, refazvideo, r7ex, rtex, rtexjp, cardshorts, promoavatar, reels, makeshorts e otimizevideo. Groq e Gemini são serviços externos: podem cobrar por uso e, na camada grátis do Gemini, o Google usa o áudio para melhorar os produtos dele' },
   IMAGEM: { nome: 'Imagem', padrao: 'codex', motores: ['codex'], reservas: ['agnes:agnes-image-2.1-flash', 'inemaimg:flux2-klein'], nota: 'o modelo do Codex fica no bloco Modelo do Codex. A reserva vale para a thumb do yt-pubx e as imagens sem texto do r7ex, explicavideos, promoavatar, reels e otimizevideo. Capa com manchete desenhada (r7ex, rtex, explicavideos) é só do Codex: falhou, para. A Agnes é serviço externo, sem custo; o inemaimg roda nesta máquina' },
   VIDEO: { nome: 'Vídeo', padrao: 'agnes:agnes-video-2.5-flash', motores: ['agnes:agnes-video-2.5-flash', 'kling:kling-v2_5', 'kling:kling-v2_6', 'kling:kling-v3_0_turbo'], reservas: ['agnes:agnes-video-2.5-flash', 'kling:kling-v2_5', 'kling:kling-v2_6', 'kling:kling-v3_0_turbo'], nota: 'clipe do musicavideo. O Kling gasta crédito da assinatura, inclusive como reserva. No limite do dia da Agnes: com reserva, ela assume; sem reserva, o clipe espera a cota voltar' },
+  DECISAO: { nome: 'Decisão (Jev)', padrao: 'jev:latest', motores: OPCOES_DECISAO, reservas: OPCOES_DECISAO.filter((o) => !o.startsWith('desligado')),
+    nota: 'compara a rota das mensagens do v3, sem decidir. As duas opções são serviço externo e recebem a mensagem: Jev pelo OpenRouter, pago por uso; Gemini pela camada grátis, em que o Google pode usar o texto para melhorar os produtos dele' },
 };
 // Escolha por skill (Nei, 22/12/2026: "uma skill usa um padrão e eu posso mudar"): INEMA_IMAGEM_MOTOR__<SKILL>, lida pelo
 // inema-imagem e pelo gen-imagem.py. Vazio = segue o padrão. Só entra aqui skill que cria imagem SEM foto de referência e sem

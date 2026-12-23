@@ -1,5 +1,10 @@
 # CHANGELOG — openpcbotv3
 
+## 3.51.46 · 22/12/2026
+
+- **Modelo de decisão por variável e pelo painel** (Nei, 22/12: "ligar, desligar e selecionar qual iremos usar"): card exb, bloco Recursos, linha **Decisão (Jev)**. Opções: Jev mais recente, Jev 1.16, Gemini Decision 2 ou desligado, com reserva opcional. Grava `INEMA_DECISAO_MOTOR/_MODELO/_RESERVA` no `modelos.env`, relido a cada consulta (não precisa reiniciar). Continua só observando a rota.
+- Falha da decisão grava o motivo (ex.: `Jev: HTTP 403, chave bloqueada ou no teto de gasto`), sem o texto do provedor. Antes ficava só "consulta indisponível", e a parada de 21/12 passou despercebida.
+
 ## 3.51.45 · 22/12/2026
 
 - Painel, cota do Codex: conta barrada ("sem créditos") aparece como **Sem créditos 100%**, não como a última leitura com folga; duas pastas do mesmo login viram um cartão só.

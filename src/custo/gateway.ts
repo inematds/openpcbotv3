@@ -1,4 +1,5 @@
-import { MODELO_JEV, validarPedidoJev, type PedidoJev, type RespostaJev } from '../provedores/jev.js';
+import { validarPedidoJev, type PedidoJev, type RespostaJev } from '../provedores/jev.js';
+import { chaveGemini, consultarGemini, lerDecisao, modeloJev, motivoDecisao, type ConfigDecisao, type EscolhaDecisao } from '../provedores/decisao.js';
 // O ÚNICO ponto por onde uma chamada de LLM passa (regra de ouro 2).
 // Escolhe o provedor pelo tier, checa orçamento, faz preflight de RAM no
 // Ollama, mede latência, calcula custo e grava em `chamadas_llm`.
@@ -47,6 +48,8 @@ export class TravaOrcamento extends Error {}
 
 export interface OpcoesGateway {
   provedores: Partial<Record<Provedor['nome'], Provedor>>;
+  /** Escolha do modelo de decisão; padrão: modelos.env. */
+  decisao?: () => ConfigDecisao;
   precos: ConfigPrecos;
   registro: RegistroCusto;
   orcamento: Orcamento;
@@ -163,27 +166,43 @@ export class GatewayLLM {
     return { ...resposta, provedor: provedor.nome, modelo, tier, custoUsd, latenciaMs, rebaixado };
   }
 
-  /** Decisão tipada: orçamento e registro iguais ao chat; nunca rebaixa para outro modelo. */
+  /** Modelo de decisão ligado? (`desligado` no modelos.env/painel não gera consulta nem erro.) */
+  decisaoLigada(): boolean { return (this.o.decisao ?? lerDecisao)().principal.motor !== 'desligado'; }
+
+  /** Decisão tipada (Jev ou Gemini, pelo modelos.env): orçamento e registro iguais ao chat; só troca para a reserva declarada. */
   async decidirJev(p: PedidoJev & { chatId?: string; traceId?: string }): Promise<RespostaJev & { latenciaMs: number }> {
     validarPedidoJev(p);
+    const { principal, reserva } = (this.o.decisao ?? lerDecisao)();
+    if (principal.motor === 'desligado') throw new Error('Decisão: desligada na configuração');
+    try { return await this.decidirCom(principal, p); }
+    catch (e) {
+      if (e instanceof TravaOrcamento || !reserva || reserva.motor === 'desligado') throw e;
+      this.o.log?.(`[decisao] ${principal.motor} falhou; usando a reserva ${reserva.motor}`);
+      return this.decidirCom(reserva, p);
+    }
+  }
+
+  private async decidirCom(e: EscolhaDecisao, p: PedidoJev & { chatId?: string; traceId?: string }): Promise<RespostaJev & { latenciaMs: number }> {
     const d = this.o.orcamento.avaliar('barato');
     if (!d.permitido) throw new TravaOrcamento(d.motivo);
+    if (e.motor !== 'jev' && e.motor !== 'gemini') throw new Error('Decisão: INEMA_DECISAO_MOTOR inválido');
+    const modelo = e.motor === 'jev' ? modeloJev(e.modelo) : e.modelo;
     const prov = this.o.provedores.openrouter;
-    if (!prov?.decidirJev) throw new Error('Jev: OpenRouter indisponível');
+    if (e.motor === 'jev' && !prov?.decidirJev) throw new Error('Jev: OpenRouter indisponível');
     const t0=Date.now();
     let resposta: RespostaJev | undefined;
     let erro: string | undefined;
-    try { resposta=await prov.decidirJev(p); }
-    catch { erro='Jev: consulta falhou; custo não confirmado'; }
+    try { resposta = e.motor === 'jev' ? await prov!.decidirJev!({ ...p, modelo }) : await consultarGemini(chaveGemini(), modelo, p); }
+    catch (x) { erro=`Decisão: consulta falhou (${motivoDecisao(x)}); custo não confirmado`; }
     const latenciaMs=Date.now()-t0;
     this.o.registro.gravar({
-      chatId:p.chatId, traceId:p.traceId, agente:'jev-roteador', provedor:'openrouter',
-      modelo:resposta?.modelo ?? p.modelo ?? MODELO_JEV, tier:'barato',
+      chatId:p.chatId, traceId:p.traceId, agente:'jev-roteador', provedor:e.motor === 'jev' ? 'openrouter' : 'gemini',
+      modelo:resposta?.modelo ?? modelo, tier:'barato',
       tokensIn:resposta?.tokensIn ?? 0, tokensOut:resposta?.tokensOut ?? 0,
       custoUsd:resposta?.custoUsdInformado ?? 0, latenciaMs, ok:!!resposta && !erro,
-      erro, motivoTier:'Observação de roteamento com decisões estruturadas Jev',
+      erro, motivoTier:'Observação de roteamento com decisões estruturadas',
     });
-    if (erro || !resposta) throw new Error(erro ?? 'Jev: resposta vazia');
+    if (erro || !resposta) throw new Error(erro ?? 'Decisão: resposta vazia');
     return { ...resposta, latenciaMs };
   }
 

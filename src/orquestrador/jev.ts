@@ -3,6 +3,8 @@ import type { App } from '../app.js';
 import type { MensagemRecebida } from '../bus/bus.js';
 import { redigir } from '../canais/guarda.js';
 import type { PedidoJev } from '../provedores/jev.js';
+import { lerDecisao, motivoDecisao } from '../provedores/decisao.js';
+import { TravaOrcamento } from '../custo/gateway.js';
 import type { Agente } from './agentes.js';
 import type { SkillInfo } from './skills.js';
 import type { Decisao } from './roteador.js';
@@ -43,6 +45,7 @@ export class ObservadorJev {
 
   async observar(app: Contexto, m: Mensagem, agentes: Agente[], skills: SkillInfo[], atual: Decisao): Promise<void> {
     if (modoJev(app,m.chatId)!=='observar' || m.texto.startsWith('/') || m.texto.trim().length<12) return;
+    if (app.gateway.decisaoLigada?.()===false) return;
     const agora=app.agora();
     if (this.ocupado || agora-(this.ultimas.get(m.chatId) ?? -Infinity)<15) return;
     const request=pedidoRoteamentoJev(m.texto,agentes,skills);
@@ -64,9 +67,10 @@ export class ObservadorJev {
         custoUsd:r.custoUsdInformado, latenciaMs:r.latenciaMs, erro:null,
       });
       app.log(`[jev] observação concluída; concorda=${rota.choice===rotaAtual}; revisar=${!confiavel || !skillConfiavel}`);
-    } catch {
-      registrar(app,m.chatId,{ em:agora, traceId:m.traceId, rotaAtual, revisar:true, custoUsd:null, erro:'Consulta indisponível, recusada ou fora do orçamento. Rota atual preservada.' });
-      app.log('[jev] observação indisponível; rota atual preservada');
+    } catch (e) {
+      const motivo=e instanceof TravaOrcamento ? 'fora do orçamento do mês' : motivoDecisao(e);
+      registrar(app,m.chatId,{ em:agora, traceId:m.traceId, rotaAtual, revisar:true, custoUsd:null, erro:`${motivo}. Rota atual preservada.` });
+      app.log(`[jev] observação indisponível: ${motivo}; rota atual preservada`);
     } finally { this.ocupado=false; }
   }
 }
@@ -77,11 +81,12 @@ export function comandoJev(app: Pick<App,'prefs'|'cfg'|'db'|'agora'>, chatId: st
   if (sub==='historico') return historicoJev(app.db,chatId,Number(extra ?? 10));
   if (sub==='relatorio') return extra==='dia' || extra==='semana' ? relatorioJev(app.db,chatId,extra,app.agora()) : USO_JEV;
   if (argumento && !['off','observar'].includes(argumento)) return USO_JEV;
-  if (argumento==='observar' && !app.cfg.openrouterKey) return 'OpenRouter indisponível: configure OPENROUTER_API_KEY no ambiente do servidor.';
+  if (argumento==='observar' && lerDecisao().principal.motor==='jev' && !app.cfg.openrouterKey) return 'OpenRouter indisponível: configure OPENROUTER_API_KEY no ambiente do servidor.';
   if (argumento) app.prefs.gravar(chatId,CHAVE_MODO_JEV,argumento);
   const modo=modoJev(app,chatId);
-  const header=`Jev: ${modo}. A rota continua sendo escolhida pelo roteador atual.`;
-  if (argumento==='observar') return header+' Envia mensagem atual e critérios dos agentes/skills ao OpenRouter. Não envia memória/histórico. Máximo uma observação por chat a cada 15 s, uma em voo no processo, timeout 3 s. Custos em /usage.';
+  const { principal, reserva }=lerDecisao();
+  const header=`Jev: ${modo}. Modelo de decisão: ${principal.motor}:${principal.modelo}${reserva?` (reserva ${reserva.motor}:${reserva.modelo})`:''}. A rota continua sendo escolhida pelo roteador atual.`;
+  if (argumento==='observar') return header+' Envia mensagem atual e critérios dos agentes/skills ao provedor do modelo de decisão. Não envia memória/histórico. Máximo uma observação por chat a cada 15 s, uma em voo no processo, timeout 3 s. Custos em /usage.';
   if (argumento==='off') return header+' Novas consultas desligadas; uma consulta já iniciada pode terminar.';
   const raw=app.prefs.obter(chatId,CHAVE_ULTIMA);
   if (!raw) return header+' Ainda sem comparação. /jev observar ativa neste chat; /jev off desliga.';

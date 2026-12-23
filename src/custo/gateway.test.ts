@@ -30,7 +30,7 @@ function montar(o: { ram?: number; residente?: boolean; mensal?: number; gastoIn
   const ollama = new GestorOllama({ url: 'http://x', config: OLLAMA_DEFAULT, lerRamFn: () => ({ totalGb: 119, disponivelGb: o.ram ?? 60, swapUsadoGb: 0 }), fetchFn: (async () => new Response(JSON.stringify({ models: ps }))) as typeof fetch });
   if (o.gastoInicial) registro.gravar({ provedor: 'openrouter', modelo: 'x', tier: 'premium', tokensIn: 0, tokensOut: 0, custoUsd: o.gastoInicial, latenciaMs: 1, ok: true });
   const local = fake('ollama'); const barato = fake('openrouter', 10, 0.002);
-  const gw = new GatewayLLM({ provedores: { ollama: local, openrouter: barato }, precos: PRECOS_DEFAULT, registro, orcamento, ollama });
+  const gw = new GatewayLLM({ provedores: { ollama: local, openrouter: barato }, precos: PRECOS_DEFAULT, registro, orcamento, ollama, decisao: () => ({ principal: { motor: 'jev', modelo: 'latest' } }) });
   return { gw, registro, local, barato, avancar: (s: number) => { t += s; } };
 }
 
