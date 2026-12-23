@@ -1,0 +1,25 @@
+{
+ "versao": 1,
+ "videos": [
+  {
+   "id": "soTzPfMeb5A",
+   "titulo": "openpcbot v3: saia da mesa e receba no Telegram o trabalho do seu Claude ou Codex",
+   "data": "2026-12-23",
+   "canal": "",
+   "tipo": "explicativo",
+   "formato": "16:9",
+   "idioma": "pt",
+   "fonte": "manual"
+  },
+  {
+   "id": "UvRs2_8DWBs",
+   "titulo": "openpcbot v3: pare de ficar preso na tela para o Claude ou o Codex trabalhar #shorts",
+   "data": "2026-12-22",
+   "canal": "",
+   "tipo": "short",
+   "formato": "9:16",
+   "idioma": "pt",
+   "fonte": "manual"
+  }
+ ]
+}
