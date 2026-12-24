@@ -1,5 +1,9 @@
 # CHANGELOG — openpcbotv3
 
+## 3.51.47 · 24/12/2026
+
+- Card exb, blocos **Crítico** e **Revisor**: o campo de conta é só do Claude e some quando a plataforma é Codex (antes ficava travado mostrando "inematds", como se fosse a conta em uso). O texto passa a dizer o nome da conta do Codex.
+
 ## 3.51.46 · 22/12/2026
 
 - **Modelo de decisão por variável e pelo painel** (Nei, 22/12: "ligar, desligar e selecionar qual iremos usar"): card exb, bloco Recursos, linha **Decisão (Jev)**. Opções: Jev mais recente, Jev 1.16, Gemini Decision 2 ou desligado, com reserva opcional. Grava `INEMA_DECISAO_MOTOR/_MODELO/_RESERVA` no `modelos.env`, relido a cada consulta (não precisa reiniciar). Continua só observando a rota.
