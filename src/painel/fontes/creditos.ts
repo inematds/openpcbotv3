@@ -7,6 +7,7 @@ import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { DepsPainel } from '../tipos.js';
+import { lerGasto } from './gasto.js';
 import { idadeArquivo, inicioDoDia, lerFim, lerJson, lerTexto, paraEpoch } from '../util.js';
 
 export interface Limite { nome: string; pct: number; reset_em: number | null; dias?: number | null }
@@ -229,5 +230,5 @@ export async function coletarCreditos(d: DepsPainel) {
     });
     juntar(login, { servico: 'Codex', conta: nome, limites, idade_s: x.idade_s, plano: x.plano, padrao: ch === cxPadrao });
   }
-  return { dados: { claude, codex, contas, custo_hoje: porProvedor, avisos: lerAvisos(avj, agora) }, ausentes };
+  return { dados: { claude, codex, contas, custo_hoje: porProvedor, avisos: lerAvisos(avj, agora), tokens: lerGasto(d.caminhos.gasto, agora) }, ausentes };
 }

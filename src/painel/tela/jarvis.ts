@@ -330,6 +330,16 @@ var EXPLICA={
 };
 function ln(k,v,cls){return'<div class="ln"><span>'+esc(k)+'</span><b class="'+(cls||'')+'">'+v+'</b></div>'}
 function lnt(k,v,cls){return ln(k,esc(v),cls)}
+// Tokens por conta (24/12/2026): números do gasto-tokens; mi/bi no jeito brasileiro.
+function tk(v){v=Number(v)||0;return v>=1e9?n(v/1e9,2)+' bi':v>=1e6?n(v/1e6,0)+' mi':n(v/1e3,0)+' mil'}
+function tkSoma(t,s,j){return(t.contas||[]).filter(function(c){return c.servico===s}).reduce(function(a,c){return a+((c[j]||{}).total||0)},0)}
+function tkJ(c,j){return tk((c[j]||{}).total)}
+function tkNota(t){return 'Medido 1×/dia; dias fechados até ontem. Cerca de 95% é releitura de cache. US$ = valor equivalente em API, não é cobrança.'+(t.erros&&t.erros.length?' Sem leitura: '+t.erros.join(' · ')+'.':'')}
+function tkBloco(t){if(!t)return'';return ['claude','codex'].map(function(s){return bloco('Tokens · '+(s==='claude'?'Claude':'Codex'),['ontem','d7','d30','mes'].map(function(j){return lnt({ontem:'ontem',d7:'7 dias',d30:'30 dias',mes:'mês'}[j],tk(tkSoma(t,s,j)))}).join('')
+    +t.contas.filter(function(c){return c.servico===s&&((c.d30||{}).total||(c.mes||{}).total)}).map(function(c){return lnt(c.conta,'ontem '+tkJ(c,'ontem')+' · 7 d '+tkJ(c,'d7')+' · 30 d '+tkJ(c,'d30')+(s==='claude'?' · equiv. US$ '+n((c.d30||{}).usd,0):''))}).join(''))}).join('')
+    +bloco('Tokens · dia a dia',t.dias.slice(-7).reverse().map(function(x){return lnt(x.dia.slice(8)+'/'+x.dia.slice(5,7),'Claude '+tk(x.claude)+' · Codex '+tk(x.codex))}).join(''))
+    +bloco('Tokens · VPS (já somadas acima)',t.vps.map(function(v){return lnt(v.id.toUpperCase(),'7 d '+tkJ(v,'d7')+' · 30 d '+tkJ(v,'d30'))}).join(''))
+    +'<p class="dica">'+esc(tkNota(t))+' Atualizado '+quando(t.atualizado)+(t.parado?' (PARADO)':'')+'.</p>'}
 function bloco(t,linhas){return linhas?'<h4>'+esc(t)+'</h4>'+linhas:''}
 function quando(t){return t?new Date(t*1000).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+' ('+ha(t)+')':'–'}
 function emQuanto(t){if(!t)return'–';var s=t-Date.now()/1000;return hm(t)+(s>0?' (daqui a '+(s<3600?Math.round(s/60)+' min':Math.round(s/3600)+' h')+')':'')}
@@ -370,7 +380,7 @@ var DET={
       +bloco('Semana por canal',Object.keys(sc).sort(function(a,b){return sc[b]-sc[a]}).map(function(k){return lnt(k,plural(sc[k],'vídeo','vídeos'))}).join(''))
       +bloco('Últimos',(d.ultimos||[]).slice(0,12).map(function(u){return ln(u.canal+' · '+ha(u.quando),/^https:\/\/(www\.)?youtube\.com\//.test(u.url||'')?'<a href="'+esc(u.url)+'" target="_blank" rel="noopener">'+esc(u.titulo||u.video_id)+'</a>':esc(u.titulo||u.video_id))}).join(''))},
   creditos:function(d){var c=d.claude||{},x=d.codex||{};
-    if(d.contas&&d.contas.length)return d.contas.map(function(k){return bloco(k.servico+' · '+k.conta,(k.parada?lnt('situação',k.idade_s!=null?'parada — último uso '+ha(Date.now()/1000-k.idade_s):'login feito, sem uso registrado'):'')+k.limites.map(function(l){return lnt(l.nome,n(l.pct,0)+'% usado · zera '+quando(l.reset_em).replace(/ \(.*\)$/,'')+(l.dias==null?'':l.dias===0?' · hoje':l.dias===1?' · falta 1 dia':' · faltam '+l.dias+' dias'),l.pct>=80?'aviso':'')}).join('')+(k.plano?lnt('plano',k.plano):'')+(k.idade_s!=null?lnt('lido',ha(Date.now()/1000-k.idade_s)):''))}).join('')
+    if(d.contas&&d.contas.length)return tkBloco(d.tokens)+d.contas.map(function(k){return bloco(k.servico+' · '+k.conta,(k.parada?lnt('situação',k.idade_s!=null?'parada — último uso '+ha(Date.now()/1000-k.idade_s):'login feito, sem uso registrado'):'')+k.limites.map(function(l){return lnt(l.nome,n(l.pct,0)+'% usado · zera '+quando(l.reset_em).replace(/ \(.*\)$/,'')+(l.dias==null?'':l.dias===0?' · hoje':l.dias===1?' · falta 1 dia':' · faltam '+l.dias+' dias'),l.pct>=80?'aviso':'')}).join('')+(k.plano?lnt('plano',k.plano):'')+(k.idade_s!=null?lnt('lido',ha(Date.now()/1000-k.idade_s)):''))}).join('')
       +bloco('Custo de API hoje',(d.custo_hoje||[]).map(function(k){return lnt(k.provedor,'US$ '+Number(k.usd||0).toFixed(2)+' · '+k.chamadas+' chamadas')}).join(''))
       +bloco('Avisos com prazo',(d.avisos||[]).map(function(a){return lnt(a.titulo,'até '+a.ate+(a.vencido?' · VENCIDO':' · faltam '+plural(a.dias,'dia','dias')),a.vencido?'erro':a.nivel==='aviso'?'aviso':'')}).join(''));
     return bloco('Claude',(c.limites||[]).map(function(l){return lnt(l.nome,n(l.pct,0)+'% usado · zera '+quando(l.reset_em).replace(/ \(.*\)$/,''),l.pct>=80?'aviso':'')}).join('')+(c.idade_s!=null?lnt('lido',ha(Date.now()/1000-c.idade_s)):''))

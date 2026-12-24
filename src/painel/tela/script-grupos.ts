@@ -165,11 +165,20 @@ G.v2={tile:function(d){var b=d.bot;
 function faltam(x){if(x.dias==null)return'';if(x.dias===0)return'zera hoje '+hm(x.reset_em);if(x.dias===1)return'falta 1 dia';return'faltam '+x.dias+' dias'}
 function pdr(c){return c.padrao?' ★':''}// ★ = conta padrão da plataforma (claude-conta/codex-conta), 08/12/2026
 function principal(c){return c.limites.filter(function(x){return/todos/.test(x.nome)})[0]||c.limites[0]}
+// Tokens por conta (24/12/2026): números do gasto-tokens; mi/bi no jeito brasileiro.
+function tk(v){v=Number(v)||0;return v>=1e9?n(v/1e9,2)+' bi':v>=1e6?n(v/1e6,0)+' mi':n(v/1e3,0)+' mil'}
+function tkSoma(t,s,j){return(t.contas||[]).filter(function(c){return c.servico===s}).reduce(function(a,c){return a+((c[j]||{}).total||0)},0)}
+function tkJ(c,j){return tk((c[j]||{}).total)}
+function tkNota(t){return 'Medido 1×/dia; dias fechados até ontem. Cerca de 95% é releitura de cache. US$ = valor equivalente em API, não é cobrança.'+(t.erros&&t.erros.length?' Sem leitura: '+t.erros.join(' · ')+'.':'')}
+function tkTile(t){return t?'<p class="nota">Tokens · ontem · 7 dias · 30 dias</p>'+['claude','codex'].map(function(s){return linha(s==='claude'?'Claude':'Codex',tk(tkSoma(t,s,'ontem'))+' · '+tk(tkSoma(t,s,'d7'))+' · '+tk(tkSoma(t,s,'d30')))}).join('')+(t.parado?linha('Medida','parada desde '+quando(t.atualizado),'s-aviso'):''):''}
+function tkDet(t){if(!t)return'';return sec('Tokens por conta',tabela(['Conta','Ontem','7 dias','30 dias','Mês','US$ equiv. 30 d'],t.contas.map(function(c){return[esc(c.servico+' '+c.conta),tkJ(c,'ontem'),tkJ(c,'d7'),tkJ(c,'d30'),tkJ(c,'mes'),c.servico==='claude'?n((c.d30||{}).usd,0):'–']}))
+  +tabela(['Dia','Claude','Codex'],t.dias.slice(-14).reverse().map(function(x){return[esc(x.dia),tk(x.claude),tk(x.codex)]}))
+  +(t.vps.length?tabela(['VPS (já somadas acima)','7 dias','30 dias'],t.vps.map(function(v){return[esc(v.id),tkJ(v,'d7'),tkJ(v,'d30')]})):'')+'<p class="nota">'+esc(tkNota(t))+' Atualizado '+quando(t.atualizado)+'.</p>')}
 G.creditos={tile:function(d){if(d.contas&&d.contas.length){
   var por={};d.contas.forEach(function(c){var p=principal(c);(por[c.servico]=por[c.servico]||[]).push(esc(c.conta)+pdr(c)+' '+(p?p.pct+'%':'–'))});
   var fr='<p class="frase">'+Object.keys(por).map(function(k){return esc(k)+' '+por[k].join(' · ')}).join(' | ')+'</p>';
   var h='<p class="nota">Cota usada · ★ = conta padrão</p>'+d.contas.map(function(c){return c.limites.map(function(x){return'<div class="linha"><span class="k">'+esc(c.servico+' '+c.conta)+pdr(c)+esc(' · '+x.nome)+'</span>'+barra(x.pct,80)+'<span class="v">'+x.pct+'%</span></div>'}).join('')}).join('');
-  h+='<p class="nota">Dias para zerar</p>'+d.contas.map(function(c){var p=principal(c);if(!p)return'';var dd=c.servico==='Claude'?p.dias:c.limites[0].dias;return'<div class="linha"><span class="k">'+esc(c.servico+' '+c.conta)+pdr(c)+'</span>'+barra(dd==null?0:100*Math.min(7,dd)/7,1000)+'<span class="v">'+(dd==null?'–':dd===0?'hoje':dd===1?'1 dia':dd+' dias')+'</span></div>'}).join('');
+  h+='<p class="nota">Dias para zerar</p>'+d.contas.map(function(c){var p=principal(c);if(!p)return'';var dd=c.servico==='Claude'?p.dias:c.limites[0].dias;return'<div class="linha"><span class="k">'+esc(c.servico+' '+c.conta)+pdr(c)+'</span>'+barra(dd==null?0:100*Math.min(7,dd)/7,1000)+'<span class="v">'+(dd==null?'–':dd===0?'hoje':dd===1?'1 dia':dd+' dias')+'</span></div>'}).join('')+tkTile(d.tokens);
   return{frase:fr,corpo:h}}
   var l=d.claude.limites,sem7=l.filter(function(x){return/todos/.test(x.nome)})[0]||l[0];
   var fr=(sem7||d.codex)?'<p class="frase">Claude '+(sem7?sem7.pct+'%':'–')+' · Codex '+(d.codex?d.codex.pct+'%':'–')+'</p>':'<p class="frase vazia">sem leitura dos limites</p>';
@@ -179,7 +188,7 @@ G.creditos={tile:function(d){if(d.contas&&d.contas.length){
   if(d.codex&&d.codex.reset_em)h+=linha('Codex volta a zero',quando(d.codex.reset_em));
   var r7=l.filter(function(x){return/todos/.test(x.nome)})[0];if(r7&&r7.reset_em)h+=linha('Claude volta a zero',quando(r7.reset_em));
   return{frase:fr,corpo:h}},
- detalhe:function(d){if(d.contas&&d.contas.length)return d.contas.map(function(c){return sec(esc(c.servico+' · '+c.conta)+(c.padrao?' ★ padrão':''),tabela(['Limite','Usado','Volta a zero','Faltam'],c.limites.map(function(x){return[esc(x.nome),x.pct+'%',quando(x.reset_em),x.dias==null?'–':x.dias===0?'hoje':x.dias===1?'1 dia':x.dias+' dias']}))+'<p class="nota">Lido '+(c.idade_s!=null?'há '+dur(c.idade_s):'(sem data)')+(c.plano?' · plano '+esc(c.plano):'')+'.</p>')}).join('')+'<p class="nota">Uso pela assinatura (nunca API). O uso por provedor e os avisos de login estão no quadro Outras APIs.</p>';
+ detalhe:function(d){if(d.contas&&d.contas.length)return tkDet(d.tokens)+d.contas.map(function(c){return sec(esc(c.servico+' · '+c.conta)+(c.padrao?' ★ padrão':''),tabela(['Limite','Usado','Volta a zero','Faltam'],c.limites.map(function(x){return[esc(x.nome),x.pct+'%',quando(x.reset_em),x.dias==null?'–':x.dias===0?'hoje':x.dias===1?'1 dia':x.dias+' dias']}))+'<p class="nota">Lido '+(c.idade_s!=null?'há '+dur(c.idade_s):'(sem data)')+(c.plano?' · plano '+esc(c.plano):'')+'.</p>')}).join('')+'<p class="nota">Uso pela assinatura (nunca API). O uso por provedor e os avisos de login estão no quadro Outras APIs.</p>';
   return sec('Claude',tabela(['Limite','Usado','Volta a zero'],d.claude.limites.map(function(x){return[esc(x.nome),x.pct+'%',quando(x.reset_em)]}))+'<p class="nota">Medida gravada pela statusline '+(d.claude.idade_s!=null?'há '+dur(d.claude.idade_s):'(sem arquivo)')+'.</p>')
   +sec('Codex',d.codex?tabela(['Medida','Valor'],[['Usado',d.codex.pct+'%'+(d.codex.janela_h?' da janela de '+d.codex.janela_h+' h':'')],['Volta a zero',quando(d.codex.reset_em)],['Plano',esc(d.codex.plano||'–')],['Registro lido','há '+dur(d.codex.idade_s)]]):'<p class="sem">sem dados</p>')
   +'<p class="nota">Uso pela assinatura (nunca API). O uso por provedor e os avisos de login estão no quadro Outras APIs.</p>'}};

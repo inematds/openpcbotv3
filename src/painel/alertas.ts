@@ -106,6 +106,7 @@ export const REGRAS: Regra[] = [
     const out = (c?.claude.limites ?? []).filter((l) => l.pct > LIMITES.limitePct)
       .map((l) => ({ chave: `limite-claude:${l.nome}`, nivel: 'aviso' as const, texto: `Claude ${l.nome}: ${l.pct}% usado` }));
     if (c?.codex && c.codex.pct > LIMITES.limitePct) out.push({ chave: 'limite-codex:semana', nivel: 'aviso', texto: `Codex: ${c.codex.pct}% do limite usado` });
+    if (c?.tokens?.parado) out.push({ chave: 'gasto:parado', nivel: 'aviso', texto: `Tokens por conta: sem atualizar desde ${dataHora(c.tokens.atualizado)} (timer gasto-tokens)` });
     return out;
   } },
   { id: 'aviso-manual', grupo: 'apis', avaliar: (g) => (g.apis.dados?.avisos ?? [])

@@ -51,6 +51,7 @@ export interface Caminhos {
   pay: string;
   rede: string;
   uso: string;
+  gasto: string;
 }
 
 /** Toda pasta ~/.codex ou ~/.codex-<nome> com login (auth.json) é uma conta (Nei, 01/12: o inematec, ~/.codex-tec, não tinha card). */
@@ -104,6 +105,7 @@ export function caminhosPadrao(home = homedir(), raizBot = process.cwd()): Camin
     pay: process.env.PAY_JSON || h('.local/share/inema/pay.json'),
     rede: process.env.REDE_JSON || h('.local/share/inema/rede.json'),
     uso: process.env.USO_INEMA_JSON || h('.local/share/inema/uso-inema.json'),
+    gasto: process.env.GASTO_TOKENS_JSON || h('.local/share/inema/gasto-tokens.json'),
   };
 }
 

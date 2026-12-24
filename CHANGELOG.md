@@ -1,5 +1,9 @@
 # CHANGELOG — openpcbotv3
 
+## 3.51.48 · 24/12/2026
+
+- Quadro **Claude e Codex**: tokens por conta (ontem, 7 dias, 30 dias, mês), dia a dia, VPS e valor equivalente em API do Claude. Lê `~/.local/share/inema/gasto-tokens.json`, medido 1×/dia pelo timer `gasto-tokens` (`~/projetos/wifi/gasto-tokens`). Mais de 30 h sem medir vira aviso.
+
 ## 3.51.47 · 24/12/2026
 
 - Card exb, blocos **Crítico** e **Revisor**: o campo de conta é só do Claude e some quando a plataforma é Codex (antes ficava travado mostrando "inematds", como se fosse a conta em uso). O texto passa a dizer o nome da conta do Codex.
