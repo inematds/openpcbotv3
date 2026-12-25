@@ -53,6 +53,22 @@ describe('cotas por conta', () => {
     expect(contas.map((c) => c.limites.map((l) => [l.nome, l.pct]))).toEqual([[['Semana', 0]]]);
   });
 
+  it('Codex no limite do plano (bloco sem primary) mostra 100% e a hora de volta', async () => {
+    const home = mkdtempSync(join(tmpdir(), 'cotas-limite-'));
+    const dir = join(home, '.codex', 'sessions', '2026', '11', '20');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(home, '.codex', 'auth.json'), '{}');
+    const arq = join(dir, 'a.jsonl');
+    writeFileSync(arq, [{ payload: { rate_limits: { primary: null, rate_limit_reached_type: null } } },
+      { payload: { error: { message: 'You’ve hit your usage limit. Try again at Nov 26th, 2026 2:14 AM.', codex_error_info: 'usage_limit_exceeded' } } }].map((l) => JSON.stringify(l)).join('\n') + '\n');
+    utimesSync(arq, AGORA - 60, AGORA - 60);
+    const caminhos = caminhosPadrao(home, home);
+    caminhos.ccLimitesPasta = mkdtempSync(join(tmpdir(), 'cotas-vazio4-'));
+    const d = { versao: 't', caminhos, exec: semExec, agora: () => AGORA, cache: new Cache(), concorrenciaV3: {}, fetch: fetch, sitesLigado: false } as unknown as DepsPainel;
+    const [conta] = (await coletarCreditos(d)).dados.contas;
+    expect(conta.limites).toEqual([{ nome: 'Limite atingido', pct: 100, reset_em: Math.floor(new Date('2026-11-26T02:15:00').getTime() / 1000), dias: 6 }]);
+  });
+
   it('diasAte conta dias de calendário até o reset', () => {
     expect(diasAte(null, AGORA)).toBeNull();
     expect(diasAte(AGORA + 3600, AGORA)).toBe(1); // 23:00 + 1 h = amanhã 00:00

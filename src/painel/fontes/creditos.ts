@@ -6,6 +6,7 @@
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { horarioVoltaCodex } from '../../fila/cota.js';
 import type { DepsPainel } from '../tipos.js';
 import { lerGasto } from './gasto.js';
 import { idadeArquivo, inicioDoDia, lerFim, lerJson, lerTexto, paraEpoch } from '../util.js';
@@ -122,6 +123,13 @@ export function codexBarrado(texto: string): boolean {
   return i >= 0 && typeof rateLimitsEm(texto, i)?.rate_limit_reached_type === 'string';
 }
 
+/** Hora de volta quando a última coisa do registro é "bateu no limite" (plano Plus: o bloco vem com primary null e sem
+ *  rate_limit_reached_type; o inematec ficava sem barra, Nei, 25/12). `quando` = data do registro. */
+export function codexNoLimite(texto: string, quando: number): number | undefined {
+  const erro = [...texto.matchAll(/"message":"((?:[^"\\]|\\.)*)","codex_error_info":"usage_limit_exceeded"/g)].pop();
+  return erro ? horarioVoltaCodex(erro[1], quando) : undefined;
+}
+
 /** Últimos .jsonl de sessão do Codex (ano/mês/dia), do mais novo para o mais velho, olhando até 3 dias. */
 function sessoesCodex(raiz: string, max = 12): string[] {
   const dias: string[] = [];
@@ -136,11 +144,14 @@ function sessoesCodex(raiz: string, max = 12): string[] {
 
 export interface JanelaCodex { pct: number; reset_em: number | null; janela_h: number | null }
 
-export function lerCodex(raiz: string, agora: number): { pct: number; reset_em: number | null; janela_h: number | null; janelas: JanelaCodex[]; plano: string | null; idade_s: number | null; barrado?: boolean } | null {
+export function lerCodex(raiz: string, agora: number): { pct: number; reset_em: number | null; janela_h: number | null; janelas: JanelaCodex[]; plano: string | null; idade_s: number | null; barrado?: boolean; volta?: number } | null {
   // Sessão recém-aberta ainda não tem "rate_limits": segue para a anterior (10/11: o quadro perdia o Codex à toa).
   for (const arq of sessoesCodex(raiz)) {
     const texto = lerFim(arq, 96 * 1024) ?? '';
     if (codexBarrado(texto)) return { pct: 100, reset_em: null, janela_h: null, janelas: [], plano: null, idade_s: idadeArquivo(arq, agora), barrado: true };
+    const idade = idadeArquivo(arq, agora);
+    const volta = codexNoLimite(texto, agora - (idade ?? 0));
+    if (volta !== undefined && volta > agora) return { pct: 100, reset_em: volta, janela_h: null, janelas: [], plano: null, idade_s: idade, barrado: true, volta };
     const rl = extrairRateLimits(texto);
     const pri = rl?.primary as { used_percent?: number; resets_at?: number; window_minutes?: number } | undefined;
     if (!pri || typeof pri.used_percent !== 'number') continue;
@@ -223,7 +234,7 @@ export async function coletarCreditos(d: DepsPainel) {
       continue;
     }
     // Leitura velha cuja janela já passou: a cota zerou e não houve uso depois (Codex parado há dias).
-    const limites = x.barrado ? [{ nome: 'Sem créditos', pct: 100, reset_em: null, dias: null }] : x.janelas.map((j) => {
+    const limites = x.barrado ? [{ nome: x.volta ? 'Limite atingido' : 'Sem créditos', pct: 100, reset_em: x.volta ?? null, dias: diasAte(x.volta ?? null, agora) }] : x.janelas.map((j) => {
       const zerou = j.reset_em !== null && j.reset_em < agora;
       const nomeJ = j.janela_h === 168 ? 'Semana' : j.janela_h ? `Janela de ${j.janela_h} h` : 'Janela';
       return { nome: nomeJ + (zerou ? ' (zerou)' : ''), pct: zerou ? 0 : j.pct, reset_em: zerou ? null : j.reset_em, dias: zerou ? null : diasAte(j.reset_em, agora) };

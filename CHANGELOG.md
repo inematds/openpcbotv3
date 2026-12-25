@@ -1,5 +1,9 @@
 # CHANGELOG — openpcbotv3
 
+## 3.54.52 · 25/12/2026
+
+- **Codex no limite do plano aparece no painel** (Nei, 25/12: "pq sumiu o inematec do codex"): o cartão mostra "Limite atingido, 100%" e a hora de volta, em vez de ficar sem barra.
+
 ## 3.54.51 · 25/12/2026
 
 - **Falta de cota do Codex reconhecida de verdade.** A mensagem real vem com apóstrofo curvo e o v3 esperava o reto: o pedido falhava em vez de esperar. Agora ele também lê a hora de volta ("try again at 10:24 PM", com ou sem data) e trava só até lá; sem hora legível, continua 1 h.
