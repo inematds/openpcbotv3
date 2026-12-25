@@ -173,13 +173,35 @@ export function recusaCotaClaude(bruto: string | undefined, agora = Date.now() /
 }
 
 /**
- * Recusa de cota do Codex: só evento de falha do JSONL (`turn.failed`/`error`), nunca texto do modelo. O `codex exec`
- * não manda horário em formato fixo: vale o padrão de 1 h, e a conferência seguinte renova se ainda estiver sem cota.
- * Sem amostra real guardada até 24/12/2026: a saída crua da próxima recusa fica em store/saidas para conferir.
+ * 'try again at 10:24 PM' ou 'try again at Dec 25th, 2026 3:24 AM' → epoch (s), com 1 min de folga. O Codex escreve na
+ * hora da máquina e sem dizer o fuso. undefined se ilegível ou absurdo.
+ */
+export function horarioVoltaCodex(texto: string, agora = Date.now() / 1000): number | undefined {
+  const m = /try again at (?:([A-Z][a-z]{2}) (\d{1,2})(?:st|nd|rd|th)?, (\d{4}),? )?(\d{1,2}):(\d{2})\s*(AM|PM)\b/i.exec(texto ?? '');
+  if (!m || +m[4] < 1 || +m[4] > 12 || +m[5] > 59) return undefined;
+  const h = (+m[4] % 12) + (m[6].toUpperCase() === 'PM' ? 12 : 0);
+  const d = new Date(agora * 1000);
+  if (m[1]) {
+    const mes = MESES[m[1]];
+    if (!mes) return undefined;
+    const alvo = new Date(+m[3], mes - 1, +m[2], h, +m[5]).getTime() / 1000;
+    return alvo > agora && alvo <= agora + 8 * 86400 ? alvo + 60 : undefined;
+  }
+  d.setHours(h, +m[5], 0, 0);
+  if (d.getTime() / 1000 <= agora - 300) d.setDate(d.getDate() + 1);   // até 5 min atrás = acabou de voltar, não amanhã
+  return Math.max(d.getTime() / 1000, agora) + 60;
+}
+
+/**
+ * Recusa de cota do Codex: só evento de falha do JSONL (`turn.failed`/`error`), nunca texto do modelo. A mensagem real
+ * vem com apóstrofo curvo (’) e quase sempre com a hora de volta; sem hora legível, vale o padrão de 1 h.
+ * Amostras reais (24/12/2026, codex-cli 0.179.0) em cota.test.ts.
  */
 export function recusaCotaCodex(falha: { mensagem: string; codigo?: string } | undefined, agora = Date.now() / 1000): number | undefined {
   if (!falha) return undefined;
-  if (falha.codigo === 'usage_limit_reached' || /^You've hit your usage limit\b/i.test(falha.mensagem)) return agora + COTA_PADRAO_S;
+  if (falha.codigo === 'usage_limit_reached' || /^(You.ve hit your usage limit|Your workspace is out of credits)\b/i.test(falha.mensagem)) {
+    return horarioVoltaCodex(falha.mensagem, agora) ?? agora + COTA_PADRAO_S;
+  }
   if (falha.codigo === 'rate_limit_exceeded') return agora + LIMITE_CURTO_S;
   return undefined;
 }

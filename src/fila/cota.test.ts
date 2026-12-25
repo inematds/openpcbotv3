@@ -4,7 +4,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import Database from 'better-sqlite3';
 
-import { cotaConferir, cotaRegistrar, CotaEsgotada, horarioVolta, poolDe, recusaCotaClaude } from './cota.js';
+import { cotaConferir, cotaRegistrar, CotaEsgotada, horarioVolta, poolDe, recusaCotaClaude, recusaCotaCodex } from './cota.js';
+import { falhaCodex } from './saida-codex.js';
 
 // Recusa REAL do Claude Code (16/11/2026 14:34, crítico do r7ex; ids de conta removidos).
 export const RECUSA_CLAUDE = JSON.stringify({
@@ -33,6 +34,31 @@ describe('trava de cota compartilhada', () => {
     expect(horarioVolta('resets Nov 16, 9pm (America/Sao_Paulo)', agora)).toBe(Date.UTC(2026, 10, 17, 0, 0) / 1000);
     expect(horarioVolta('resets Dec 30, 9pm (America/Sao_Paulo)', agora)).toBeUndefined();
     expect(horarioVolta('resets 9pm (Lugar/Inexistente)', agora)).toBeUndefined();
+  });
+
+  describe('recusa do Codex', () => {
+    // Mensagem REAL de 24/12/2026 (codex-cli 0.179.0): apóstrofo curvo e hora da máquina.
+    const real = (volta: string) => `You\u2019ve hit your usage limit. Upgrade to Pro (https://chatgpt.com/explore/pro), visit https://chatgpt.com/settings/usage to purchase more credits or try again at ${volta}.`;
+    const local = (dia: number, h: number, min: number) => new Date(2026, 11, dia, h, min).getTime() / 1000;
+    const ate = (mensagem: string, agora: number) => recusaCotaCodex(falhaCodex(JSON.stringify({ type: 'turn.failed', error: { message: mensagem } })), agora);
+
+    it('hora de hoje, com 1 min de folga; hora que já passou é amanhã', () => {
+      expect(ate(real('10:24 PM'), local(24, 22, 20))).toBe(local(24, 22, 25));
+      expect(ate(real('10:24 PM'), local(24, 23, 0))).toBe(local(25, 22, 25));
+      expect(ate(real('10:24 PM'), local(24, 22, 26))).toBe(local(24, 22, 27));
+      expect(ate(real('12:10 AM'), local(24, 23, 0))).toBe(local(25, 0, 11));
+    });
+    it('hora com data', () => {
+      expect(ate(real('Dec 25th, 2026 3:24 AM'), local(24, 22, 20))).toBe(local(25, 3, 25));
+    });
+    it('apóstrofo reto também; sem hora, ilegível ou absurda vale 1 h', () => {
+      const agora = local(24, 22, 20);
+      expect(ate(real('10:24 PM').replace('\u2019', "'"), agora)).toBe(local(24, 22, 25));
+      for (const m of ['You\u2019ve hit your usage limit.', real('logo'), real('99:99 PM'), real('Dec 25th, 2031 3:24 AM'), 'Your workspace is out of credits.']) expect(ate(m, agora)).toBe(agora + 3600);
+    });
+    it('outro erro que cita limite no meio não trava', () => {
+      expect(ate('stream disconnected: You\u2019ve hit your usage limit', 1000)).toBeUndefined();
+    });
   });
 
   it('429 momentâneo trava só 5 min', () => {

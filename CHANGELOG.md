@@ -1,5 +1,9 @@
 # CHANGELOG — openpcbotv3
 
+## 3.54.51 · 25/12/2026
+
+- **Falta de cota do Codex reconhecida de verdade.** A mensagem real vem com apóstrofo curvo e o v3 esperava o reto: o pedido falhava em vez de esperar. Agora ele também lê a hora de volta ("try again at 10:24 PM", com ou sem data) e trava só até lá; sem hora legível, continua 1 h.
+
 ## 3.54.50 · 25/12/2026
 
 - **Botão Terminais no Jarvis** (Nei, 25/12): abre o Mosaico, com todos os terminais ao vivo. Endereço em `PAINEL_MOSAICO_URL` no `.env`; sem ele o botão não aparece. Funciona nesta máquina ou com o Tailscale ligado, nunca pelo endereço público.
