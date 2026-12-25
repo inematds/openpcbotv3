@@ -1,5 +1,11 @@
 # CHANGELOG — openpcbotv3
 
+## 3.54.49 · 24/12/2026
+
+- **Central com menus separados** (Nei, 24/12: "quero também menus para reconfigurar o exb, e demais que você acha importante, em menu separado"). Lateral em três grupos: Acompanhar, Reconfigurar o exb, Máquina e painel. No celular, barra de atalhos e botão Menu.
+- **Telas novas:** Produção, Esperando você, Bots e serviços, Quarentena (dar OK por etapa), Vagas da máquina e Avisos com prazo (dar baixa; a versão anterior fica em `.bak`).
+- **Agora troca pela tela:** reserva do crítico (`INEMA_CRITICO_RESERVA`), voz e reserva da voz (`INEMA_VOZ_*`) e vagas. Tudo em lista fechada na rota `/api/motores/trocar` ou `/api/vagas`.
+
 ## 3.53.49 · 24/12/2026
 
 - **Sem cota, o v3 guarda quase tudo** (Nei, 24/12). Antes só guardava pedido com palavra de produção; "crie um projeto", "ajuste…", "faça um app" ou só um link falhavam. Agora fica fora só pergunta, situação e resposta solta ("sim", "manda aqui").

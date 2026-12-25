@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import type { Painel } from '../agregador.js';
 import type { DepsPainel } from '../tipos.js';
 import { lerTexto } from '../util.js';
-import { execucoesRecentes } from './motores.js';
+import { execucoesRecentes, VOZES } from './motores.js';
 
 type J = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 export interface SisCentral { id: string; nome: string; estado: 'ok' | 'erro' | 'aviso' | 'rodando' | 'semdados'; n: [string | number, string]; frase: string }
@@ -112,13 +112,17 @@ export async function montarCentral(d: DepsPainel, p: Painel) {
     niveis: e.niveis ?? [], modelos: { claude: e.modelos_claude ?? [], codex: e.modelos_codex ?? [] }, modelo_imagem: e.modelo_imagem,
     papeis: { traducao: e.traducao, critico: e.critico, revisor: e.revisor }, critico_reserva: v.INEMA_CRITICO_RESERVA ?? '',
     recursos: e.recursos ?? [], usos_imagem: e.usos_imagem ?? { motores: [], usos: [] },
-    voz: { atual: [v.INEMA_VOZ_MOTOR, v.INEMA_VOZ_MODELO].filter(Boolean).join(':'), reserva: v.INEMA_VOZ_RESERVA ?? '' }, som: v.INEMA_SOM_MOTOR ?? '',
+    voz: { atual: [v.INEMA_VOZ_MOTOR, v.INEMA_VOZ_MODELO].filter(Boolean).join(':'), reserva: v.INEMA_VOZ_RESERVA ?? '', opcoes: VOZES }, som: v.INEMA_SOM_MOTOR ?? '',
     servicos: e.servicos ?? [],
     sistemas: ag.map((a) => ({ id: a.id, nome: a.nome, etapas: (a.etapas as J[]).map((x) => ({ etapa: x.etapa, motor: x.motor, modelo: x.modelo, esforco: x.esforco, nivel: x.nivel ?? null, esforco_proprio: !!x.esforco_proprio, ajuste: x.ajuste ?? null, motivo: x.motivo ?? null, q: q[`${pasta(a.arquivo)}/${x.etapa}`] ?? null })) })),
     fora: foraDoExb(d, conhecidos, new Set(mo.filter((m) => m.execucoes_7d).map((m) => m.projeto))),
     pools: e.pools ?? [], exec24: e.execucoes_24h ?? [], exec7: e.execucoes_7d ?? [], dias: e.por_dia_7d ?? [], proj7: e.projetos_7d ?? [], proj24: e.projetos_24h ?? [], mudou: e.modelos_mudou_em ?? null, motores,
     hoje: ((pr.hoje ?? []) as J[]).map((h) => ({ unidade: h.unidade, inicio: h.inicio, fim: h.fim, resultado: h.resultado, motivo: h.motivo, interrompida: h.interrompida })),
     falhas: ((pr.falhas ?? []) as J[]).map((h) => ({ unidade: h.unidade, fim: h.fim, motivo: h.motivo ?? '' })),
+    presas: ((pr.presas ?? []) as J[]).map((h) => ({ unidade: h.unidade, inicio: h.inicio })), timers: pr.timers ?? [],
+    filas: ((dados('publicacao').filas ?? []) as J[]).map((f) => ({ nome: f.nome, total: f.total, por_estado: f.por_estado })), ultimos: ((dados('publicacao').ultimos ?? []) as J[]).map((u) => ({ quando: u.quando, canal: u.canal, titulo: u.titulo, url: u.url })),
+    quarentenas: mo.flatMap((m) => (m.quarentena as J[]).map((x) => ({ projeto: m.projeto, etapa: x.etapa, de: x.de, para: x.para, desde: x.desde, limpas: x.limpas, precisa: x.precisa }))),
+    pendentes: itens.filter((i) => i.tipo === 'pendencia').map((i) => String(i.texto)),
     perguntas: textos('pergunta'), oks: textos('ok'), esperas: textos('espera'), avisos: cr.avisos ?? [],
     pendencias: dados('pendencias').abertas ?? 0, interrompidos: (dados('terminais').interrompidos ?? []).length, vivos: (dados('terminais').vivos ?? []).length,
     maquina: dados('maquina').memoria ? dados('maquina') : null, vagas: dados('vagas').classes ?? [], publicados: dados('publicacao').hoje ?? 0,

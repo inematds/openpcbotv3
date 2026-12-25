@@ -285,6 +285,47 @@ function trocarRecurso(d: DepsPainel, id: string, principal: string, reserva: st
   return { status: 200, corpo: { ok: true, recurso: { nome: r.nome, principal, reserva: reserva || null } } };
 }
 
+// Menus da tela Central (Nei, 24/12/2026: "quero também menus para reconfigurar o exb"): reserva do crítico, voz, OK da quarentena e baixa de aviso.
+/** Reserva do crítico: vazia ou claude:<modelo da lista>:<esforço>, como o critico_motor.py lê. */
+function trocarReservaCritico(d: DepsPainel, valor: string): { status: number; corpo: unknown } {
+  const env = lerEnv(lerTexto(join(d.caminhos.home, '.config/inema/modelos.env'))), [motor, modelo, esforco, ...resto] = valor.split(':');
+  if (valor !== '' && (motor !== 'claude' || resto.length || !opcoesNivelClaude(env).includes(modelo) || !['low', 'medium', 'high'].includes(esforco))) return { status: 400, corpo: { erro: 'reserva do crítico fora da lista' } };
+  const erro = gravarModelosEnv(d, { INEMA_CRITICO_RESERVA: valor });
+  return erro ? { status: 500, corpo: { erro } } : { status: 200, corpo: { ok: true, critico_reserva: valor || null } };
+}
+/** Vozes que o inema-som aceita: clonadas (inemavox, local) e as do edge-tts. */
+export const VOZES = ['inemavox:rachel', 'inemavox:bella', 'inemavox:nei', 'inemavox:narrador-br', 'edge:pt-BR-FranciscaNeural', 'edge:pt-BR-AntonioNeural'];
+function trocarVoz(d: DepsPainel, principal: string, reserva: string): { status: number; corpo: unknown } {
+  if (!VOZES.includes(principal) || (reserva !== '' && !VOZES.includes(reserva)) || principal === reserva) return { status: 400, corpo: { erro: 'voz fora da lista ou reserva igual ao principal' } };
+  const [motor, voz] = principal.split(':');
+  const erro = gravarModelosEnv(d, { INEMA_VOZ_MOTOR: motor, INEMA_VOZ_MODELO: voz, INEMA_VOZ_RESERVA: reserva });
+  return erro ? { status: 500, corpo: { erro } } : { status: 200, corpo: { ok: true, voz: { principal, reserva: reserva || null } } };
+}
+/** OK do Nei numa etapa que está em quarentena agora (mesmo arquivo do comando motor-ok). */
+async function okQuarentena(d: DepsPainel, projeto: string, etapa: string): Promise<{ status: number; corpo: unknown }> {
+  const m = (await coletarMotores(d)).dados.motores.find((x) => x.projeto === projeto);
+  if (!m?.quarentena.some((q) => q.etapa === etapa)) return { status: 400, corpo: { erro: 'esta etapa não está em quarentena' } };
+  const arq = join(d.caminhos.home, '.config/inema/motores-quarentena-ok.json'), txt = lerTexto(arq), atual = lerJson<Record<string, string>>(arq);
+  if (txt?.trim() && !atual) return { status: 500, corpo: { erro: 'motores-quarentena-ok.json ilegível' } };
+  gravarJson(arq, { ...(atual ?? {}), [`${projeto}/${etapa}`]: new Date(d.agora() * 1000).toISOString() });
+  d.cache.apagar('painel');
+  return { status: 200, corpo: { ok: true, quarentena_ok: `${projeto}/${etapa}` } };
+}
+/** Dá baixa num aviso manual com prazo (painel-avisos.json); a versão anterior fica em .bak. */
+function baixaAviso(d: DepsPainel, titulo: string, ate: string): { status: number; corpo: unknown } {
+  const arq = join(d.caminhos.home, '.config/inema/painel-avisos.json'), lido = lerJson<unknown>(arq);
+  const l = (Array.isArray(lido) ? lido : (lido as { avisos?: unknown } | null)?.avisos) as { titulo?: string; ate?: string | null }[];
+  if (!Array.isArray(l)) return { status: 500, corpo: { erro: 'painel-avisos.json ilegível' } };
+  const i = l.findIndex((a) => a.titulo === titulo && (a.ate ?? '') === ate);
+  if (i < 0) return { status: 400, corpo: { erro: 'aviso não encontrado' } };
+  writeFileSync(`${arq}.bak`, lerTexto(arq) ?? '');
+  const resto = l.filter((_, k) => k !== i);
+  gravarJson(arq, Array.isArray(lido) ? resto : { ...(lido as object), avisos: resto });
+  d.cache.apagar('painel');
+  return { status: 200, corpo: { ok: true, aviso_baixa: titulo } };
+}
+function gravarJson(arq: string, v: unknown): void { const tmp = `${arq}.painel-tmp`; writeFileSync(tmp, JSON.stringify(v, null, 2) + '\n'); renameSync(tmp, arq); }
+
 /** Reescreve só as linhas pedidas do modelos.env (cria as que faltam), com troca atômica. */
 function gravarModelosEnv(d: DepsPainel, novo: Record<string, string>): string | null {
   const arq = join(d.caminhos.home, '.config/inema/modelos.env'), txt = lerTexto(arq);
@@ -427,6 +468,10 @@ export async function trocarMotor(d: DepsPainel, corpoBruto: string): Promise<{ 
   if (s('acao') === 'modelo_claude') return trocarModeloClaude(d, s('nivel'), s('modelo'));
   if (s('acao') === 'traducao') return trocarTraducao(d, s('motor'), s('modelo'), s('esforco'), b.conta === undefined ? undefined : s('conta'));
   if (s('acao') === 'critico') return trocarCritico(d, s('motor'), s('modelo'), s('esforco'), s('conta'));
+  if (s('acao') === 'critico_reserva') return trocarReservaCritico(d, s('valor'));
+  if (s('acao') === 'voz') return trocarVoz(d, s('principal'), s('reserva'));
+  if (s('acao') === 'quarentena_ok') return okQuarentena(d, s('projeto'), s('etapa'));
+  if (s('acao') === 'aviso_baixa') return baixaAviso(d, s('titulo'), s('ate'));
   if (s('acao') === 'uso_imagem') return trocarUsoImagem(d, s('uso'), s('motor'));
   if (s('acao') === 'recurso') return trocarRecurso(d, s('recurso'), s('principal'), s('reserva'));
   if (s('acao') === 'revisor') return trocarRevisor(d, s('motor'), s('modelo'), s('esforco'), s('conta'));
