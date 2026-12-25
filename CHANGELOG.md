@@ -1,5 +1,13 @@
 # CHANGELOG — openpcbotv3
 
+## 3.53.48 · 24/12/2026
+
+- **Tela nova `/central`, ao lado do Jarvis** (Nei, 24/12: "cria e põe um link no painel atual… também quero um menu de configuração"). Mesmo login, dados ao vivo; o Jarvis só ganhou o link **Painel novo**.
+- **Agora:** falhas juntas pela causa, perguntas em aberto e a produção do dia por horário. **Visual:** ícones dos sistemas, relógio de 24 h e medidores.
+- **Configuração:** visão geral visual, mapa conta → modelo → quem usa, níveis, papéis, recursos, etapas (troca de várias de uma vez), contas, histórico e preferências do navegador. As mudanças ficam num rascunho com antes e depois; aplicar usa a mesma rota fechada `/api/motores/trocar`, uma por vez, e para no primeiro erro. Dá para desfazer pelo Histórico.
+- A conta do tradutor (`INEMA_TRADUCAO_CLAUDE_DIR`) agora pode ser trocada; pedido sem conta não mexe na linha.
+- Mostra os sistemas que têm `ia.yaml` mas estão fora do `motor-troca` (`GET /api/painel/central`, só leitura).
+
 ## 3.52.48 · 24/12/2026
 
 - **Pedido sem cota não morre mais** (Nei, 24/12: "se tiver configurado o backup ele assume; se não tem, ou está desativado, ele só avisa"). Com `INEMA_AGENTE_RESERVA` (painel, card do exb, Recursos, linha **Agente do v3**: outra conta do Claude ou Codex) e a reserva com cota, ela assume na hora. Sem reserva, o v3 avisa uma vez; pedido de produção fica guardado e roda sozinho quando a cota volta (reconfere a cada 30 min, desiste em 8 dias, `/cancelar N` tira); pergunta curta falha com o motivo.

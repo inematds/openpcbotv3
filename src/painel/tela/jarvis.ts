@@ -620,6 +620,7 @@ export const JARVIS_HTML = `<!doctype html>
     <span class="data" id="data"></span>
     <span class="relogio" id="relogio">--:--</span>
     <span class="seg" role="group" aria-label="Como mostrar os sistemas"><button type="button" data-modo="lista" aria-pressed="true">Lista</button><button type="button" data-modo="icones" aria-pressed="false">Ícones</button><button type="button" data-modo="graficos" aria-pressed="false">Gráficos</button></span>
+    <a class="selo" href="/central" style="text-decoration:none">Painel novo</a>
     <button class="selo" id="voz" type="button" aria-pressed="true">Voz: ligada</button>
     <button class="selo" id="vel" type="button" title="Velocidade da fala (clique para trocar)">Velocidade: 1,3×</button>
     <button class="selo" id="vozSel" type="button">Voz: …</button>

@@ -19,6 +19,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { mudarVagas } from './fontes/vagas.js';
 import { trocarMotor } from './fontes/motores.js';
+import { montarCentral } from './fontes/central.js';
+import { CENTRAL_HTML } from './tela/central.js';
 import { JARVIS_HTML } from './tela/jarvis.js';
 import { PAINEL_HTML } from './tela/pagina.js';
 import type { DepsPainel } from './tipos.js';
@@ -77,6 +79,12 @@ export async function tratarPainel(req: IncomingMessage, res: ServerResponse, ur
   }
   if ((p === '/bombando' || p.startsWith('/bombando/')) && req.method === 'GET') {
     servirBombando(res, p, d.caminhos.bombando);
+    return true;
+  }
+  if (p === '/api/painel/central') { json(res, 200, await montarCentral(d, await painelEmCache(d))); return true; }
+  if (p === '/central' && req.method === 'GET') {
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(CENTRAL_HTML);
     return true;
   }
   if (p === '/jarvis' && req.method === 'GET') {

@@ -59,6 +59,9 @@ async function lerExecucoes(d: DepsPainel, dias: number): Promise<Exec[]> {
   return out.sort((a, b) => a.t - b.t);
 }
 
+/** Execuções da janela longa, no mesmo cache dos cards (tela Central). */
+export function execucoesRecentes(d: DepsPainel): Promise<Exec[]> { return d.cache.obter('motores:exec', 600_000, () => lerExecucoes(d, DIAS_MOTORES)); }
+
 export async function coletarEngineBridge(d: DepsPainel) {
   const h = d.caminhos.home, agora = d.agora(), ausentes: string[] = [];
   let pools: { pool: string; bloqueada: boolean; suspensa_ate: number | null; dono: string | null }[] = [];
@@ -87,7 +90,7 @@ export async function coletarEngineBridge(d: DepsPainel) {
   // Serviços × motor × conta em uso (02/12): o motor-troca lê os arquivos e o ambiente de cada processo.
   const st = await lerStatusTroca(d);
   if (!st) ausentes.push('motor-troca status');
-  const ex = await d.cache.obter('motores:exec', 600_000, () => lerExecucoes(d, DIAS_MOTORES));
+  const ex = await execucoesRecentes(d);
   const dia = ex.filter((e) => e.t >= agora - 86400);
   const porMotor: Record<string, { ok: number; erro: number; seg?: number }> = {};
   for (const e of dia) { const k = e.motor + ' · ' + e.modelo; porMotor[k] = porMotor[k] ?? { ok: 0, erro: 0 }; if (e.status === 'ok') porMotor[k].ok++; else porMotor[k].erro++; }
@@ -370,13 +373,14 @@ export function trocarEsforcoPadrao(d: DepsPainel, plataforma: string, esforco: 
   return { status: 200, corpo: { ok: true, esforco_padrao: { plataforma, modelo: padraoCodex(home).modelo, esforco } } };
 }
 
-/** Troca o tradutor: reescreve só as 3 linhas INEMA_TRADUCAO_MOTOR/MODELO/EFFORT (o inema-traduz lê a cada chamada). */
-function trocarTraducao(d: DepsPainel, motor: string, modelo: string, esforco: string): { status: number; corpo: unknown } {
+/** Troca o tradutor: reescreve só as linhas INEMA_TRADUCAO_MOTOR/MODELO/EFFORT (o inema-traduz lê a cada chamada) e, se vier a conta, INEMA_TRADUCAO_CLAUDE_DIR. */
+function trocarTraducao(d: DepsPainel, motor: string, modelo: string, esforco: string, conta?: string): { status: number; corpo: unknown } {
   const arq = join(d.caminhos.home, '.config/inema/modelos.env'), txt = lerTexto(arq);
   if (txt === null) return { status: 500, corpo: { erro: 'modelos.env não encontrado' } };
   const env = lerEnv(txt);
-  if (!MOTOR_TROCA.has(motor) || !(opcoesTraducao(env, catalogoCodex(d))[motor] ?? []).includes(modelo) || !ESFORCOS.includes(esforco)) return { status: 400, corpo: { erro: 'tradutor fora da lista (motor, modelo ou esforço)' } };
-  const erro = gravarModelosEnv(d, { INEMA_TRADUCAO_MOTOR: motor, INEMA_TRADUCAO_MODELO: modelo, INEMA_TRADUCAO_EFFORT: esforco });
+  if (!MOTOR_TROCA.has(motor) || !(opcoesTraducao(env, catalogoCodex(d))[motor] ?? []).includes(modelo) || !ESFORCOS.includes(esforco)
+    || (conta !== undefined && !Object.hasOwn(CONTA_CRITICO, conta))) return { status: 400, corpo: { erro: 'tradutor fora da lista (motor, modelo, esforço ou conta)' } };
+  const erro = gravarModelosEnv(d, { INEMA_TRADUCAO_MOTOR: motor, INEMA_TRADUCAO_MODELO: modelo, INEMA_TRADUCAO_EFFORT: esforco, ...(conta !== undefined ? { INEMA_TRADUCAO_CLAUDE_DIR: CONTA_CRITICO[conta] } : {}) });
   if (erro) return { status: 500, corpo: { erro } };
   return { status: 200, corpo: { ok: true, traducao: { motor, modelo, esforco } } };
 }
@@ -421,7 +425,7 @@ export async function trocarMotor(d: DepsPainel, corpoBruto: string): Promise<{ 
   if (s('acao') === 'esforco') return trocarEsforco(d, s('plataforma'), s('nivel'), s('esforco'));
   if (s('acao') === 'modelo') return trocarModeloCodex(d, s('nivel'), s('modelo'));
   if (s('acao') === 'modelo_claude') return trocarModeloClaude(d, s('nivel'), s('modelo'));
-  if (s('acao') === 'traducao') return trocarTraducao(d, s('motor'), s('modelo'), s('esforco'));
+  if (s('acao') === 'traducao') return trocarTraducao(d, s('motor'), s('modelo'), s('esforco'), b.conta === undefined ? undefined : s('conta'));
   if (s('acao') === 'critico') return trocarCritico(d, s('motor'), s('modelo'), s('esforco'), s('conta'));
   if (s('acao') === 'uso_imagem') return trocarUsoImagem(d, s('uso'), s('motor'));
   if (s('acao') === 'recurso') return trocarRecurso(d, s('recurso'), s('principal'), s('reserva'));
@@ -470,7 +474,7 @@ export async function coletarMotores(d: DepsPainel) {
     return t.length ? Math.max(...t) : null;
   };
   if (!niveis) ausentes.push('motores-nivel.json');
-  const ex = await d.cache.obter('motores:exec', 600_000, () => lerExecucoes(d, DIAS_MOTORES));
+  const ex = await execucoesRecentes(d);
   const porProj = new Map<string, Exec[]>();
   for (const e of ex) { const l = porProj.get(e.projeto) ?? []; l.push(e); porProj.set(e.projeto, l); }
   const motores = [...porProj.entries()].filter(([projeto]) => projeto !== 'avulso (output)').map(([projeto, l]) => {

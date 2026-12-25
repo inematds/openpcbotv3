@@ -12,6 +12,7 @@ import { enviarComId, painelEmCache, tratarPainel } from './http-painel.js';
 import { mudarVagas } from './fontes/vagas.js';
 import { trocarMotor } from './fontes/motores.js';
 import { novoTerminal } from './fontes/assumir.js';
+import { CENTRAL_HTML } from './tela/central.js';
 import { JARVIS_HTML } from './tela/jarvis.js';
 import { PAINEL_HTML } from './tela/pagina.js';
 import type { DepsPainel } from './tipos.js';
@@ -157,7 +158,7 @@ export function criarServidorPainel(o: OpcoesServidor): Server {
       }
 
       const ehBombando = (p === '/bombando' || p.startsWith('/bombando/')) && m === 'GET';
-      const ehTela = ((p === '/' || p === '/painel' || p === '/jarvis') && m === 'GET') || ehBombando;
+      const ehTela = ((p === '/' || p === '/painel' || p === '/jarvis' || p === '/central') && m === 'GET') || ehBombando;
       const ehApi = (p === '/api/painel' || p.startsWith('/api/painel/')) && m === 'GET';
       const ehVagas = p === '/api/vagas';
       const ehMotores = p === '/api/motores/trocar';
@@ -173,6 +174,7 @@ export function criarServidorPainel(o: OpcoesServidor): Server {
       }
       if (ehBombando) { await tratarPainel(req, res, url, o.deps); return; }
       // Clássico desativado (20/11): / e /painel levam ao Jarvis.
+      if (p === '/central') { html(res, 200, CENTRAL_HTML); return; }
       if (ehTela) { if (p !== '/jarvis') { res.writeHead(302, { Location: '/jarvis' + url.search, 'Cache-Control': 'no-store' }); res.end(); return; } html(res, 200, JARVIS_HTML); return; }
       if (ehEnviar) {
         if (m !== 'POST') { json(res, 405, { erro: 'use POST' }); return; }
