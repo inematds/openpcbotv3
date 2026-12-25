@@ -1,6 +1,7 @@
 // Pedido sem cota não morre (Nei, 24/12/2026). Com reserva livre, ela assume. Sem reserva: avisa uma vez e, se é
 // produção, o pedido fica guardado e roda quando a cota volta; pergunta curta falha na hora com o motivo.
 import type { Job } from '../fila/types.js';
+import { ehPerguntaStatus } from './situacao.js';
 import { CotaEsgotada, LIMITE_CURTO_S } from '../fila/cota.js';
 import { TIMEOUT_CONVERSA_MS, timeoutDoPedido, type EntradaAgente } from './agente-cli.js';
 
@@ -11,6 +12,24 @@ export const RECONFERE_S = 1800;
 const MAX_ESPERA_S = 8 * 86400;
 
 export const esperandoCota = (j: Pick<Job, 'status' | 'erro'>): boolean => j.status === 'queued' && !!j.erro?.includes(ESPERA);
+
+const PEDE = /^(pode|poderia|consegue|d[áa] para|d[áa] pra|quero|preciso|faz|fa[çc]a|cria|crie)(?![\p{L}])/iu;
+
+/**
+ * O pedido espera a cota? Lista de palavras de produção é frágil ("ajuste o guincho", "coloca junto com o projeto", só um
+ * link), então a regra é ao contrário: guarda tudo, menos situação, pergunta e resposta solta ("sim", "manda aqui"),
+ * que horas depois já não servem.
+ */
+export function valeGuardar(texto: string): boolean {
+  if (/https?:\/\/|\[anexo recebido/i.test(texto)) return true;
+  const complemento = /^\s*\[Complemento do pedido/.test(texto);
+  const t = texto.replace(/^(\s*\[[^\]]*\])+\s*/, '').trim();   // prefixos do bot e do painel
+  if (ehPerguntaStatus(t)) return false;
+  if (timeoutDoPedido(t) !== TIMEOUT_CONVERSA_MS && !(t.endsWith('?') && !PEDE.test(t))) return true;
+  if (t.endsWith('?') && t.length <= 200 && !PEDE.test(t)) return false;
+  if (/^(qual|quais|quando|onde|como|quanto|quantos|quem|o que|oq|cad[êe]|por ?que|pq|me diz|me explica|verifica se)(?![\p{L}])/iu.test(t) && t.length <= 200) return false;
+  return complemento || t.split(/\s+/).length >= 4;
+}
 
 /** Todos os que esperam acordam na MESMA hora cheia/meia: a fila volta a valer por ordem de chegada. */
 export function segundosAteConferir(agora: number, ate?: number): number {
@@ -41,7 +60,7 @@ export function criarAdiarPorCota(o: {
       o.log?.(`[cota] job ${job.id}: ${erro.motor} sem cota, a reserva assume`);
       return { emSegundos: 0, motivo: `${erro.motor} sem cota: a reserva assume${marca}` };
     }
-    if (!job.tarefa.startsWith('agente:') || timeoutDoPedido(e.texto) === TIMEOUT_CONVERSA_MS || agora - job.criado_em > MAX_ESPERA_S) return undefined;
+    if (!job.tarefa.startsWith('agente:') || !valeGuardar(e.texto) || agora - job.criado_em > MAX_ESPERA_S) return undefined;
     const emSegundos = segundosAteConferir(agora, erro.ate);
     if (erro.ate && erro.ate - agora <= LIMITE_CURTO_S) return { emSegundos, motivo: `limite curto do ${erro.motor}${marca}` };
     if (erro.comecou || !job.erro?.includes(ESPERA)) {

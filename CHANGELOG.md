@@ -1,5 +1,9 @@
 # CHANGELOG — openpcbotv3
 
+## 3.53.49 · 24/12/2026
+
+- **Sem cota, o v3 guarda quase tudo** (Nei, 24/12). Antes só guardava pedido com palavra de produção; "crie um projeto", "ajuste…", "faça um app" ou só um link falhavam. Agora fica fora só pergunta, situação e resposta solta ("sim", "manda aqui").
+
 ## 3.53.48 · 24/12/2026
 
 - **Tela nova `/central`, ao lado do Jarvis** (Nei, 24/12: "cria e põe um link no painel atual… também quero um menu de configuração"). Mesmo login, dados ao vivo; o Jarvis só ganhou o link **Painel novo**.

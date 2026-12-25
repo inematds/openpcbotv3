@@ -10,7 +10,7 @@ import { falhaCodex } from '../fila/saida-codex.js';
 import { FilaSqlite } from '../fila/store.js';
 import { Worker } from '../fila/worker.js';
 import type { Job } from '../fila/types.js';
-import { AVISO_RETOMADA, criarAdiarPorCota, esperandoCota, segundosAteConferir } from './espera-cota.js';
+import { AVISO_RETOMADA, criarAdiarPorCota, esperandoCota, segundosAteConferir, valeGuardar } from './espera-cota.js';
 import { criarPromptDe, Sessoes } from './agente-cli.js';
 
 const T0 = 1_800_000_000;
@@ -118,4 +118,12 @@ describe('erro do Codex', () => {
     expect(recusaCotaCodex(falhaCodex(j({ type: 'error', message: 'stream disconnected' })))).toBeUndefined();
     expect(falhaCodex(j({ type: 'item.completed', item: { type: 'agent_message', text: "You've hit your usage limit" } }))).toBeUndefined();
   });
+});
+
+describe('o que fica guardado (pedidos reais do Nei, 12/2026)', () => {
+  it.each(['https://x.com/r/1ET7HMU1Db/', 'crie um projeto a verdade de IA-First.', 'faça um app de lista de compras', 'monta um site para a padaria',
+    'ajuste o guincho amarelo por este', 'coloca junto com o projeto de medir velocidade do carro', 'pode publicar o guia?',
+    '[Complemento do pedido #1, mesmo assunto] sobre velocidade', '[anexo recebido: documento] veja', 'quero que analise esse conteúdo'])('guarda: %s', (t) => expect(valeGuardar(t)).toBe(true));
+  it.each(['qual situação do alemão', 'ficou pronto o vídeo?', 'sim', 'pode fazer', 'manda aqui', 'qual a capital do Peru?', 'teve várias falhas pq',
+    '[Mensagem pelo painel do Nei (Jarvis: curta). Se for sobre o painel, publicar não.]\n\n[Na tela agora: 7 erros]\n\no que está rodando agora?'])('não guarda: %s', (t) => expect(valeGuardar(t)).toBe(t.startsWith('teve')));
 });
