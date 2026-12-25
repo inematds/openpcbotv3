@@ -13,7 +13,7 @@ import { mudarVagas } from './fontes/vagas.js';
 import { trocarMotor } from './fontes/motores.js';
 import { novoTerminal } from './fontes/assumir.js';
 import { CENTRAL_HTML } from './tela/central.js';
-import { JARVIS_HTML } from './tela/jarvis.js';
+import { jarvisHtml } from './tela/jarvis.js';
 import { PAINEL_HTML } from './tela/pagina.js';
 import type { DepsPainel } from './tipos.js';
 import type { VerificadorAccess } from './auth/cf-access.js';
@@ -175,7 +175,7 @@ export function criarServidorPainel(o: OpcoesServidor): Server {
       if (ehBombando) { await tratarPainel(req, res, url, o.deps); return; }
       // Clássico desativado (20/11): / e /painel levam ao Jarvis.
       if (p === '/central') { html(res, 200, CENTRAL_HTML); return; }
-      if (ehTela) { if (p !== '/jarvis') { res.writeHead(302, { Location: '/jarvis' + url.search, 'Cache-Control': 'no-store' }); res.end(); return; } html(res, 200, JARVIS_HTML); return; }
+      if (ehTela) { if (p !== '/jarvis') { res.writeHead(302, { Location: '/jarvis' + url.search, 'Cache-Control': 'no-store' }); res.end(); return; } html(res, 200, jarvisHtml()); return; }
       if (ehEnviar) {
         if (m !== 'POST') { json(res, 405, { erro: 'use POST' }); return; }
         if (req.headers['x-painel'] !== '1' || !mesmaOrigem(req)) { json(res, 403, { erro: 'pedido sem a marca do painel (CSRF)' }); return; }

@@ -5,7 +5,7 @@ import type { AddressInfo } from 'node:net';
 import { describe, expect, it } from 'vitest';
 
 import { servidorPainel } from './http-painel.js';
-import { JARVIS_HTML, JARVIS_JS } from './tela/jarvis.js';
+import { jarvisHtml, JARVIS_HTML, JARVIS_JS } from './tela/jarvis.js';
 import { caminhosPadrao, type DepsPainel } from './tipos.js';
 import { Cache } from './util.js';
 
@@ -38,5 +38,12 @@ describe('tela JARVIS', () => {
     await new Promise((ok) => srv.close(ok));
     expect(r.status).toBe(200);
     expect(t).toContain('JARVIS · INEMA');
+  });
+});
+
+describe('link do Mosaico no Jarvis', () => {
+  it('aparece só com endereço válido no .env', () => {
+    expect(jarvisHtml('http://10.0.0.1:8796')).toContain('href="http://10.0.0.1:8796"');
+    for (const ruim of ['', 'javascript:alert(1)', 'http://x"onclick="y']) expect(jarvisHtml(ruim)).not.toContain('>Terminais</a>');
   });
 });

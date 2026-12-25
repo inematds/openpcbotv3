@@ -21,7 +21,7 @@ import { mudarVagas } from './fontes/vagas.js';
 import { trocarMotor } from './fontes/motores.js';
 import { montarCentral } from './fontes/central.js';
 import { CENTRAL_HTML } from './tela/central.js';
-import { JARVIS_HTML } from './tela/jarvis.js';
+import { jarvisHtml } from './tela/jarvis.js';
 import { PAINEL_HTML } from './tela/pagina.js';
 import type { DepsPainel } from './tipos.js';
 
@@ -89,7 +89,7 @@ export async function tratarPainel(req: IncomingMessage, res: ServerResponse, ur
   }
   if (p === '/jarvis' && req.method === 'GET') {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
-    res.end(JARVIS_HTML);
+    res.end(jarvisHtml());
     return true;
   }
   if (p === '/api/vagas') {

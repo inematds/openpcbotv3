@@ -1,5 +1,9 @@
 # CHANGELOG — openpcbotv3
 
+## 3.54.50 · 25/12/2026
+
+- **Botão Terminais no Jarvis** (Nei, 25/12): abre o Mosaico, com todos os terminais ao vivo. Endereço em `PAINEL_MOSAICO_URL` no `.env`; sem ele o botão não aparece. Funciona nesta máquina ou com o Tailscale ligado, nunca pelo endereço público.
+
 ## 3.54.49 · 24/12/2026
 
 - **Central com menus separados** (Nei, 24/12: "quero também menus para reconfigurar o exb, e demais que você acha importante, em menu separado"). Lateral em três grupos: Acompanhar, Reconfigurar o exb, Máquina e painel. No celular, barra de atalhos e botão Menu.
