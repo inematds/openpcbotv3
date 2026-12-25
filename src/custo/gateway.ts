@@ -11,9 +11,9 @@ import type { GestorOllama } from '../ollama/gestor.js';
 import type { MensagemLLM, Provedor, RespostaLLM } from '../provedores/tipos.js';
 import type { Runner } from '../fila/runner.js';
 import { interpretarSaidaCli } from '../fila/saida-claude.js';
-import { interpretarSaidaCodex } from '../fila/saida-codex.js';
+import { falhaCodex, interpretarSaidaCodex } from '../fila/saida-codex.js';
 import { ambienteAssinatura } from '../fila/ambiente-assinatura.js';
-import { cotaConferir, cotaRegistrar, CotaEsgotada, recusaCotaClaude } from '../fila/cota.js';
+import { cotaConferir, cotaRegistrar, CotaEsgotada, recusaCotaClaude, recusaCotaCodex } from '../fila/cota.js';
 
 export interface PedidoGateway {
   tier: Tier;
@@ -42,6 +42,11 @@ export interface RespostaGateway extends RespostaLLM {
   latenciaMs: number;
   /** Tier efetivamente usado pode ter caído (orçamento/RAM). */
   rebaixado?: string;
+}
+
+/** `num_turns` da saída JSON do Claude; 0 se ilegível. */
+function turnosClaude(saida: string | undefined): number {
+  try { return Number((JSON.parse(saida ?? '') as { num_turns?: unknown }).num_turns) || 0; } catch { return 0; }
 }
 
 export class TravaOrcamento extends Error {}
@@ -77,11 +82,15 @@ export class GatewayLLM {
       try { cotaConferir(ctx.perfil.motor, envCota); exec = base.iniciar(ctx); } catch (e) { registrar(false); throw e; }
       /** Recusa estruturada do Claude (stdout JSON) → grava a trava e troca o erro por um claro. */
       const recusa = (saida: string | undefined): CotaEsgotada | undefined => {
-        if (ctx.perfil.motor !== 'claude') return undefined;   // Codex: sem recusa real registrada (17/11/2026)
-        const ate = recusaCotaClaude(saida);
+        const motor = ctx.perfil.motor;
+        const codex = motor === 'codex' ? falhaCodex(saida) : undefined;
+        const ate = motor === 'claude' ? recusaCotaClaude(saida) : recusaCotaCodex(codex);
         if (!ate) return undefined;
-        cotaRegistrar('claude', envCota, ate);
-        return new CotaEsgotada('claude', ate);
+        cotaRegistrar(motor, envCota, ate);
+        const e = new CotaEsgotada(motor, ate);
+        e.comecou = codex ? codex.trabalhou : turnosClaude(saida) > 1 || Date.now() - t0 > 60_000;   // recusa na largada: 1 turno, em segundos
+        e.sessao = codex ? codex.sessao : interpretarSaidaCli(saida ?? '').sessionId;
+        return e;
       };
       return { cancelar: () => exec.cancelar(), limpar: () => exec.limpar(), aguardar: async () => {
         let bruto: string;
@@ -94,7 +103,11 @@ export class GatewayLLM {
         } catch (e) {
           registrar(false);
           if (e instanceof CotaEsgotada) throw e;
-          throw recusa((e as { saida?: string })?.saida) ?? e;
+          const saida = (e as { saida?: string })?.saida;
+          const cota = recusa(saida);
+          if (cota) throw cota;
+          const f = ctx.perfil.motor === 'codex' ? falhaCodex(saida) : undefined;
+          throw f ? new Error(`Codex: ${f.mensagem.slice(0, 400)}`) : e;
         }
         return bruto;
       } };

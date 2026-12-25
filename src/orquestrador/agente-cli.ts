@@ -17,6 +17,8 @@ export { interpretarSaidaCli } from '../fila/saida-claude.js';
 import { interpretarSaidaCodex } from '../fila/saida-codex.js';
 import type { Perfil } from '../fila/types.js';
 import { CACHE_SEG, blocoRetomada } from './resumo-sessao.js';
+import type { Rota } from '../config/reserva-agente.js';
+import { AVISO_RETOMADA } from './espera-cota.js';
 
 export interface EntradaAgente {
   chatId: string;
@@ -55,8 +57,8 @@ export function timeoutDoPedido(texto: string): number {
 }
 
 /** Transcript que o `claude` grava para a sessão (`~/.claude/projects/<cwd com - no lugar de não-alfanum>/<id>.jsonl`). */
-export function transcriptDe(cwd: string, sessao: string, home = process.env.HOME ?? ''): string {
-  return resolve(home, '.claude/projects', cwd.replace(/[^a-zA-Z0-9]/g, '-'), `${sessao}.jsonl`);
+export function transcriptDe(cwd: string, sessao: string, home = process.env.HOME ?? '', pasta = '.claude'): string {
+  return resolve(home, pasta, 'projects', cwd.replace(/[^a-zA-Z0-9]/g, '-'), `${sessao}.jsonl`);
 }
 
 export function identidade(): string {
@@ -246,21 +248,29 @@ export class Sessoes {
  * `promptDe` do worker da lane `agente`: transforma o job (input JSON =
  * EntradaAgente) no ContextoExecucao do runner `claude`.
  */
-export function criarPromptDe(o: { sessoes: Sessoes; registro?: RegistroCusto; claudeBin: string; bloqueiaAgente?: (id: string) => string | null; quadro?: (job: Job) => string; perfilDe?: (e: EntradaAgente, agente: Agente) => Perfil }) {
+export function criarPromptDe(o: { sessoes: Sessoes; registro?: RegistroCusto; claudeBin: string; bloqueiaAgente?: (id: string) => string | null; quadro?: (job: Job) => string; perfilDe?: (e: EntradaAgente, agente: Agente) => Perfil; reservaDe?: (principal: Perfil, agente: Agente) => Rota | undefined }) {
   return async (job: Job): Promise<ContextoExecucao> => {
     const e = JSON.parse(job.input) as EntradaAgente;
     // Job enfileirado ANTES do /parar: falha aqui, sem gastar tokens.
     const bloqueio = o.bloqueiaAgente?.(e.agente);
     if (bloqueio) throw new Error(`interruptor ligado (${bloqueio}); /retomar libera`);
     const agente = agentesCacheados().find((a) => a.id === e.agente) ?? agentesCacheados().find((a) => a.id === 'lead')!;
-    const perfil = o.sessoes.perfilDoJob(job.id) ?? o.perfilDe?.(e, agente) ?? { motor: 'claude', modelo: job.modelo ?? agente.modelo, esforco: job.esforco ?? agente.esforco };
-    o.sessoes.fixarPerfil(job.id, perfil);
+    const principal = o.sessoes.perfilDoJob(job.id) ?? o.perfilDe?.(e, agente) ?? { motor: 'claude', modelo: job.modelo ?? agente.modelo, esforco: job.esforco ?? agente.esforco };
+    o.sessoes.fixarPerfil(job.id, principal);
+    // Conta sem cota: a reserva configurada assume só esta execução; o perfil do job segue o principal.
+    const rota = o.reservaDe?.(principal, agente);
+    const perfil = rota?.perfil ?? principal;
     const leitura = e.somenteLeitura || agente.somenteLeitura;
-    const sessao = leitura ? undefined
+    const parou = !!job.erro?.includes('parou no meio por cota');
+    const candidata = leitura ? undefined
+      : parou ? o.sessoes.doJob(job.id, perfil.motor)
       : e.continuaJob !== undefined ? o.sessoes.doJob(e.continuaJob, perfil.motor)
       : o.sessoes.obter(e.chatId, agente.id, job.criado_em, perfil.motor);
+    // Outra conta do Claude só retoma a conversa se ela existir na pasta dessa conta.
+    const cwdSessao = existsSync(agente.cwd) ? agente.cwd : RAIZ;
+    const sessao = candidata && rota?.vars.CLAUDE_CONFIG_DIR && !existsSync(transcriptDe(cwdSessao, candidata, undefined, rota.vars.CLAUDE_CONFIG_DIR)) ? undefined : candidata;
     // Gravada já na largada: se este job morrer no timeout, `/job N` ainda acha a conversa.
-    if (sessao) o.sessoes.gravarDoJob(job.id, sessao);
+    if (sessao && perfil.motor === principal.motor) o.sessoes.gravarDoJob(job.id, sessao);
     // Sem sessão para retomar porque esfriou: o resumo e as últimas mensagens seguram o fio.
     const retomada = !sessao && !leitura
       ? o.sessoes.contextoNovo(e.chatId, agente.id, job.criado_em) : undefined;
@@ -268,11 +278,11 @@ export function criarPromptDe(o: { sessoes: Sessoes; registro?: RegistroCusto; c
     const transcript = sessao && perfil.motor === 'claude' ? transcriptDe(cwd, sessao) : undefined;
     const t0 = Date.now();
     return {
-      prompt: montarPrompt(e, agente, o.quadro?.(job), retomada),
+      prompt: montarPrompt(parou ? { ...e, texto: AVISO_RETOMADA + e.texto } : e, agente, o.quadro?.(job), retomada),
       cwd,
       perfil,
       chamada: { chatId: e.chatId, agente: agente.id, traceId: e.traceId, jobId: job.id },
-      vars: { ...(leitura ? { OPENPCBOT_SOMENTE_LEITURA: '1' } : {}), ...(sessao ? { OPENPCBOT_SESSION: sessao } : {}), ...(agente.mcpConfig && existsSync(agente.mcpConfig) ? { OPENPCBOT_MCP: agente.mcpConfig } : {}), OPENPCBOT_CHAT: e.chatId, OPENPCBOT_TRACE: e.traceId ?? '', LONGRUN_PAUSA_TOKENS: '0' },
+      vars: { ...(leitura ? { OPENPCBOT_SOMENTE_LEITURA: '1' } : {}), ...(sessao ? { OPENPCBOT_SESSION: sessao } : {}), ...(agente.mcpConfig && existsSync(agente.mcpConfig) ? { OPENPCBOT_MCP: agente.mcpConfig } : {}), OPENPCBOT_CHAT: e.chatId, OPENPCBOT_TRACE: e.traceId ?? '', LONGRUN_PAUSA_TOKENS: '0', ...rota?.vars },
       timeoutMs: timeoutDoPedido(e.texto),
       // Só vigia sessão RETOMADA cujo transcript existe: caminho errado não pode matar job sadio.
       ...(transcript && existsSync(transcript) ? { vigia: { arquivo: transcript, prazoMs: VIGIA_RETOMADA_MS } } : {}),
@@ -285,6 +295,7 @@ export function criarPromptDe(o: { sessoes: Sessoes; registro?: RegistroCusto; c
           traceId: e.traceId, provedor: `${perfil.motor}-cli`, modelo: perfil.modelo, tier: 'premium', agente: agente.id, jobId: job.id, chatId: e.chatId,
           tokensIn: s.tokensIn ?? 0, tokensOut: s.tokensOut ?? 0, custoUsd: s.custoUsd ?? 0, latenciaMs: Date.now() - t0, ok: true, motivoTier: 'agente CLI',
         });
+        if (rota) o.sessoes.fixarPerfil(job.id, perfil);   // terminou na reserva: fica gravado quem fez
         if (s.sessionId && !leitura) {
           o.sessoes.gravarDoJob(job.id, s.sessionId);
           // Continuação de job antigo não sequestra a sessão atual do chat.

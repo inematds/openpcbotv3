@@ -9,6 +9,8 @@ import { existsSync } from 'node:fs';
 import type Database from 'better-sqlite3';
 
 import { RAIZ } from '../config/env.js';
+import { ambienteAssinatura } from '../fila/ambiente-assinatura.js';
+import { cotaConferir, cotaRegistrar, recusaCotaClaude } from '../fila/cota.js';
 import { agentesCacheados } from './agentes.js';
 import { bloqueadoPorHook, interpretarSaidaCli } from './agente-cli.js';
 
@@ -56,9 +58,12 @@ export function claudeResumidor(bin: string, timeoutMs = 150_000): Resumidor {
     const args = ['--resume', c.session_id, '--fork-session', '--model', modelo, '--output-format', 'json',
       '--permission-mode', 'default', '--disallowedTools', 'Bash,Edit,Write,NotebookEdit,Agent,WebFetch,WebSearch',
       '-p', PROMPT_RESUMO];
+    // Mesma trava e mesma limpeza de ambiente dos agentes (24/12/2026): antes abria o Claude por fora do gateway.
+    const env = ambienteAssinatura('claude', process.env);
+    cotaConferir('claude', env);
     const filho = spawn(bin, args, {
       cwd, stdio: ['ignore', 'pipe', 'pipe'], detached: true,
-      env: { ...process.env, LONGRUN_PAUSA_TOKENS: '0', LONGRUN_OCIOSO_TOKENS: '0' },
+      env: { ...env, LONGRUN_PAUSA_TOKENS: '0', LONGRUN_OCIOSO_TOKENS: '0' },
     });
     let out = '';
     filho.stdout?.on('data', (d) => { if (out.length < 200_000) out += String(d); });
@@ -67,6 +72,8 @@ export function claudeResumidor(bin: string, timeoutMs = 150_000): Resumidor {
     filho.on('error', (e) => { clearTimeout(t); reject(e); });
     filho.on('close', (code) => {
       clearTimeout(t);
+      const ate = recusaCotaClaude(out);
+      if (ate) cotaRegistrar('claude', env, ate);
       const texto = interpretarSaidaCli(out).texto.trim();
       if (code !== 0 || !texto || bloqueadoPorHook(texto)) return reject(new Error(`resumo falhou (code ${code}): ${texto.slice(0, 200)}`));
       resolve(texto);

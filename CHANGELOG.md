@@ -1,5 +1,12 @@
 # CHANGELOG — openpcbotv3
 
+## 3.52.48 · 24/12/2026
+
+- **Pedido sem cota não morre mais** (Nei, 24/12: "se tiver configurado o backup ele assume; se não tem, ou está desativado, ele só avisa"). Com `INEMA_AGENTE_RESERVA` (painel, card do exb, Recursos, linha **Agente do v3**: outra conta do Claude ou Codex) e a reserva com cota, ela assume na hora. Sem reserva, o v3 avisa uma vez; pedido de produção fica guardado e roda sozinho quando a cota volta (reconfere a cada 30 min, desiste em 8 dias, `/cancelar N` tira); pergunta curta falha com o motivo.
+- Pedido que parou no meio retoma a própria conversa e recebe a ordem de conferir o que já saiu antes de repetir. Assunto novo no chat não espera pedido guardado.
+- **Erro do Codex com o motivo de verdade:** lê o `turn.failed` da saída, em vez do ruído de conectores do stderr. Recusa de cota do Codex grava a trava compartilhada (1 h).
+- O resumo de conversas paradas passa pela mesma trava de cota e pela mesma limpeza de ambiente dos agentes.
+
 ## 3.51.48 · 24/12/2026
 
 - Quadro **Claude e Codex**: tokens por conta (ontem, 7 dias, 30 dias, mês), dia a dia, VPS e valor equivalente em API do Claude. Lê `~/.local/share/inema/gasto-tokens.json`, medido 1×/dia pelo timer `gasto-tokens` (`~/projetos/wifi/gasto-tokens`). Mais de 30 h sem medir vira aviso.

@@ -4,6 +4,7 @@
 // terminar em promessa) — resposta local que promete ação sobe para o agente.
 import type { FilaSqlite } from '../fila/store.js';
 import type { Job } from '../fila/types.js';
+import { esperandoCota } from './espera-cota.js';
 
 /** Pergunta curta de andamento: "qual situação?", "e aí, terminou?", "como está o vídeo?". */
 const STATUS_RE = /(?<![\p{L}\p{N}])(situa[çc][ãa]o|status|andamento|progresso|terminou|acabou|j[áa] foi|ficou pronto|como (?:est[áa]|t[áa]|anda|vai)|cad[êe]|e a[íi])(?![\p{L}\p{N}])/iu;
@@ -48,7 +49,7 @@ export function textoSituacao(jobs: Job[], agora: number): string | null {
     const quem = NOMES[j.tarefa] ?? j.tarefa.replace(/^(agente|consulta):/, '');
     const estado = j.status === 'running' ? `rodando há ${minutos(agora - (j.iniciado_em ?? j.criado_em))}` : `na fila há ${minutos(agora - j.criado_em)}`;
     const p = pedidoDe(j);
-    return `• #${j.id} ${quem} — ${estado}${p ? `\n  pedido: "${p.slice(0, 100)}${p.length > 100 ? '…' : ''}"` : ''}`;
+    return `• #${j.id} ${quem} — ${esperandoCota(j) ? j.erro : estado}${p ? `\n  pedido: "${p.slice(0, 100)}${p.length > 100 ? '…' : ''}"` : ''}`;
   });
   return `📋 Situação agora (lida da fila, sem modelo):\n${linhas.join('\n')}\n\nAviso aqui quando terminar. /status <número> mostra o detalhe.`;
 }

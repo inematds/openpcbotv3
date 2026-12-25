@@ -13,6 +13,7 @@ import { abrirSomenteLeitura } from './bots.js';
 import type { DepsPainel } from '../tipos.js';
 import { lerFim, lerJson, lerTexto } from '../util.js';
 import { OPCOES_DECISAO } from '../../provedores/decisao.js';
+import { OPCOES_RESERVA_AGENTE } from '../../config/reserva-agente.js';
 
 export const QUARENTENA_LIMPAS = 10;
 // Janela longa: etapa semanal leva 10 semanas para somar 10 limpas; a troca não pode sair da janela antes.
@@ -241,7 +242,9 @@ function trocarRevisor(d: DepsPainel, motor: string, modelo: string, esforco: st
 // Recursos (Nei, 22/12/2026: "tanto imagem, vídeo, transcrição... são variável"; a segunda opção "tem de estar definida").
 // Grava INEMA_<RECURSO>_MOTOR/_MODELO/_RESERVA no modelos.env. Lista FECHADA de motor:modelo; reserva vazia = falhou, para e avisa.
 // IMAGEM não grava _MODELO: o modelo do Codex é INEMA_CODEX_IMAGEM (bloco Modelo do Codex). Escolher aqui é a aprovação de uso (Nei, 22/12/2026).
-const RECURSOS: Record<string, { nome: string; padrao: string; motores: string[]; reservas: string[]; nota: string }> = {
+const RECURSOS: Record<string, { nome: string; padrao: string; motores: string[]; reservas: string[]; nota: string; soReserva?: boolean }> = {
+  AGENTE: { nome: 'Agente do v3', padrao: 'motor e conta do v3', motores: ['motor e conta do v3'], reservas: OPCOES_RESERVA_AGENTE, soReserva: true,
+    nota: 'o principal é o motor e a conta escolhidos acima para o v3. Sem cota, a reserva assume o pedido; com "nenhuma", o v3 só avisa e guarda o pedido de produção até a cota voltar' },
   TRANSCRICAO: { nome: 'Transcrição', padrao: 'whisper-local:large-v3', motores: ['whisper-local:large-v3', 'groq:whisper-large-v3-turbo', 'groq:whisper-large-v3', 'gemini:gemini-transcribe-1'],
     reservas: ['whisper-local:large-v3', 'groq:whisper-large-v3-turbo', 'groq:whisper-large-v3', 'gemini:gemini-transcribe-1'], nota: 'inemavox, explicavideos, refazvideo, r7ex, rtex, rtexjp, cardshorts, promoavatar, reels, makeshorts e otimizevideo. Groq e Gemini são serviços externos: podem cobrar por uso e, na camada grátis do Gemini, o Google usa o áudio para melhorar os produtos dele' },
   IMAGEM: { nome: 'Imagem', padrao: 'codex', motores: ['codex'], reservas: ['agnes:agnes-image-2.1-flash', 'inemaimg:flux2-klein'], nota: 'o modelo do Codex fica no bloco Modelo do Codex. A reserva vale para a thumb do yt-pubx e as imagens sem texto do r7ex, explicavideos, promoavatar, reels e otimizevideo. Capa com manchete desenhada (r7ex, rtex, explicavideos) é só do Codex: falhou, para. A Agnes é serviço externo, sem custo; o inemaimg roda nesta máquina' },
@@ -274,7 +277,7 @@ function trocarRecurso(d: DepsPainel, id: string, principal: string, reserva: st
   if (!r || !r.motores.includes(principal) || (reserva !== '' && !r.reservas.includes(reserva))) return { status: 400, corpo: { erro: 'recurso fora da lista (recurso, motor ou reserva)' } };
   if (reserva === principal) return { status: 400, corpo: { erro: 'a reserva precisa ser diferente do principal' } };
   const [motor, modelo] = principal.split(':');
-  const erro = gravarModelosEnv(d, { [`INEMA_${id}_MOTOR`]: motor, ...(modelo ? { [`INEMA_${id}_MODELO`]: modelo } : {}), ...(r.reservas.length ? { [`INEMA_${id}_RESERVA`]: reserva } : {}) });
+  const erro = gravarModelosEnv(d, r.soReserva ? { [`INEMA_${id}_RESERVA`]: reserva } : { [`INEMA_${id}_MOTOR`]: motor, ...(modelo ? { [`INEMA_${id}_MODELO`]: modelo } : {}), ...(r.reservas.length ? { [`INEMA_${id}_RESERVA`]: reserva } : {}) });
   if (erro) return { status: 500, corpo: { erro } };
   return { status: 200, corpo: { ok: true, recurso: { nome: r.nome, principal, reserva: reserva || null } } };
 }

@@ -17,6 +17,7 @@ import { executarComando } from './comandos.js';
 import type { EntradaAgente } from './agente-cli.js';
 import type { Orquestrador } from './orquestrador.js';
 import { PREFIXO } from './quadro.js';
+import { esperandoCota } from './espera-cota.js';
 import { claudeResumidor, resumirSessoesParadas } from './resumo-sessao.js';
 
 export function criarTarefas(app: App, orq: () => Orquestrador): Record<string, Tarefa> {
@@ -31,7 +32,7 @@ export function criarTarefas(app: App, orq: () => Orquestrador): Record<string, 
     /** Mensagem de outro assunto que chegou com agente trabalhando: espera os jobs `apos` e então é roteada. */
     'apos-agente': async ({ job, fila, aindaNao }) => {
       const { m, apos, complemento } = JSON.parse(job.input) as { m: MensagemRecebida; apos: number[]; complemento?: { agente: string } };
-      const abertos = apos.map((id) => fila.obter(id)).filter((j): j is Job => !!j && (j.status === 'queued' || j.status === 'running'));
+      const abertos = apos.map((id) => fila.obter(id)).filter((j): j is Job => !!j && (j.status === 'queued' || j.status === 'running') && (!!complemento || !esperandoCota(j)));
       if (abertos.length) aindaNao(`esperando #${abertos.map((j) => j.id).join(', #')}`, 15);
       // Complemento: vai direto ao mesmo agente (o job do pedido já está na lane, à frente).
       if (complemento) await orq().despacharAgente(m, { rota: 'agente', agente: complemento.agente, tier: 'premium', motivo: 'complemento', consultar: [] }, '');

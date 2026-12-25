@@ -18,6 +18,7 @@ import { skillsCacheadas } from './skills.js';
 import { Geracoes, cancelarDoChat, lerModo } from './modo-fila.js';
 import { blocoPersonalidade } from './personalidade.js';
 import { PREFIXO, ehJobDeAgente, quadroDoChat } from './quadro.js';
+import { esperandoCota } from './espera-cota.js';
 import { agenteDo, complementoEspera, ehCancelar, jobAlvo, mesmoAssunto } from './triagem.js';
 import { deveEscalar, ehPerguntaStatus, jobsAbertos, REGRA_ROTA_DIRETA, textoSituacao } from './situacao.js';
 
@@ -185,6 +186,8 @@ export class Orquestrador {
         (id) => `↪️ Mesmo assunto do #${alvo.id}: vira o job #${id} (${agente}, mesma conversa) e roda logo depois dele.`);
       return;
     }
+    // Só há pedido guardado por falta de cota: assunto novo não espera por ele (pode levar dias).
+    if (abertos.every(esperandoCota)) { await this.responder(m); return; }
     const espera = app.fila.enfileirar({
       fila: 'io', kind: 'function', tarefa: 'apos-agente', input: JSON.stringify({ m, apos: abertos.map((j) => j.id) }),
       chat_id: numOuNull(m.chatId), max_tentativas: 1, flow_ref: chave,

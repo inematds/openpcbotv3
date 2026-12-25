@@ -12,6 +12,10 @@ export const COTA_PADRAO_S = 3600;   // recusa de cota sem horário legível
 export const LIMITE_CURTO_S = 300;   // 429 momentâneo (sem usage_limit_reached)
 
 export class CotaEsgotada extends Error {
+  /** O programa chegou a abrir: pode ter feito parte do trabalho. */
+  comecou = false;
+  /** Conversa em que parou, para retomar. */
+  sessao?: string;
   constructor(readonly motor: string, readonly ate?: number, readonly manual = false) {
     super(`${motor} sem cota (${manual ? 'bloqueio manual' : ate ? `até ${formatar(ate)}` : 'sem horário de volta'})`
       + ' — use /motor para trocar de assinatura ou aguarde');
@@ -104,6 +108,12 @@ export function cotaConferir(motor: string, env: NodeJS.ProcessEnv, agora = Date
   if (linha && linha.until > agora && !soltarSeSobra(poolDe(motor, env), linha.until, env, agora)) throw new CotaEsgotada(motor, linha.until);
 }
 
+/** A trava em vigor nesta conta, sem lançar. */
+export function travaAtual(motor: string, env: NodeJS.ProcessEnv, agora = Date.now() / 1000): CotaEsgotada | undefined {
+  try { cotaConferir(motor, env, agora); return undefined; }
+  catch (e) { if (e instanceof CotaEsgotada) return e; throw e; }
+}
+
 export function cotaRegistrar(motor: string, env: NodeJS.ProcessEnv, ate: number, agora = Date.now() / 1000): void {
   try {
     const db = abrir(env);
@@ -159,5 +169,17 @@ export function recusaCotaClaude(bruto: string | undefined, agora = Date.now() /
   if (!j || typeof j !== 'object' || j.is_error !== true) return undefined;
   if (j.api_error === 'usage_limit_reached') return horarioVolta(String(j.result ?? ''), agora) ?? agora + COTA_PADRAO_S;
   if (j.api_error_status === 429 || j.api_error_type === 'rate_limit_error') return agora + LIMITE_CURTO_S;
+  return undefined;
+}
+
+/**
+ * Recusa de cota do Codex: só evento de falha do JSONL (`turn.failed`/`error`), nunca texto do modelo. O `codex exec`
+ * não manda horário em formato fixo: vale o padrão de 1 h, e a conferência seguinte renova se ainda estiver sem cota.
+ * Sem amostra real guardada até 24/12/2026: a saída crua da próxima recusa fica em store/saidas para conferir.
+ */
+export function recusaCotaCodex(falha: { mensagem: string; codigo?: string } | undefined, agora = Date.now() / 1000): number | undefined {
+  if (!falha) return undefined;
+  if (falha.codigo === 'usage_limit_reached' || /^You've hit your usage limit\b/i.test(falha.mensagem)) return agora + COTA_PADRAO_S;
+  if (falha.codigo === 'rate_limit_exceeded') return agora + LIMITE_CURTO_S;
   return undefined;
 }

@@ -37,6 +37,10 @@ import { Prefs } from './config/prefs.js';
 import { Interruptores } from './orquestrador/interruptores.js';
 import { criarEntregador, criarTarefas } from './orquestrador/tarefas-fila.js';
 import { quadroDoChat } from './orquestrador/quadro.js';
+import { criarAdiarPorCota } from './orquestrador/espera-cota.js';
+import { agentesCacheados, type Agente } from './orquestrador/agentes.js';
+import { lerReservaAgente, reservaSePreciso } from './config/reserva-agente.js';
+import type { Perfil } from './fila/types.js';
 import { avisosAindaRodando } from './orquestrador/situacao.js';
 import type { Canal } from './bus/bus.js';
 import { redigir } from './canais/guarda.js';
@@ -107,11 +111,23 @@ async function main(): Promise<void> {
   // Workers: um por lane; agentes pela assinatura escolhida no perfil do job.
   const runnerClaude = comRepeticaoSemBloqueio(new ClaudeRunner({ binario: cfg.claudeBin, memoriaMax: cfg.agenteMemoriaMax, montarArgs: (ctx) => argumentosCli(cfg.claudeBin, ctx) }), log);
   const runnerCodex = new CodexRunner(cfg.codexBin, cfg.agenteMemoriaMax);
-  const promptDe = criarPromptDe({ sessoes: app.sessoes, claudeBin: cfg.claudeBin, perfilDe: (e, agente) => perfilAgente(app.prefs, e.chatId, agente), bloqueiaAgente: (id) => app.interruptores.bloqueiaAgente(id), quadro: (job) => quadroDoChat(fila, job.flow_ref, agora(), job.id) });
+  // Codex não aceita o MCP próprio de um agente: nesse caso não serve de reserva.
+  const reservaDe = (principal: Perfil, ag: Agente) => { const r = reservaSePreciso(principal, ag); return r?.perfil.motor === 'codex' && ag.mcpConfig ? undefined : r; };
+  const adiar = criarAdiarPorCota({
+    agora, log, reservaConfigurada: lerReservaAgente,
+    temReserva: (job, e) => {
+      const ag = agentesCacheados().find((a) => a.id === e.agente) ?? agentesCacheados().find((a) => a.id === 'lead')!;
+      const p = app.sessoes.perfilDoJob(job.id);
+      return !!p && !!reservaDe(p, ag);
+    },
+    guardarSessao: (id, s) => app.sessoes.gravarDoJob(id, s),
+    avisar: (e, texto) => { bus.emit('mensagem.enviar', { canal: (e.canal ?? 'telegram') as Canal, chatId: e.chatId, texto, traceId: e.traceId }); },
+  });
+  const promptDe = criarPromptDe({ sessoes: app.sessoes, claudeBin: cfg.claudeBin, perfilDe: (e, agente) => perfilAgente(app.prefs, e.chatId, agente), reservaDe, bloqueiaAgente: (id) => app.interruptores.bloqueiaAgente(id), quadro: (job) => quadroDoChat(fila, job.flow_ref, agora(), job.id) });
   const entregar = criarEntregador(app);
   const workers = FILAS.map((f) => new Worker(fila, {
     fila: f, dono: cfg.instancia, concorrencia: CONCORRENCIAS[f], leaseSegundos: 120,
-    tarefas, runners: { claude: app.gateway.runnerAssinatura(runnerClaude), codex: app.gateway.runnerAssinatura(runnerCodex) }, promptDe, log,
+    tarefas, runners: { claude: app.gateway.runnerAssinatura(runnerClaude), codex: app.gateway.runnerAssinatura(runnerCodex) }, promptDe, log, adiar,
     aoTerminar: entregar,
     redigir: (t) => redigir(t).texto,
     guardarSaidaBruta: (job, bruto) => { try { const p = resolve(RAIZ, 'store/saidas'); mkdirSync(p, { recursive: true }); const arq = resolve(p, `job-${job.id}.txt`); writeFileSync(arq, bruto); return arq; } catch { return undefined; } },

@@ -57,3 +57,13 @@ A execução no Claude consome a assinatura Claude; receber o contexto também c
 Antes de repetir um pedido com efeito externo, reconciliar o resultado: consultar identificador de publicação/envio/geração já iniciado, registrar a etapa concluída e retomar apenas o que falta. Se o resultado for incerto ou ambos os motores estiverem limitados, aguardar ou pedir intervenção. Retentativa sem essa conferência pode duplicar ações.
 
 Hoje o procedimento é manual: `/status <id>` → `/motor claude` ou `/motor codex` → `/job <id> <continuação>`. A etapa completa continua aguardando aprovação.
+
+## Conta sem cota (3.52.48)
+
+`INEMA_AGENTE_RESERVA` no `modelos.env` (painel, card do exb, Recursos): `claude:nei`, `claude:inematds`, `codex` ou vazio. Relido a cada pedido.
+
+| Situação | O que acontece |
+|---|---|
+| Reserva configurada e com cota | Assume o pedido na hora |
+| Sem reserva, pedido de produção | Avisa uma vez, guarda e roda quando a cota voltar |
+| Sem reserva, pergunta curta | Responde que está sem cota |

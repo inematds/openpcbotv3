@@ -17,3 +17,20 @@ export function interpretarSaidaCodex(bruto: string): SaidaCodex {
   if (!concluido || !texto.trim()) throw new Error('Codex: execução incompleta ou sem resposta final');
   return { texto: texto.trim(), sessionId, tokensIn: uso.input_tokens, tokensOut: uso.output_tokens, tokensCache: uso.cached_input_tokens };
 }
+
+/** Motivo real quando o `codex exec` sai com erro: vem no stdout (JSONL); o stderr abre com ruído de conectores. */
+export function falhaCodex(bruto: string | undefined): { mensagem: string; codigo?: string; sessao?: string; trabalhou: boolean } | undefined {
+  let mensagem = '', codigo: string | undefined, sessao: string | undefined, trabalhou = false;
+  for (const linha of (bruto ?? '').split('\n')) {
+    let e: Record<string, any>;
+    try { e = JSON.parse(linha); } catch { continue; }
+    if (!e || typeof e !== 'object') continue;
+    if (e.type === 'thread.started') sessao = e.thread_id;
+    if (String(e.type).startsWith('item.')) trabalhou = true;
+    if (e.type === 'turn.failed' || e.type === 'error') {
+      mensagem = String(e.error?.message ?? e.message ?? '').trim() || mensagem;
+      codigo = e.error?.code ?? e.code ?? codigo;
+    }
+  }
+  return mensagem ? { mensagem, codigo, sessao, trabalhou } : undefined;
+}
