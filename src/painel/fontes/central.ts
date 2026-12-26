@@ -60,6 +60,7 @@ const NOMES: [string, string, (g: J, t: J) => [string | number, string, string]]
   ['apis', 'Outras APIs', (g) => [g.hoje.reduce((a: number, x: J) => a + x.chamadas, 0), 'chamadas hoje', g.hoje.map((x: J) => `${x.provedor}: ${x.chamadas}`).join(', ')]],
   ['escada', 'Minha escada', (g) => [`${Math.round(Number(g.parcela_ia))}%`, 'conduzido pela IA', g.missao?.titulo ? `Missão: ${g.missao.titulo}` : '']],
   ['maquina', 'Máquina', (g) => [`${Math.round(g.memoria.disponivel_gb)} GB`, 'memória livre', `Disco em ${g.disco.usado_pct}%, ${pl(g.gpu_oom.ultimas_24h, 'falha', 'falhas')} de memória da GPU em 24 h`]],
+  ['temperatura', 'Temperatura', (g) => [g.agora_c == null ? '–' : `${g.agora_c} °C`, 'agora', `${g.pico ? `Pico de ${g.pico.c} °C em 24 h. ` : ''}${g.guarda.ativa === false ? 'Guarda de calor parada' : g.guarda.nivel ? 'Renders segurados pela guarda de calor' : 'Renders livres'}`]],
   ['vagas', 'Vagas', (g) => { const c = (g.classes ?? []).filter((x: J) => x.classe === 'gpu' || x.classe === 'render'); return [`${c.reduce((a: number, x: J) => a + x.ocupadas, 0)}/${c.reduce((a: number, x: J) => a + x.vagas, 0)}`, 'gpu e render', c.filter((x: J) => x.dono).map((x: J) => `${x.classe}: ${x.dono}`).join(', ')]; }],
   ['vps', 'VPS', (g) => [g.vps.length, 'acompanhadas', '']],
   ['sites', 'Sites', (g) => { const f = g.sites.filter((s: J) => !s.ok); if (!g.sites.length) return ['–', 'conferindo', '']; return [`${g.sites.length - f.length}/${g.sites.length}`, 'no ar', f.map((s: J) => s.url).join(', ')]; }],
@@ -84,6 +85,7 @@ export function sistemasCentral(p: Painel): SisCentral[] {
     let estado: SisCentral['estado'] = meus.some((a) => a.nivel === 'erro') ? 'erro' : meus.length ? 'aviso' : 'ok';
     if (id === 'producao' && g.dados.falhas?.length) estado = 'erro';
     if (estado === 'ok' && id === 'vagas' && (g.dados.classes ?? []).some((c: J) => c.ocupadas)) estado = 'rodando';
+    if (estado === 'ok' && id === 'temperatura') estado = g.dados.estado;
     return { id, nome, estado, n, frase };
   });
 }
@@ -125,7 +127,7 @@ export async function montarCentral(d: DepsPainel, p: Painel) {
     pendentes: itens.filter((i) => i.tipo === 'pendencia').map((i) => String(i.texto)),
     perguntas: textos('pergunta'), oks: textos('ok'), esperas: textos('espera'), avisos: cr.avisos ?? [],
     pendencias: dados('pendencias').abertas ?? 0, interrompidos: (dados('terminais').interrompidos ?? []).length, vivos: (dados('terminais').vivos ?? []).length,
-    maquina: dados('maquina').memoria ? dados('maquina') : null, vagas: dados('vagas').classes ?? [], publicados: dados('publicacao').hoje ?? 0,
+    maquina: dados('maquina').memoria ? dados('maquina') : null, temperatura: dados('temperatura').limites ? dados('temperatura') : null, vagas: dados('vagas').classes ?? [], publicados: dados('publicacao').hoje ?? 0,
     quarentena: mo.reduce((a, m) => a + m.quarentena.length, 0), quar_sis: mo.filter((m) => m.quarentena.length).length, alertas: p.alertas.length, sis: sistemasCentral(p),
   };
 }

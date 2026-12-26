@@ -33,7 +33,7 @@ describe('tela Central', () => {
   it('fonte ausente vira "sem leitura", sem derrubar a tela', async () => {
     const c = await montarCentral(deps(mkdtempSync(join(tmpdir(), 'central-'))), vazio);
     expect(c.ok).toBe(false);
-    expect(c.sis.length).toBe(25);
+    expect(c.sis.length).toBe(26);
     expect(c.sis.every((s) => s.estado === 'semdados')).toBe(true);
   });
   it('produção com falha aparece como erro', () => {

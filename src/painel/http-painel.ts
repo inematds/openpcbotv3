@@ -25,7 +25,7 @@ import { jarvisHtml } from './tela/jarvis.js';
 import { PAINEL_HTML } from './tela/pagina.js';
 import type { DepsPainel } from './tipos.js';
 
-const GRUPOS = new Set(['maquina', 'bots', 'producao', 'publicacao', 'creditos', 'sites', 'vagas', 'radar', 'escada', 'tendencias', 'pay', 'inemapro', 'portal', 'terminais', 'esperando', 'vps', 'apis', 'v3', 'inemaccbot', 'v2']);
+const GRUPOS = new Set(['maquina', 'temperatura', 'bots', 'producao', 'publicacao', 'creditos', 'sites', 'vagas', 'radar', 'escada', 'tendencias', 'pay', 'inemapro', 'portal', 'terminais', 'esperando', 'vps', 'apis', 'v3', 'inemaccbot', 'v2']);
 
 function json(res: ServerResponse, status: number, body: unknown): void {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });

@@ -1,5 +1,11 @@
 # CHANGELOG — openpcbotv3
 
+## 3.54.53 · 26/12/2026
+
+- **Card Temperatura no Jarvis e na Central** (Nei, 26/12: "um card para monitorar a temperatura dos servidores, atual e em linha"). Mostra o sensor mais quente agora, a linha das últimas 24 h (máxima de cada 5 min), o pico, a placa de vídeo e se a guarda de calor está segurando os renders. Fica laranja em 92 °C e vermelho em 97 °C.
+- Lê os sensores na hora e o registro por minuto do `temperatura.timer` (projeto wifi). Não avisa no v3: quem avisa é a guarda. As 7 VPS são máquinas virtuais, sem sensor, e a tela diz isso.
+- O número da versão na tela tinha ficado em 3.54.51.
+
 ## 3.54.52 · 25/12/2026
 
 - **Codex no limite do plano aparece no painel** (Nei, 25/12: "pq sumiu o inematec do codex"): o cartão mostra "Limite atingido, 100%" e a hora de volta, em vez de ficar sem barra.

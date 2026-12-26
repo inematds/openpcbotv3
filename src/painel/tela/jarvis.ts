@@ -1,5 +1,6 @@
 import { PWA_HEAD } from '../pwa.js';
 import { JARVIS_EXTRA_JS } from './jarvis-extra.js';
+import { JARVIS_TEMP_JS } from './jarvis-temp.js';
 // Versão JARVIS do painel (3.14.7): o visual HUD do kit jarvis-painel (núcleo com
 // anéis, partida "bom dia", voz em português, barra de comando) com os dados de
 // verdade do /api/painel. Mesmo login e mesmas rotas de dados do painel clássico;
@@ -221,6 +222,7 @@ var FRASE={
 function sistemas(){var al=alertasAbertos();return Object.keys(NOMES).map(function(nome){var g=D.grupos[nome],st=estadoGrupo(nome,g,al),fr;
   try{fr=g&&g.ok?FRASE[nome](g.dados||{}):(g&&g.erro)||'fonte ausente'}catch(e){fr='não consegui ler: '+e.message}
   if(st==='ok'&&nome==='vagas'&&g&&g.dados&&(g.dados.classes||[]).some(function(c){return c.ocupadas}))st='rodando';
+  if(st==='ok'&&nome==='temperatura')st=(g.dados||{}).estado||'semdados';
   return{nome:nome,estado:st,frase:fr}})}
 function esperando(){var it=(D.grupos.esperando&&D.grupos.esperando.ok&&D.grupos.esperando.dados.itens)||[],vistos={},out=[];
   it.concat(D.alertas||[]).forEach(function(x){var k=idAlerta(x);if(vistos[k])return;vistos[k]=1;if(x.desde)DESDE[k]=x.desde;out.push({id:k,texto:x.texto,nivel:x.nivel||'info',tipo:x.tipo||'alerta',desde:x.desde})});
@@ -456,7 +458,7 @@ function desenhar(){if(!D)return;var c=contagem(),sis=sistemas(),ordem={erro:0,a
   if(MODO!=='lista'){var hv=MODO==='icones'?icones():graficos();if($('vis').dataset.h!==hv){$('vis').innerHTML=hv;$('vis').dataset.h=hv}}
   $('ver').textContent='v'+D.versao+' · leitura '+hm(D.gerado_em);
   $('subSis').textContent=c.total+' sistemas · '+c.ok+' ok'+(c.erros?' · '+plural(c.erros,'erro','erros'):'')+(c.avisos?' · '+plural(c.avisos,'aviso','avisos'):'');
-  $('listaSis').innerHTML=sis.slice().sort(function(a,b){return ordem[a.estado]-ordem[b.estado]}).map(function(s){return'<li data-det="sis:'+s.nome+'" tabindex="0"><span class="ponto '+s.estado+'" aria-hidden="true"></span><span class="nome">'+esc(NOMES[s.nome])+'</span><span class="rot '+s.estado+'">'+ROT[s.estado]+'</span><span class="acao">'+esc(s.frase)+'</span></li>'}).join('');
+  $('listaSis').innerHTML=sis.slice().sort(function(a,b){return ordem[a.estado]-ordem[b.estado]}).map(function(s){return'<li data-det="sis:'+s.nome+'" tabindex="0"><span class="ponto '+s.estado+'" aria-hidden="true"></span><span class="nome">'+esc(NOMES[s.nome])+'</span><span class="rot '+s.estado+'">'+ROT[s.estado]+'</span><span class="acao">'+esc(s.frase)+'</span>'+(s.nome==='temperatura'?tpLista():'')+'</li>'}).join('');
   $('listaSes').innerHTML=sesJ().map(function(t){var r=t.retrato||{},rec=Date.now()/1000-atS(t)<120;return'<li data-det="term:'+esc(t.session_id)+'" tabindex="0"><span class="ponto '+(rec?'rodando':'')+'" aria-hidden="true"></span><span class="nome">'+emoS(t)+' '+esc(projS(t))+(t.tmux?' · tmux':'')+'</span><span class="rot">'+(r.ctx_pct!=null?'ctx '+r.ctx_pct+'%':'')+'</span><span class="acao">'+esc(subS(t))+'</span></li>'}).join('')||'<li><span></span><span class="acao">nenhuma sessão aberta</span></li>';
   var tm=(D.grupos.producao&&D.grupos.producao.dados&&D.grupos.producao.dados.timers)||[],agora=Date.now()/1000;
   $('listaTim').innerHTML=tm.filter(function(t){return t.proxima&&t.proxima>agora-60&&!/watchdog|vigia|ocioso|^continua$|-producao$/.test(t.unidade)}).sort(function(a,b){return a.proxima-b.proxima}).slice(0,8).map(function(t){return'<li data-det="sis:producao" tabindex="0"><span class="ponto info" aria-hidden="true"></span><span class="nome">'+esc(t.unidade)+'</span><span class="rot">'+hm(t.proxima)+'</span><span class="acao">última: '+esc(t.ultima?ha(t.ultima):'ainda não rodou')+'</span></li>'}).join('')||'<li><span></span><span class="acao">nenhum timer à vista</span></li>';
@@ -601,7 +603,7 @@ async function partida(){await ler();var c=D?contagem():null;
   var hs=decodeURIComponent(location.hash.slice(1));if(/^(sis|term):[\w-]+$/.test(hs))abrirDet(hs);
   if(D)falar(saudacao()+', '+NOME+'. '+(c.erros?plural(c.erros,'erro pedindo','erros pedindo')+' atenção.':'Sistemas no ar.'),'online');
   setInterval(ler,15000)}
-`+JARVIS_EXTRA_JS+String.raw`
+`+JARVIS_EXTRA_JS+JARVIS_TEMP_JS+String.raw`
 partida();
 })();`;
 

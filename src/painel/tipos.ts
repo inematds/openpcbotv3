@@ -52,6 +52,9 @@ export interface Caminhos {
   rede: string;
   uso: string;
   gasto: string;
+  /** CSV por dia do temperatura.timer e log da guarda de calor. */
+  temperaturas: string;
+  sensores: string;
 }
 
 /** Toda pasta ~/.codex ou ~/.codex-<nome> com login (auth.json) é uma conta (Nei, 01/12: o inematec, ~/.codex-tec, não tinha card). */
@@ -106,6 +109,8 @@ export function caminhosPadrao(home = homedir(), raizBot = process.cwd()): Camin
     rede: process.env.REDE_JSON || h('.local/share/inema/rede.json'),
     uso: process.env.USO_INEMA_JSON || h('.local/share/inema/uso-inema.json'),
     gasto: process.env.GASTO_TOKENS_JSON || h('.local/share/inema/gasto-tokens.json'),
+    temperaturas: h('projetos/wifi/logs/temperatura'),
+    sensores: '/sys/class/thermal',
   };
 }
 
@@ -147,7 +152,7 @@ export function depsPadrao(p: Partial<DepsPainel> & { versao: string; concorrenc
   };
 }
 
-export type NomeGrupo = 'maquina' | 'bots' | 'producao' | 'publicacao' | 'creditos' | 'sites' | 'vagas' | 'radar' | 'escada' | 'tendencias' | 'pay' | 'inemapro' | 'portal' | 'terminais' | 'esperando' | 'vps' | 'apis' | 'v3' | 'inemaccbot' | 'v2' | 'relatorios' | 'zelador' | 'vigias' | 'enginebridge' | 'agendados' | 'motores' | 'pendencias';
+export type NomeGrupo = 'maquina' | 'bots' | 'producao' | 'publicacao' | 'creditos' | 'sites' | 'vagas' | 'radar' | 'escada' | 'tendencias' | 'pay' | 'inemapro' | 'portal' | 'terminais' | 'esperando' | 'vps' | 'apis' | 'v3' | 'inemaccbot' | 'v2' | 'relatorios' | 'zelador' | 'vigias' | 'enginebridge' | 'agendados' | 'motores' | 'pendencias' | 'temperatura';
 
 export interface Grupo<T = Record<string, unknown>> {
   ok: boolean;
