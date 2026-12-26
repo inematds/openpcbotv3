@@ -8,6 +8,7 @@ import type { Painel } from '../agregador.js';
 import type { DepsPainel } from '../tipos.js';
 import { lerTexto } from '../util.js';
 import { execucoesRecentes, VOZES } from './motores.js';
+import { coletarRodando } from './rodando.js';
 
 type J = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 export interface SisCentral { id: string; nome: string; estado: 'ok' | 'erro' | 'aviso' | 'rodando' | 'semdados'; n: [string | number, string]; frase: string }
@@ -129,5 +130,6 @@ export async function montarCentral(d: DepsPainel, p: Painel) {
     pendencias: dados('pendencias').abertas ?? 0, interrompidos: (dados('terminais').interrompidos ?? []).length, vivos: (dados('terminais').vivos ?? []).length,
     maquina: dados('maquina').memoria ? dados('maquina') : null, temperatura: dados('temperatura').limites ? dados('temperatura') : null, vagas: dados('vagas').classes ?? [], publicados: dados('publicacao').hoje ?? 0,
     quarentena: mo.reduce((a, m) => a + m.quarentena.length, 0), quar_sis: mo.filter((m) => m.quarentena.length).length, alertas: p.alertas.length, sis: sistemasCentral(p),
+    rodando: await coletarRodando(d, p).catch(() => null),
   };
 }

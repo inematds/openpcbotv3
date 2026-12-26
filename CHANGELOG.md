@@ -1,5 +1,9 @@
 # CHANGELOG — openpcbotv3
 
+## 3.54.55 · 26/12/2026
+
+- **Menu Rodando na Central** (Nei, 26/12: "saber o que temos de vigias ou de sistemas rodando, com ou sem os terminais abertos"). Mostra os trabalhos em andamento, quem está chamando Claude ou Codex, as vigias agrupadas pelo que esperam, terminais abertos e fechados, o que parou com erro em 24 h e os serviços sempre ligados. Só leitura: não abre nem encerra nada, e não mostra a linha de comando.
+
 ## 3.54.54 · 26/12/2026
 
 - **Temperatura no card Máquina** (Nei, 26/12), ao lado de memória, disco e carga: três cards nos Ícones (Memória, Disco, Temperatura), anel nos Gráficos, linha da Lista e detalhe do Jarvis; anel e resumo também na Central.

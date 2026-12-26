@@ -193,6 +193,8 @@ a.btn{color:inherit;text-decoration:none;display:inline-flex;gap:8px;align-items
 .qs{display:flex;flex-wrap:wrap;gap:4px}.qs i{width:13px;height:13px;border-radius:3px;background:var(--claude)}.qs i.codex{background:var(--codex)}.qs i.q{box-shadow:0 0 0 2px var(--bg),0 0 0 3px var(--txt)}
 .srv{display:flex;gap:4px;align-items:baseline;font-size:14px;background:var(--card);border-radius:10px;padding:10px 12px;border:1px solid var(--line)}
 
+.rodl,details.mais ul.rodl{list-style:none;margin:8px 0 0;padding:0;font-size:14px;color:var(--txt);max-height:420px;overflow:auto}.rodl li{display:flex;justify-content:space-between;gap:14px;padding:8px 2px;border-top:1px solid var(--line)}.rodl li:first-child{border-top:0}.rodl li>span:first-child{min-width:0;overflow-wrap:anywhere}
+
 /* Rascunho */
 .barra{position:fixed;left:216px;right:0;bottom:0;background:var(--alto);border-top:2px solid var(--acao);padding:12px 32px;display:flex;gap:14px;align-items:center;z-index:10}
 .barra[hidden]{display:none}.barra p{flex:1;min-width:0}
@@ -378,6 +380,7 @@ let aba='geral',sel=null;
 const PAG=[
 ['agora','Agora','agora','Acompanhar'],['visual','Visual','visual','Acompanhar'],
 ['producao','Produção','producao','Acompanhar','Produção','O que rodou hoje, o que vem a seguir e o que está nas filas.'],
+['rodando','Rodando','gira','Acompanhar','O que está rodando','Trabalhos, vigias e terminais desta máquina, mesmo com a janela fechada.'],
 ['esperando','Esperando você','pendencias','Acompanhar','Esperando você','Perguntas, aprovações e trabalhos parados.'],
 ['sistemas','Sistemas','sistemas','Acompanhar'],
 ['geral','Visão geral','ajuste','Reconfigurar o exb','Configuração do exb','Tudo o que está valendo, desenhado. Clique em Mudar para trocar.'],
@@ -395,7 +398,24 @@ const PAG=[
 ['preferencias','Este painel','ajuste','Máquina e painel','Este painel','']];
 const ABAS=PAG.filter(p=>!['agora','visual','sistemas'].includes(p[0]));
 const proto=()=>`<div class="proto" id="lido">Leitura das ${hora(D.em)}. <button class="btn nu" style="min-height:30px;padding:2px 8px" data-a="reler">Atualizar</button> <a href="${CCC}" style="color:var(--txt)">Painel Jarvis</a></div>`;
-function motores(){const p=PAG.find(x=>x[0]===aba);return`<div class="topo"><div><h1>${p[4]}</h1>${p[5]?`<p class="mut">${p[5]}</p>`:''}</div>${proto()}</div><div id="aba">${({geral,preferencias,mapa,niveis,papeis,recursos,etapas,contas:telaContas,servicos,historico,producao,esperando,quarentena,vagas:telaVagas,avisos:telaAvisos})[aba]()}</div>`}
+function motores(){const p=PAG.find(x=>x[0]===aba);return`<div class="topo"><div><h1>${p[4]}</h1>${p[5]?`<p class="mut">${p[5]}</p>`:''}</div>${proto()}</div><div id="aba">${({geral,preferencias,mapa,niveis,papeis,recursos,etapas,contas:telaContas,servicos,historico,producao,esperando,rodando,quarentena,vagas:telaVagas,avisos:telaAvisos})[aba]()}</div>`}
+// Listas abertas pelo clique continuam abertas quando a tela se atualiza sozinha.
+const detAb=new Set();document.addEventListener('toggle',ev=>{const k=ev.target.dataset&&ev.target.dataset.det;if(k)ev.target.open?detAb.add(k):detAb.delete(k)},true);
+const ha=t=>{if(!t)return'';const m=Math.max(0,Math.round((D.em-t)/60));return m<60?m+' min':m<2880?Math.round(m/60)+' h':Math.round(m/1440)+' dias'};
+function rodando(){const r=D.rodando;if(!r||!r.lido)return'<p class="mut">Não consegui ler os trabalhos desta máquina agora. Tente Atualizar.</p>';
+ const nesp=r.esperando.reduce((a,g)=>a+g.itens.length,0),li=(n,d,q)=>`<li><span><b>${esc(n)}</b>${d?`<br><span class="mut peq">${esc(d)}</span>`:''}</span><span class="mut num" style="white-space:nowrap">${q}</span></li>`,
+  bl=(k,t,n,h)=>`<details class="mais" data-det="${esc(k)}"${detAb.has(k)?' open':''}><summary><span>${t}</span><span class="num mut">${n}</span></summary>${h}</details>`,lista=h=>`<ul class="rodl">${h}</ul>`,
+  iap={};r.ias.forEach(x=>{const k=x.motor+'|'+(x.projeto||'sem projeto');(iap[k]=iap[k]||{m:x.motor,p:x.projeto||'sem projeto',n:0,d:x.desde}).n++;iap[k].d=Math.min(iap[k].d,x.desde)});
+ const num=(v,t,n)=>`<div class="cx" style="padding:12px 14px;gap:10px"><b class="num" style="font:700 24px/1 Sora${n&&v?`;color:var(--${n})`:''}">${v}</b><span class="peq mut">${t}</span></div>`;
+ return`<div class="trio">${num(r.trabalhos.length,'trabalhos agora')}${num(r.ias.length,'chamadas de IA agora')}${num(nesp,'vigias esperando')}${num(r.abertos.length,'terminais abertos')}${num(r.ruins.length,'pararam com erro','bad')}</div>
+ <div class="duas sec"><section><h2>Trabalhando agora</h2>${r.trabalhos.length?lista(r.trabalhos.map(x=>li(x.nome,[x.tipo,x.detalhe].filter(Boolean).join(': '),'há '+ha(x.desde))).join('')):'<p class="mut">Nenhum trabalho rodando.</p>'}</section>
+ <section><h2>Quem está usando a IA</h2>${r.ias.length?lista(Object.values(iap).map(x=>li(x.p,PLAT[x.m]+(x.n>1?`, ${x.n} chamadas`:''),'há '+ha(x.d))).join('')):'<p class="mut">Nenhuma chamada automática agora.</p>'}
+ <h2 style="margin-top:26px">Bots</h2>${lista(li('Bot v3',`${r.bots.v3.rodando} rodando, ${r.bots.v3.fila} na fila`,'')+li('inemaccbot',`${pl(r.bots.inemaccbot.fluxos,'fluxo aberto','fluxos abertos')}, ${r.bots.inemaccbot.ok} esperando seu OK`,''))}</section></div>
+ <section class="sec"><h2>Vigias esperando</h2><p class="mut">Cada um segue sozinho quando chegar o que espera. Não dependem de terminal aberto.</p>${r.esperando.map(g=>bl('esp:'+g.espera,esc(g.espera),g.itens.length,lista(g.itens.map(x=>li(x.titulo,x.id+(x.nota?` (${x.nota})`:''),'há '+ha(x.desde))).join('')))).join('')||'<p class="mut">Nenhum.</p>'}</section>
+ <div class="duas sec"><section><h2>Terminais abertos</h2>${r.abertos.length?lista(r.abertos.map(x=>li(x.nome,[x.projeto,x.modelo].filter(Boolean).join(', '),x.visto?'usado há '+ha(x.visto):'há '+ha(x.desde))).join('')):'<p class="mut">Nenhum.</p>'}</section>
+ <section><h2>Terminais fechados</h2><p class="mut peq">Conversas que fecharam sem encerrar, dos últimos 7 dias. Dá para retomar. No total são ${r.fechados_total}.</p>${r.fechados.length?lista(r.fechados.map(x=>li(x.nome,[x.projeto,x.modelo].filter(Boolean).join(', '),'há '+ha(x.visto||x.desde))).join('')):'<p class="mut">Nenhum nesta semana.</p>'}</section></div>
+ <section class="sec"><h2>Pararam com erro</h2>${r.ruins.length?lista(r.ruins.map(x=>li(x.nome,x.motivo,x.quando?'há '+ha(x.quando):'')).join('')):'<p class="mut">Nenhum.</p>'}</section>
+ <section class="sec">${bl('ligados','Serviços sempre ligados',r.ligados.length,lista(r.ligados.map(x=>li(x.nome,x.descricao,'')).join('')))}</section>`}
 const ESTF={feito:'feitos',na_x3:'na fila do x3',movido_x3:'passados ao x3',pendente:'pendentes',erro:'com erro',falhou:'com erro',retirado:'retirados',removido:'removidos'};
 function producao(){const vem=D.timers.filter(t=>t.proxima).sort((a,b)=>a.proxima-b.proxima);
  return`<section><h2>O dia em linha</h2><div class="rol">${linha()}</div></section>
