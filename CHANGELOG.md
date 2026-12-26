@@ -1,5 +1,9 @@
 # CHANGELOG — openpcbotv3
 
+## 3.54.57 · 26/12/2026
+
+- **Ícone da Central na aba do navegador** (Nei, 26/12), diferente do Jarvis e do Mosaico.
+
 ## 3.54.56 · 26/12/2026
 
 - **Menu Limites de uso na Central** (Nei, 26/12: "um lugar para eu mexer nesses números e ligar ou desligar"). Liga e desliga a troca automática de conta, muda os números (90% avisa, 98% troca), escolhe se trabalho longo espera, se pode passar de um motor para o outro e se volta sozinho. Mostra o uso de cada conta e o que já aconteceu. Quem age é o `scripts/chaveamento` do enginebridge.

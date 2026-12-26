@@ -25,6 +25,7 @@ describe('tela Central', () => {
     expect(js).toMatch(/'X-Painel':'1'/);
     expect(js).not.toMatch(/fetch\('https?:/);
     expect(JARVIS_HTML).toContain('href="/central"');
+    expect(CENTRAL_HTML).toMatch(/<link rel="icon" type="image\/svg\+xml" href="data:image\/svg\+xml,/);
   });
   it('lê as etapas de um ia.yaml e ignora o resto', () => {
     expect(etapasIaYaml('api:\n  autorizada: false\netapas:\n  roteiro: # x\n    motor: codex\n    modelo: EXECUTOR # y\n  capa:\n    motor: claude\noutro:\n  z:\n    motor: codex\n'))
