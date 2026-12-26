@@ -1,5 +1,9 @@
 # CHANGELOG — openpcbotv3
 
+## 3.54.54 · 26/12/2026
+
+- **Temperatura no card Máquina** (Nei, 26/12), ao lado de memória, disco e carga: três cards nos Ícones (Memória, Disco, Temperatura), anel nos Gráficos, linha da Lista e detalhe do Jarvis; anel e resumo também na Central.
+
 ## 3.54.53 · 26/12/2026
 
 - **Card Temperatura no Jarvis e na Central** (Nei, 26/12: "um card para monitorar a temperatura dos servidores, atual e em linha"). Mostra o sensor mais quente agora, a linha das últimas 24 h (máxima de cada 5 min), o pico, a placa de vídeo e se a guarda de calor está segurando os renders. Fica laranja em 92 °C e vermelho em 97 °C.

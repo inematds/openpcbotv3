@@ -44,13 +44,17 @@ describe('temperatura', () => {
     expect((await coletarTemperatura(deps([], {}))).ausentes).toContain('registro de temperatura');
   });
   it('Jarvis: desenha a linha, interrompe no buraco e aguenta fonte vazia', () => {
-    const f = new Function('DADOS', `var D={},LS={},NOMES={},GLIFO={},EXPLICA={},FRASE={},DET={};function n(v){return String(v)}function hm(){return'01:00'}function quando(){return'x'}function esc(s){return String(s)}function lnt(a,b){return a+b}function bloco(a,b){return a+b}function dg(){return DADOS}function numero(){return['','']}function graficos(){return'RESTO'}\n${JARVIS_TEMP_JS}\nreturn{l:tpLinha,g:graficos,n:numero,f:FRASE,d:DET}`);
+    const f = new Function('DADOS', `var D={},LS={},NOMES={},GLIFO={},EXPLICA={},FRASE={},DET={};function n(v){return String(v)}function hm(){return'01:00'}function quando(){return'x'}function esc(s){return String(s)}function lnt(a,b){return a+b}function bloco(a,b){return a+b}function dg(){return DADOS}function anel(p,r,g,c){return r+c}function alertasAbertos(){return[{grupo:'maquina',chave:'disco:raiz',nivel:'erro'}]}function numero(){return['','']}function graficos(){return'RESTO'}\n${JARVIS_TEMP_JS}\nreturn{i:icMaquina,m:function(){return[tpCurta(),tpAnel(),tpBloco()]},l:tpLinha,g:graficos,n:numero,f:FRASE,d:DET}`);
     const t = Math.floor(Date.now() / 1000), d = { agora_c: 93, estado: 'aviso', limites: { quente: 92 }, pico: { c: 95, em: t }, hist: [[t - 9000, 80], [t - 8700, 90], [t - 600, 93], [t - 300, 91]], guarda: { ativa: true, nivel: 1, desde: t, pausas_24h: 3 }, sem_sensor: ['VPS1', 'VPS7'], min_quente: 60 };
     const c = f(d); const path = /<path d="([^"]+)"/.exec(c.l(d, true))![1];
     expect(path.match(/M/g)?.length).toBe(2); expect(path).not.toContain('NaN');
     expect(c.g()).toContain('93 °C'); expect(c.g()).toContain('RESTO'); expect(c.n('temperatura')[0]).toBe('93 °C');
     expect(c.f.temperatura(d)).toContain('renders segurados'); expect(c.d.temperatura(d)).toContain('VPS1 a VPS7');
-    expect(f(null).g()).toBe('RESTO');
+    expect(c.m()[0]).toBe(' · 93 °C'); expect(c.m()[1]).toBe('temperatura93 °C'); expect(c.m()[2]).toContain('agora93 °C');
+    const ic = f({ ...d, memoria: { disponivel_gb: 96, total_gb: 119 }, disco: { usado_pct: 93, livre_gb: 280 } }).i({}) as string;
+    expect([...ic.matchAll(/class="ic (\w+)"/g)].map((x) => x[1])).toEqual(['ok', 'erro', 'aviso']); expect(ic).toContain('93%');
+    expect(f(null).i({}).match(/semdados/g)).toHaveLength(3);
+    expect(f(null).m()).toEqual(['', '', '']); expect(f(null).g()).toBe('RESTO');
     expect(c.l({ hist: [] }, true)).toContain('sem registro');
   });
 });

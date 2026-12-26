@@ -19,6 +19,18 @@ function tpLinha(d,alta){var W=600,H=alta?150:44,hi=d.hist||[],fim=Date.now()/10
   s+='</svg>';if(!alta)return s;
   var e='';for(var i=0;i<=4;i++)e+='<span>'+(i===4?'agora':hm(ini+i*21600))+'</span>';
   return s+'<div style="display:flex;justify-content:space-between;font:11px var(--mono);color:var(--mut);margin-top:3px">'+e+'</div><small style="font-size:11px;color:var(--mut)">escala de 40 a 100 °C · tracejado = '+q+' °C, a guarda segura os renders</small>'}
+// No card Máquina, ao lado de memória, disco e carga (Nei, 26/12). Sem leitura, não inventa valor.
+function tpCurta(){var d=dg('temperatura');return d&&d.agora_c!=null?' · '+d.agora_c+' °C':''}
+function tpAnel(){var d=dg('temperatura');return d&&d.agora_c!=null?anel(d.agora_c,'temperatura','temperatura',d.agora_c+' °C',d.estado==='erro'?'#ff5d6c':d.estado==='aviso'?'#ffb020':'#5fe3ff'):''}
+function tpBloco(){var d=dg('temperatura');return d&&d.agora_c!=null?bloco('Temperatura',lnt('agora',d.agora_c+' °C',d.estado==='erro'?'erro':d.estado==='aviso'?'aviso':'')+(d.pico?lnt('pico em 24 h',d.pico.c+' °C '+tpHm(d.pico.em)):'')):''}
+// Ícones: a Máquina vira três cards lado a lado, Memória, Disco e Temperatura (Nei, 26/12: "pode ser 3 cards").
+// Alerta de disco pinta o Disco; os outros da máquina (memória, GPU, reinício) pintam a Memória.
+function icMaquina(s){var d=dg('maquina')||{},m=d.memoria,k=d.disco,t=dg('temperatura'),al=alertasAbertos().filter(function(a){return a.grupo==='maquina'&&a.quadro!==false}),
+    cor=function(f){var l=al.filter(f);return l.some(function(a){return a.nivel==='erro'})?'erro':l.length?'aviso':'ok'},disco=function(a){return/^disco:/.test(a.chave||'')},
+    ic=function(est,det,gl,v,sub,nome){return'<button type="button" class="ic '+est+'" data-det="sis:'+det+'" title="'+esc(nome+': '+v+' '+sub)+'"><span class="gl" aria-hidden="true">'+gl+'</span><b>'+esc(v)+'</b><small>'+esc(sub)+'</small><i>'+esc(nome)+'</i></button>'};
+  return ic(m?cor(function(a){return!disco(a)}):'semdados','maquina','⚙',m?n(m.disponivel_gb,0)+' GB':'–',m?'livres de '+n(m.total_gb,0):'sem leitura','Memória')
+    +ic(k?cor(disco):'semdados','maquina','⛁',k?n(k.usado_pct,0)+'%':'–',k?n(k.livre_gb,0)+' GB livres':'sem leitura','Disco')
+    +ic(t?t.estado:'semdados','temperatura','♨',t&&t.agora_c!=null?t.agora_c+' °C':'–',t&&t.pico?'pico '+t.pico.c+' °C':'sem leitura','Temperatura')}
 function tpLista(){var d=dg('temperatura');return d&&(d.hist||[]).length>1?'<span class="acao">'+tpLinha(d,false)+'</span>':''}
 var graficosTemp=graficos;
 graficos=function(){var d=dg('temperatura');return(d?'<h3>Temperatura do servidor</h3><div class="gbox" data-det="sis:temperatura" tabindex="0"><p style="margin:2px 0 6px;font-size:12px;color:var(--mut)"><b style="font:700 26px var(--mono);color:'+(d.estado==='erro'?'var(--erro)':d.estado==='aviso'?'var(--alerta)':'var(--gelo)')+'">'+(d.agora_c==null?'–':d.agora_c+' °C')+'</b> '+esc((d.pico?'pico '+d.pico.c+' °C '+tpHm(d.pico.em)+' · ':'')+tpGuarda(d))+'</p>'+tpLinha(d,true)+'</div>':'')+graficosTemp()};
