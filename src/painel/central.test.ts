@@ -51,6 +51,17 @@ describe('tela Central', () => {
     expect(await ler()).toMatch(/INEMA_TRADUCAO_CLAUDE_DIR=\n/);
     for (const conta of ['tec', '../x', 'constructor']) expect((await trocarMotor(deps(h), JSON.stringify({ ...b, conta }))).status).toBe(400);
   });
+  it('limites de uso: lê o padrão, grava só valor válido e mostra a situação do vigia', async () => {
+    const { readFileSync, existsSync } = await import('node:fs');
+    const h = mkdtempSync(join(tmpdir(), 'central-')), arq = join(h, '.config/inema/chaveamento.json'); mkdirSync(join(h, '.config/inema'), { recursive: true });
+    expect((await montarCentral(deps(h), vazio)).limites).toMatchObject({ cfg: { ligado: false, aviso_pct: 90, troca_pct: 98 }, em: null, contas: [] });
+    const b = { acao: 'chaveamento', ligado: true, aviso_pct: 85, troca_pct: 95, longos: 'segurar', outro_motor: false, voltar: true };
+    for (const ruim of [{ aviso_pct: 95 }, { aviso_pct: 49 }, { troca_pct: 101 }, { aviso_pct: '85' }, { aviso_pct: 85.5 }, { ligado: 'sim' }, { longos: 'x' }, { voltar: undefined }]) expect((await trocarMotor(deps(h), JSON.stringify({ ...b, ...ruim }))).status).toBe(400);
+    expect(existsSync(arq)).toBe(false);
+    expect((await trocarMotor(deps(h), JSON.stringify({ ...b, extra: 1 }))).status).toBe(200);
+    expect(JSON.parse(readFileSync(arq, 'utf8'))).toEqual({ ligado: true, aviso_pct: 85, troca_pct: 95, longos: 'segurar', outro_motor: false, voltar: true });
+    expect((await montarCentral(deps(h), vazio)).limites.cfg.aviso_pct).toBe(85);
+  });
   it('menus novos: reserva do crítico, voz, OK da quarentena e baixa de aviso só aceitam a lista', async () => {
     const { readFileSync, existsSync } = await import('node:fs');
     const h = mkdtempSync(join(tmpdir(), 'central-')), c = join(h, '.config/inema'); mkdirSync(c, { recursive: true });

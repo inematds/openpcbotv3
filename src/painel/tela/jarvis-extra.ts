@@ -129,7 +129,7 @@ document.addEventListener('click',function(ev){var b=ev.target.closest&&ev.targe
   else if(a==='recurso')ebEnviar({acao:'recurso',recurso:b.dataset.rc,principal:v('eb-rcp-'+b.dataset.rc),reserva:v('eb-rcr-'+b.dataset.rc)});
   else if(a==='traducao')ebEnviar({acao:'traducao',motor:v('eb-trm'),modelo:v('eb-trmod'),esforco:v('eb-tre')});
   else if(a==='tudo')ebEnviar({acao:'tudo',plataforma:v('eb-tp'),conta:v('eb-tc')})});
-DET.enginebridge=function(d){return ebTabelas(d)
+DET.enginebridge=function(d){return '<p><a href="/central#limites">Limites de uso: quando avisar e quando trocar de conta</a></p>'+ebTabelas(d)
   +bloco('Pools',(d.pools||[]).map(function(p){return lnt(p.pool,p.bloqueada?'bloqueada à mão':p.suspensa_ate?'suspensa até '+dia(p.suspensa_ate):'livre',p.bloqueada||p.suspensa_ate?'aviso':'')}).join('')||lnt('pools','nenhuma'))
   +bloco('Últimos erros',(d.erros_24h||[]).map(function(e){return lnt(e.projeto+' · '+e.etapa+' · '+dia(e.quando),e.motor+' '+e.modelo+' — '+e.erro,'erro')}).join(''))
   +ebCols('Execuções por motor e modelo','Motor · modelo',d.execucoes_24h,d.execucoes_7d,'motor')

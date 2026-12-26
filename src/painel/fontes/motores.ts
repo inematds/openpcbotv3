@@ -326,6 +326,38 @@ function baixaAviso(d: DepsPainel, titulo: string, ate: string): { status: numbe
 }
 function gravarJson(arq: string, v: unknown): void { const tmp = `${arq}.painel-tmp`; writeFileSync(tmp, JSON.stringify(v, null, 2) + '\n'); renameSync(tmp, arq); }
 
+// Troca antes de o limite acabar (Nei, 26/12/2026: "um lugar para eu mexer nesses números e ligar ou desligar").
+// Quem age é o ~/projetos/enginebridge/scripts/chaveamento, pelo timer; aqui só se lê a situação e se grava a escolha.
+export interface CfgLimites { ligado: boolean; aviso_pct: number; troca_pct: number; longos: 'avisar' | 'segurar'; outro_motor: boolean; voltar: boolean }
+export const LIMITES_PADRAO: CfgLimites = { ligado: false, aviso_pct: 90, troca_pct: 98, longos: 'avisar', outro_motor: true, voltar: true };
+const arqLimites = (d: DepsPainel) => join(d.caminhos.home, '.config/inema/chaveamento.json');
+
+export function validarLimites(b: Record<string, unknown> | null): CfgLimites | null {
+  if (!b) return null;
+  const { ligado, aviso_pct: a, troca_pct: t, longos, outro_motor, voltar } = b;
+  if ([ligado, outro_motor, voltar].some((x) => typeof x !== 'boolean') || (longos !== 'avisar' && longos !== 'segurar')) return null;
+  if (!Number.isInteger(a) || !Number.isInteger(t) || (a as number) < 50 || (t as number) > 100 || (a as number) >= (t as number)) return null;
+  return { ligado, aviso_pct: a, troca_pct: t, longos, outro_motor, voltar } as CfgLimites;
+}
+
+export function lerLimites(d: DepsPainel) {
+  const e = lerJson<Record<string, unknown>>(join(d.caminhos.home, '.local/state/enginebridge/chaveamento.json'));
+  return {
+    cfg: validarLimites({ ...LIMITES_PADRAO, ...(lerJson<Record<string, unknown>>(arqLimites(d)) ?? {}) }) ?? LIMITES_PADRAO,
+    em: typeof e?.em === 'number' ? e.em : null, erro: e?.erro ?? null, segurar: e?.segurar ?? null, contas: Array.isArray(e?.contas) ? e.contas : [],
+    trocada: e?.conta ?? {}, motor: e?.motor ? { de: (e.motor as { de?: string }).de, para: (e.motor as { para?: string }).para } : null,
+    pendentes: Object.keys((e?.pendentes as object | undefined) ?? {}), historico: Array.isArray(e?.historico) ? e.historico.slice(0, 20) : [],
+  };
+}
+
+function gravarLimites(d: DepsPainel, b: Record<string, unknown>): { status: number; corpo: unknown } {
+  const c = validarLimites(b);
+  if (!c) return { status: 400, corpo: { erro: 'limites inválidos: o aviso vai de 50 a 99 e tem de ser menor que a troca, que vai até 100' } };
+  gravarJson(arqLimites(d), c);
+  d.cache.apagar('painel');
+  return { status: 200, corpo: { ok: true, ...c } };
+}
+
 /** Reescreve só as linhas pedidas do modelos.env (cria as que faltam), com troca atômica. */
 function gravarModelosEnv(d: DepsPainel, novo: Record<string, string>): string | null {
   const arq = join(d.caminhos.home, '.config/inema/modelos.env'), txt = lerTexto(arq);
@@ -471,6 +503,7 @@ export async function trocarMotor(d: DepsPainel, corpoBruto: string): Promise<{ 
   if (s('acao') === 'critico_reserva') return trocarReservaCritico(d, s('valor'));
   if (s('acao') === 'voz') return trocarVoz(d, s('principal'), s('reserva'));
   if (s('acao') === 'quarentena_ok') return okQuarentena(d, s('projeto'), s('etapa'));
+  if (s('acao') === 'chaveamento') return gravarLimites(d, b);
   if (s('acao') === 'aviso_baixa') return baixaAviso(d, s('titulo'), s('ate'));
   if (s('acao') === 'uso_imagem') return trocarUsoImagem(d, s('uso'), s('motor'));
   if (s('acao') === 'recurso') return trocarRecurso(d, s('recurso'), s('principal'), s('reserva'));
