@@ -349,6 +349,8 @@ Não gasta token nem modelo: só lê `/proc`, `statfs`, o banco do v3, o `inemac
 
 Cards de rotina (3.45.25): **Relatórios da manhã** (chegou hoje ou não, com a hora prevista), **Zelador** (pauta semanal com as propostas sem decisão e o link do painel dele), **Vigias** (todo timer com "vigia" ou "continua" no nome: ligado, última rodada, próxima), **EngineBridge** (conta ativa do Claude e do Codex, contas suspensas por cota, modelo de cada nível do `modelos.env`, execuções de 24 h lidas dos `ia-execucoes.jsonl`). O card do Codex lista toda pasta `~/.codex*` com login; conta sem uso há mais de 7 dias aparece como parada.
 
+Cards de publicação (3.55.59): **x3** (cada live com canal, marca, YouTube e redes) e **Metricool** (cada marca com as lives e contas). Lidos das fichas do `yt-pub-x3/canais`, sem consultar o Metricool. Na Central, grupo de menu **Publicação**.
+
 **Versão JARVIS (3.14.7):** `/jarvis` mostra os mesmos dados no visual HUD do kit jarvis-painel (núcleo com anéis, bom dia falado, teclas 1–4). Mesmo login. Desde 20/11 o clássico está desativado (`/` e `/painel` levam ao Jarvis) e o botão "Painel clássico" saiu em 3.45.25. Só lê.
 
 **Terminais (3.15.7):** cada sessão mostra quem abriu (👤 você no terminal × 🤖 agente: timer, bot, outra sessão), modelo, contexto, custo e último pedido, lidos do retrato que a statusline grava em `~/.local/share/inema/terminais/estado/` e do transcript. A conversa abre só para leitura (`/api/painel/terminal`, segredos mascarados).
