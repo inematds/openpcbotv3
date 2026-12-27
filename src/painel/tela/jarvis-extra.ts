@@ -21,7 +21,7 @@ var FRASE_EXTRA={
   agendados:function(d){var a=d.agendados||[],cx=a.filter(function(x){return x.motor==='codex'||x.motor==='misto'}).length,al=a.filter(function(x){return(x.alertas||[]).length});return a.length+' agendados com IA · '+(a.length-cx)+' no Claude · '+cx+' com Codex'+(al.length?' · '+al.length+' com conector sem login':'')},
   motores:function(d){var m=d.motores||[],q=m.filter(function(x){return x.quarentena.length}),sn=m.filter(function(x){return!x.nivel});return m.length+' motores · '+q.length+' em quarentena'+(sn.length?' · '+sn.length+' sem nível definido':'')}
 };
-NOMES.x3='x3 (canais)';NOMES.metricool='Metricool';GLIFO.x3='▤';GLIFO.metricool='▥';
+NOMES.x3='x3';NOMES.metricool='Metricool';GLIFO.x3='▤';GLIFO.metricool='▥';
 EXPLICA.x3='Cada live do x3 com o canal no YouTube, a marca do Metricool e o que está ligado. Vem das fichas do yt-pub-x3.';
 EXPLICA.metricool='Cada marca do Metricool com as lives que publicam por ela e as contas. Vem das fichas do yt-pub-x3; o Metricool não é consultado.';
 FRASE_EXTRA.x3=function(d){var c=d.canais||[];return c.length+' canais · '+c.filter(function(x){return x.youtube}).length+' com YouTube · '+c.filter(function(x){return x.redes_ligadas}).length+' com redes · '+c.filter(function(x){return x.marca&&!x.redes_ligadas}).length+' com redes desligadas'};

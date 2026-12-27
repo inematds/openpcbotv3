@@ -49,7 +49,7 @@ const pl = (n: number, a: string, b: string) => `${n} ${n === 1 ? a : b}`;
 const NOMES: [string, string, (g: J, t: J) => [string | number, string, string]][] = [
   ['producao', 'Produção', (g) => [g.hoje.length, 'rodadas hoje', `${pl(g.falhas.length, 'falha', 'falhas')} em 24 h, ${pl(g.presas.length, 'presa', 'presas')}`]],
   ['publicacao', 'Publicação', (g) => [g.hoje, 'vídeos hoje', Object.entries(g.hoje_por_canal ?? {}).map(([c, n]) => `${c}: ${n}`).join(', ')]],
-  ['x3', 'x3 (canais)', (g) => [g.canais.length, 'canais', `${g.canais.filter((c: J) => c.youtube).length} com YouTube, ${g.canais.filter((c: J) => c.redes_ligadas).length} com redes`]],
+  ['x3', 'x3', (g) => [g.canais.length, 'canais', `${g.canais.filter((c: J) => c.youtube).length} com YouTube, ${g.canais.filter((c: J) => c.redes_ligadas).length} com redes`]],
   ['metricool', 'Metricool', (g) => [g.marcas.length, 'marcas', `${pl(g.sem_marca.length, 'live sem marca', 'lives sem marca')}`]],
   ['radar', 'Radar Viral', (g) => [g.no_x3 ?? 0, 'na fila', `${pl(g.hoje ?? 0, 'publicado', 'publicados')} hoje`]],
   ['tendencias', 'Tendências de rede', (g) => [g.videos, 'vídeos lidos', (g.assuntos ?? []).slice(0, 3).map((a: J) => a.assunto ?? a.nome ?? a.termo ?? '').filter(Boolean).join(', ')]],
@@ -88,7 +88,7 @@ export function sistemasCentral(p: Painel): SisCentral[] {
     let estado: SisCentral['estado'] = meus.some((a) => a.nivel === 'erro') ? 'erro' : meus.length ? 'aviso' : 'ok';
     if (id === 'producao' && g.dados.falhas?.length) estado = 'erro';
     if (estado === 'ok' && id === 'vagas' && (g.dados.classes ?? []).some((c: J) => c.ocupadas)) estado = 'rodando';
-    if ((id === 'x3' && !g.dados.canais.length) || (id === 'metricool' && !g.dados.marcas.length)) estado = 'semdados';
+    if ((id === 'x3' && !g.dados.canais.length) || (id === 'metricool' && !g.dados.marcas.length && !g.dados.sem_marca.length)) estado = 'semdados';
     if (estado === 'ok' && id === 'temperatura') estado = g.dados.estado;
     return { id, nome, estado, n, frase };
   });
