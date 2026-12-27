@@ -61,6 +61,7 @@ function porMarca(canais: CanalX3[]): MarcaX3[] {
 function lerFicha(live: string, texto: string): CanalX3 | null {
   const f = yaml.load(texto) as Ficha | null;
   if (!f || typeof f !== 'object' || Array.isArray(f)) return null;
+  if (f.rs?.redes != null && !Array.isArray(f.rs.redes)) return null;  // texto no lugar da lista não liga rede
   const marca = String(f.rs?.marca ?? '').trim() || null, ativo = f.ativo === true;  // "false" entre aspas não liga nada
  
   // Só conta a rede que está na lista da ficha; o nome é o da conta, ou "sim" se a ficha não diz.
