@@ -1,6 +1,7 @@
 // Dados da tela Central (Nei, 24/12/2026: painel novo em /central, ao lado do Jarvis). Recorta o painel já coletado no
 // formato da tela e junta o que o Jarvis não mostra: voz e som, reserva do crítico, última resposta certa de cada motor
 // e os sistemas que têm ia.yaml mas o motor-troca não conhece. Só leitura: nada aqui grava, chama modelo ou API.
+import { acaoDe } from '../acao-esperando.js';
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -129,6 +130,7 @@ export async function montarCentral(d: DepsPainel, p: Painel) {
     filas: ((dados('publicacao').filas ?? []) as J[]).map((f) => ({ nome: f.nome, total: f.total, por_estado: f.por_estado })), ultimos: ((dados('publicacao').ultimos ?? []) as J[]).map((u) => ({ quando: u.quando, canal: u.canal, titulo: u.titulo, url: u.url })),
     quarentenas: mo.flatMap((m) => (m.quarentena as J[]).map((x) => ({ projeto: m.projeto, etapa: x.etapa, de: x.de, para: x.para, desde: x.desde, limpas: x.limpas, precisa: x.precisa }))),
     pendentes: itens.filter((i) => i.tipo === 'pendencia').map((i) => String(i.texto)),
+    acoes: Object.fromEntries(itens.map((i) => [String(i.texto), acaoDe({ chave: String(i.chave), tipo: String(i.tipo), texto: String(i.texto) })])),
     perguntas: textos('pergunta'), oks: textos('ok'), esperas: textos('espera'), avisos: cr.avisos ?? [],
     pendencias: dados('pendencias').abertas ?? 0, interrompidos: (dados('terminais').interrompidos ?? []).length, vivos: (dados('terminais').vivos ?? []).length,
     maquina: dados('maquina').memoria ? dados('maquina') : null, temperatura: dados('temperatura').limites ? dados('temperatura') : null, vagas: dados('vagas').classes ?? [], publicados: dados('publicacao').hoje ?? 0,

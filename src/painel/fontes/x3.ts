@@ -1,8 +1,10 @@
 // Cards x3 e Metricool (Nei, 27/12/2026): canais, lives e marcas lidos das fichas do yt-pub-x3. Só leitura;
-// nada é consultado no Metricool: "ligada" é o que a ficha do canal diz.
+// nada é consultado no Metricool. "Ligado" é o que o x3 usa: a chave do painel dele (canal_destino, em data/x3.db)
+// vale sobre a ficha; sem chave, vale a ficha (mesma regra do runner.ligado do x3).
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
+import Database from 'better-sqlite3';
 import yaml from 'js-yaml';
 
 import type { DepsPainel } from '../tipos.js';
@@ -31,13 +33,24 @@ export function coletarX3(d: DepsPainel) {
   const ausentes: string[] = [], canais: CanalX3[] = [];
   let arquivos: string[] = [];
   try { arquivos = readdirSync(pasta).filter((a) => /^lives\d+\.yaml$/.test(a)); } catch { ausentes.push('fichas do x3'); }
+  const chaves = chavesDoPainel(join(d.caminhos.raizProjetos, 'yt-pub-x3', 'data', 'x3.db'));
+  if (!chaves) ausentes.push('chaves do painel do x3');
   for (const arq of arquivos.sort((a, b) => Number(a.match(/\d+/)![0]) - Number(b.match(/\d+/)![0]))) {
     try {
-      const c = lerFicha(arq.replace('.yaml', ''), lerTexto(join(pasta, arq)) ?? '');
+      const c = lerFicha(arq.replace('.yaml', ''), lerTexto(join(pasta, arq)) ?? '', chaves);
       if (c) canais.push(c); else ausentes.push(arq);
     } catch { ausentes.push(arq); }  // ficha quebrada ou com tipo errado não leva as outras junto
   }
   return { dados: { canais, marcas: porMarca(canais) }, ausentes };
+}
+
+function chavesDoPainel(arquivo: string): Map<string, boolean> | null {
+  let db: Database.Database | undefined;
+  try {
+    db = new Database(arquivo, { readonly: true, fileMustExist: true });
+    const l = db.prepare('SELECT canal, destino, ligado FROM canal_destino WHERE ligado IS NOT NULL').all() as { canal: string; destino: string; ligado: number }[];
+    return new Map(l.map((r) => [`${r.canal}:${r.destino}`, !!r.ligado]));
+  } catch { return null; } finally { db?.close(); }
 }
 
 function porMarca(canais: CanalX3[]): MarcaX3[] {
@@ -58,7 +71,7 @@ function porMarca(canais: CanalX3[]): MarcaX3[] {
   return [...m.values()];
 }
 
-function lerFicha(live: string, texto: string): CanalX3 | null {
+function lerFicha(live: string, texto: string, chaves: Map<string, boolean> | null): CanalX3 | null {
   const f = yaml.load(texto) as Ficha | null;
   if (!f || typeof f !== 'object' || Array.isArray(f)) return null;
   if (f.rs?.redes != null && !Array.isArray(f.rs.redes)) return null;  // texto no lugar da lista não liga rede
@@ -68,7 +81,8 @@ function lerFicha(live: string, texto: string): CanalX3 | null {
   const rede = (r: Rede) => (marca && f.rs?.redes?.includes(r) ? String(f.rs[r] || 'sim') : null);
   return {
     live, canal: String(f.destino_nome ?? ''), marca,
-    youtube: ativo && f.youtube?.ligado === true, redes_ligadas: ativo && !!marca && f.rs?.ligado === true,
+    youtube: ativo && (chaves?.get(`${live}:youtube`) ?? f.youtube?.ligado === true),
+    redes_ligadas: ativo && !!marca && (chaves?.get(`${live}:rs`) ?? f.rs?.ligado === true),
     tiktok: rede('tiktok'), instagram: rede('instagram'), facebook: rede('facebook'),
   };
 }

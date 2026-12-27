@@ -1,5 +1,10 @@
 # CHANGELOG — openpcbotv3
 
+## 3.56.59 · 27/12/2026
+
+- Central, **Esperando você**: cada item diz o que fazer e tem um botão para o lugar certo (terminal no Mosaico, Produção, Rodando, Avisos com prazo ou o link do aviso).
+- Cards **x3** e **Metricool**: "ligado" passa a ser o que o x3 usa, com a chave do painel dele valendo sobre a ficha.
+
 ## 3.55.59 · 27/12/2026
 
 - **Cards x3 e Metricool** (Nei, 27/12): no Jarvis, um card por canal (live, marca, YouTube e redes) e outro por marca; na Central, grupo de menu "Publicação" com as duas tabelas. Lidos das fichas do yt-pub-x3, sem consultar o Metricool.

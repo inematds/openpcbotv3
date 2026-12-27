@@ -22,8 +22,8 @@ var FRASE_EXTRA={
   motores:function(d){var m=d.motores||[],q=m.filter(function(x){return x.quarentena.length}),sn=m.filter(function(x){return!x.nivel});return m.length+' motores · '+q.length+' em quarentena'+(sn.length?' · '+sn.length+' sem nível definido':'')}
 };
 NOMES.x3='x3';NOMES.metricool='Metricool';GLIFO.x3='▤';GLIFO.metricool='▥';
-EXPLICA.x3='Cada live do x3 com o canal no YouTube, a marca do Metricool e o que está ligado. Vem das fichas do yt-pub-x3.';
-EXPLICA.metricool='Cada marca do Metricool com as lives que publicam por ela e as contas. Vem das fichas do yt-pub-x3; o Metricool não é consultado.';
+EXPLICA.x3='Cada live do x3 com o canal no YouTube, a marca do Metricool e o que está ligado. Vem das fichas e das chaves do yt-pub-x3.';
+EXPLICA.metricool='Cada marca do Metricool com as lives que publicam por ela e as contas. Vem das fichas e das chaves do yt-pub-x3; o Metricool não é consultado.';
 FRASE_EXTRA.x3=function(d){var c=d.canais||[];return c.length+' canais · '+c.filter(function(x){return x.youtube}).length+' com YouTube · '+c.filter(function(x){return x.redes_ligadas}).length+' com redes · '+c.filter(function(x){return x.marca&&!x.redes_ligadas}).length+' com redes desligadas'};
 FRASE_EXTRA.metricool=function(d){return plural((d.marcas||[]).length,'marca','marcas')+' · '+plural((d.sem_marca||[]).length,'live sem marca','lives sem marca')};
 Object.keys(FRASE_EXTRA).forEach(function(k){FRASE[k]=FRASE_EXTRA[k]});
