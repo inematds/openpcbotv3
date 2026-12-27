@@ -60,13 +60,14 @@ function porMarca(canais: CanalX3[]): MarcaX3[] {
 
 function lerFicha(live: string, texto: string): CanalX3 | null {
   const f = yaml.load(texto) as Ficha | null;
-  if (!f || typeof f !== 'object') return null;
-  const marca = String(f.rs?.marca ?? '').trim() || null, ativo = !!f.ativo;
+  if (!f || typeof f !== 'object' || Array.isArray(f)) return null;
+  const marca = String(f.rs?.marca ?? '').trim() || null, ativo = f.ativo === true;  // "false" entre aspas não liga nada
+ 
   // Só conta a rede que está na lista da ficha; o nome é o da conta, ou "sim" se a ficha não diz.
   const rede = (r: Rede) => (marca && f.rs?.redes?.includes(r) ? String(f.rs[r] || 'sim') : null);
   return {
     live, canal: String(f.destino_nome ?? ''), marca,
-    youtube: ativo && !!f.youtube?.ligado, redes_ligadas: ativo && !!marca && !!f.rs?.ligado,
+    youtube: ativo && f.youtube?.ligado === true, redes_ligadas: ativo && !!marca && f.rs?.ligado === true,
     tiktok: rede('tiktok'), instagram: rede('instagram'), facebook: rede('facebook'),
   };
 }
