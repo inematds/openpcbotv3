@@ -4,7 +4,7 @@ export interface AcaoEsperando { fazer: string; aba?: string; mosaico?: true; ur
 export function acaoDe(i: { chave: string; tipo: string; texto: string }): AcaoEsperando {
   const [tipo] = i.chave.split(':');
   const url = i.texto.match(/https?:\/\/[^\s)]+/)?.[0];
-  if (tipo === 'pergunta') return { fazer: 'Abra o terminal desse projeto e responda à pergunta.', mosaico: true };
+  if (tipo === 'pergunta') return { fazer: `Abra o terminal do projeto ${i.texto.split(' pergunta:')[0]} e responda à pergunta.`, mosaico: true };
   if (tipo === 'ok') return { fazer: 'Responda no inemaccbot (Telegram) com o seu OK, ou diga o que mudar.' };
   if (tipo === 'radar') return i.chave === 'radar:esperando' ? { fazer: 'No bot v3 (Telegram), responda "faz N" com o número da pauta.' } : { fazer: 'Veja o erro do radar em Produção.', aba: 'producao' };
   if (tipo === 'radar-pauta') return { fazer: 'Peça no bot v3 para refazer a pauta, ou abra um terminal para ver o erro.', mosaico: true };
