@@ -111,7 +111,7 @@ const listar = (p: string) => { try { return readdirSync(p).sort((a, b) => a.loc
 /** Zonas térmicas (com histórico do CSV, na mesma ordem), GPU e os outros sensores do hwmon (só agora). */
 function lerPartes(sensores: string, hwmon: string, pontos: PontoTemp[], gpu: number | null): Parte[] {
   const parte = (nome: string, c: number | null, serie: [number, number][]): Parte => {
-    const todos = serie.map((x) => x[1]).concat(c ?? []);
+    const todos = serie.length ? serie.map((x) => x[1]).concat(c ?? []) : [];   // sem registro não há pico
     return { nome, c, pico: todos.length ? Math.max(...todos) : null, hist: agrupar(serie.map(([t, v]) => ({ t, c: v, gpu: null, zonas: [] }))) };
   };
   const out = listar(sensores).filter((z) => z.startsWith('thermal_zone')).map((z, i) =>
@@ -119,16 +119,21 @@ function lerPartes(sensores: string, hwmon: string, pontos: PontoTemp[], gpu: nu
       pontos.filter((p) => p.zonas[i] > 0).map((p) => [p.t, p.zonas[i]])));
   const serieGpu = pontos.filter((p) => p.gpu != null).map((p) => [p.t, p.gpu!] as [number, number]);
   if (gpu != null || serieGpu.length) out.push(parte('GPU', gpu, serieGpu));
-  const outros = new Map<string, number>();
+  // Um por canal: o mesmo nome pode ter vários sensores (nvme) ou vários aparelhos (mlx5).
+  const outros: { nome: string; c: number }[] = [], vistos = new Map<string, number>();
   for (const h of listar(hwmon)) {
     const nome = ler1(join(hwmon, h, 'name'));
     if (!nome || nome.startsWith('acpitz')) continue;   // já estão nas zonas
     for (const a of listar(join(hwmon, h)).filter((x) => /^temp\d+_input$/.test(x))) {
       const c = graus(join(hwmon, h, a));
-      if (c != null) outros.set(nome, Math.max(outros.get(nome) ?? 0, c));
+      if (c == null) continue;
+      const base = `${nome} ${ler1(join(hwmon, h, a.replace('_input', '_label'))) || a.replace('_input', '')}`;
+      const n = (vistos.get(base) ?? 0) + 1;
+      vistos.set(base, n);
+      outros.push({ nome: n > 1 ? `${base} (${n})` : base, c });
     }
   }
-  return out.concat([...outros].map(([nome, c]) => parte(nome, c, [])));
+  return out.concat(outros.map((o) => parte(o.nome, o.c, [])));
 }
 
 const dataLocal = (s: number) => { const d = new Date(s * 1000), z = (n: number) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };

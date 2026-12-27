@@ -1,5 +1,9 @@
 # CHANGELOG — openpcbotv3
 
+## 3.54.59 · 27/12/2026
+
+- Temperatura: um sensor por linha (os canais do NVMe e das placas de rede não se juntam mais) e sem "pico" para quem não tem registro (revisão cruzada).
+
 ## 3.54.58 · 27/12/2026
 
 - **Temperatura por parte e menos renders quando esquentar** (Nei, 27/12): no Jarvis e na Central, cada sensor (zonas, GPU, NVMe, rede) aparece separado, e o limite em °C e o número de renders se mudam ali (`~/.config/inema/calor.json`, lido pela `guarda-calor.sh` do wifi).
