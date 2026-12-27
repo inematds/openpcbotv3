@@ -340,6 +340,7 @@ Não gasta token nem modelo: só lê `/proc`, `statfs`, o banco do v3, o `inemac
 3. ⚙️ `alertas.ts` aplica as regras (lista única): disco > 90 %, memória < 10 GB, GPU sem memória na última hora, reinício < 6 h, job/rodada falhou (24 h), rodada presa > 90 min, fila com erro recente (48 h), site fora, limite > 80 %, serviço parado, terminal interrompido, aviso manual a ≤ 2 dias.
 4. ⚙️ Sites: um GET por site a cada 5 min, só enquanto alguém olha o painel (`PAINEL_SITES=0` desliga). Lista em `~/.config/inema/painel-sites.json`.
 5. 🧠 Avisos manuais (ex.: "OAuth YouTube: conferir") em `~/.config/inema/painel-avisos.json` (`[{titulo, ate, nivel}]`).
+6. 🧠 Calor: no detalhe de Temperatura (Jarvis e Central), o Nei muda o limite "menos renders a partir de N °C" (`POST /api/calor`, grava `~/.config/inema/calor.json`). ⚙️ A `guarda-calor.service` (wifi) lê a cada 10 s e cria o teto que a fila de vagas respeita.
 6. 🧠 Vagas: o Nei muda no detalhe de Vagas (−/+) ou no terminal com `vagas <classe> <n>`. O painel chama o mesmo comando (`execFile`, sem shell); exige `DASHBOARD_TOKEN_V3` e o token no cabeçalho Bearer. Sem token, a tela fica só leitura.
 7. ⚙️ Alerta no Telegram: pronto e DESLIGADO (`PAINEL_ALERTA_TELEGRAM=1` liga; nunca repete a mesma chave, estado em `store/painel-avisados.json`).
 8. ⚙️ Ocorrências (3.45.25): cada alerta e item de "Esperando você" tem chave fixa; `ocorrencias.ts` guarda em `store/painel-ocorrencias.json` desde quando a ocorrência atual existe. Item que some por 15 min numa leitura válida e volta ganha ocorrência nova.

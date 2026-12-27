@@ -1,5 +1,9 @@
 # CHANGELOG — openpcbotv3
 
+## 3.54.58 · 27/12/2026
+
+- **Temperatura por parte e menos renders quando esquentar** (Nei, 27/12): no Jarvis e na Central, cada sensor (zonas, GPU, NVMe, rede) aparece separado, e o limite em °C e o número de renders se mudam ali (`~/.config/inema/calor.json`, lido pela `guarda-calor.sh` do wifi).
+
 ## 3.54.57 · 26/12/2026
 
 - **Ícone da Central na aba do navegador** (Nei, 26/12), diferente do Jarvis e do Mosaico.

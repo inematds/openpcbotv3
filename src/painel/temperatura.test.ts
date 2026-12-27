@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { agrupar, coletarTemperatura, lerCsvTemp, lerGuarda } from './fontes/temperatura.js';
+import { agrupar, coletarTemperatura, lerCsvTemp, lerGuarda, mudarCalor } from './fontes/temperatura.js';
 import { JARVIS_TEMP_JS } from './tela/jarvis-temp.js';
 import { caminhosPadrao, type DepsPainel } from './tipos.js';
 import { Cache } from './util.js';
@@ -14,7 +14,7 @@ const em = (s: string) => Math.round(Date.parse(s) / 1000), AGORA = em('2026-12-
 const CAB = 'hora,max_c,zonas_c,gpu_c,gpu_w,load1,mem_livre_gb,maior_cpu\n';
 function deps(zonas: number[], csv: Record<string, string>, guarda = '', ativa = 'active'): DepsPainel {
   const h = mkdtempSync(join(tmpdir(), 'temp-')), c = caminhosPadrao(h, h);
-  c.sensores = join(h, 'sens'); mkdirSync(c.sensores); mkdirSync(c.temperaturas, { recursive: true });
+  c.hwmon = join(h, 'hw'); c.sensores = join(h, 'sens'); mkdirSync(c.sensores); mkdirSync(c.temperaturas, { recursive: true });
   zonas.forEach((z, i) => { mkdirSync(join(c.sensores, `thermal_zone${i}`)); writeFileSync(join(c.sensores, `thermal_zone${i}`, 'temp'), `${z}\n`); });
   for (const [d, t] of Object.entries(csv)) writeFileSync(join(c.temperaturas, `${d}.csv`), CAB + t);
   if (guarda) writeFileSync(join(c.temperaturas, 'guarda.log'), guarda);
@@ -42,6 +42,21 @@ describe('temperatura', () => {
     const r = await coletarTemperatura(deps([], { '2026-12-26': '01:00:00,88,88,71,9\n' }, '2026-12-26 01:00:00 93 °C: nível 1 · y\n', 'inactive'));
     expect(r.dados).toMatchObject({ agora_c: null, gpu_c: null, estado: 'semdados', parado: true, guarda: { ativa: false, nivel: null } });
     expect((await coletarTemperatura(deps([], {}))).ausentes).toContain('registro de temperatura');
+  });
+  it('cada zona tem nome, valor, pico e história própria', async () => {
+    const d = deps([61000, 93500], { '2026-12-26': '01:39:30,88,70 88,71,9\n' });
+    mkdirSync(join(d.caminhos.sensores, 'thermal_zone1', 'device')); writeFileSync(join(d.caminhos.sensores, 'thermal_zone1', 'device', 'path'), '\\_TZ_.TGPU\n');
+    const p = (await coletarTemperatura(d)).dados.partes;
+    expect(p[0]).toMatchObject({ nome: 'thermal_zone0', c: 61, pico: 70 });
+    expect(p[1]).toMatchObject({ nome: 'TGPU', c: 93, pico: 93 });
+    expect(p.at(-1)).toMatchObject({ nome: 'GPU', c: 71 });
+  });
+  it('limite do painel: grava, recusa fora da faixa e exige token', () => {
+    const d = { ...deps([], {}), token: 't' };
+    expect(mudarCalor(d, undefined, '{}').status).toBe(401);
+    expect(mudarCalor(d, 'Bearer t', '{"campo":"reduz_em","valor":10}').status).toBe(400);
+    expect(mudarCalor(d, 'Bearer t', '{"campo":"reduz_em","valor":85}').corpo).toMatchObject({ reduz_em: 85, vagas_quente: 1 });
+    expect(mudarCalor(d, undefined, '{"campo":"vagas_quente","valor":2}', true).corpo).toMatchObject({ reduz_em: 85, vagas_quente: 2 });
   });
   it('Jarvis: desenha a linha, interrompe no buraco e aguenta fonte vazia', () => {
     const f = new Function('DADOS', `var D={},LS={},NOMES={},GLIFO={},EXPLICA={},FRASE={},DET={};function n(v){return String(v)}function hm(){return'01:00'}function quando(){return'x'}function esc(s){return String(s)}function lnt(a,b){return a+b}function bloco(a,b){return a+b}function dg(){return DADOS}function anel(p,r,g,c){return r+c}function alertasAbertos(){return[{grupo:'maquina',chave:'disco:raiz',nivel:'erro'}]}function numero(){return['','']}function graficos(){return'RESTO'}\n${JARVIS_TEMP_JS}\nreturn{i:icMaquina,m:function(){return[tpCurta(),tpAnel(),tpBloco()]},l:tpLinha,g:graficos,n:numero,f:FRASE,d:DET}`);

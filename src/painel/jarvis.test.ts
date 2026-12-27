@@ -21,7 +21,8 @@ describe('tela JARVIS', () => {
     // Clássico desativado em 20/11 (/painel leva ao Jarvis): o botão ficou sem função e saiu em 01/12.
     expect(JARVIS_HTML).not.toContain('href="/painel"');
     expect(JARVIS_JS).not.toContain('/api/vagas');
-    expect(JARVIS_JS.match(/method:'POST'/g)?.length).toBe(3);
+    expect(JARVIS_JS.match(/method:'POST'/g)?.length).toBe(4);
+    expect(JARVIS_JS).toMatch(/'X-Painel':'1'\}[\s\S]{0,200}fetch\('\/api\/calor'/);
     // 02/12: troca de motor/conta no card EngineBridge; o cabeçalho X-Painel vai no objeto hd.
     expect(JARVIS_JS).toMatch(/hd=\{'Content-Type':'application\/json','X-Painel':'1'\}[\s\S]{0,200}fetch\('\/api\/motores\/trocar',\{method:'POST'[^}]*headers:hd/);
     expect(JARVIS_JS).toMatch(/fetch\('\/api\/painel\/chat',\{method:'POST'[^}]*'X-Painel':'1'/);

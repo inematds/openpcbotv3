@@ -55,6 +55,9 @@ export interface Caminhos {
   /** CSV por dia do temperatura.timer e log da guarda de calor. */
   temperaturas: string;
   sensores: string;
+  hwmon: string;
+  calorConfig: string;
+  calorEstado: string;
 }
 
 /** Toda pasta ~/.codex ou ~/.codex-<nome> com login (auth.json) é uma conta (Nei, 01/12: o inematec, ~/.codex-tec, não tinha card). */
@@ -111,6 +114,9 @@ export function caminhosPadrao(home = homedir(), raizBot = process.cwd()): Camin
     gasto: process.env.GASTO_TOKENS_JSON || h('.local/share/inema/gasto-tokens.json'),
     temperaturas: h('projetos/wifi/logs/temperatura'),
     sensores: '/sys/class/thermal',
+    hwmon: '/sys/class/hwmon',
+    calorConfig: h('.config/inema/calor.json'),
+    calorEstado: h('.cache/inema/calor-teto.json'),
   };
 }
 

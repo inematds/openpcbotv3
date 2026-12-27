@@ -21,7 +21,8 @@ describe('tela Central', () => {
     const js = CENTRAL_HTML.match(/<script>([\s\S]*)<\/script>/)?.[1] ?? '';
     expect(() => new Function(js)).not.toThrow();
     expect(js).toContain('let D=null');
-    expect(js.match(/method:'POST'/g)?.length).toBe(2);
+    expect(js.match(/method:'POST'/g)?.length).toBe(3);
+    expect(js).toMatch(/fetch\('\/api\/calor',\{method:'POST'[^}]*'X-Painel':'1'/);
     expect(js).toMatch(/'X-Painel':'1'/);
     expect(js).not.toMatch(/fetch\('https?:/);
     expect(JARVIS_HTML).toContain('href="/central"');

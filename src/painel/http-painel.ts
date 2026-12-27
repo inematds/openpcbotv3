@@ -17,6 +17,7 @@ import { enviarAoPane, paneDoId, telaDoPane } from './fontes/assumir.js';
 import { lerFim } from './util.js';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { mudarCalor } from './fontes/temperatura.js';
 import { mudarVagas } from './fontes/vagas.js';
 import { trocarMotor } from './fontes/motores.js';
 import { montarCentral } from './fontes/central.js';
@@ -90,6 +91,14 @@ export async function tratarPainel(req: IncomingMessage, res: ServerResponse, ur
   if (p === '/jarvis' && req.method === 'GET') {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
     res.end(jarvisHtml());
+    return true;
+  }
+  if (p === '/api/calor') {
+    if (req.method !== 'POST') { json(res, 405, { erro: 'use POST' }); return true; }
+    let bruto = '';
+    try { bruto = await corpo(req); } catch { json(res, 413, { erro: 'corpo grande demais' }); return true; }
+    const r = mudarCalor(d, req.headers.authorization, bruto);
+    json(res, r.status, r.corpo);
     return true;
   }
   if (p === '/api/vagas') {
