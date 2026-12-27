@@ -21,6 +21,11 @@ var FRASE_EXTRA={
   agendados:function(d){var a=d.agendados||[],cx=a.filter(function(x){return x.motor==='codex'||x.motor==='misto'}).length,al=a.filter(function(x){return(x.alertas||[]).length});return a.length+' agendados com IA · '+(a.length-cx)+' no Claude · '+cx+' com Codex'+(al.length?' · '+al.length+' com conector sem login':'')},
   motores:function(d){var m=d.motores||[],q=m.filter(function(x){return x.quarentena.length}),sn=m.filter(function(x){return!x.nivel});return m.length+' motores · '+q.length+' em quarentena'+(sn.length?' · '+sn.length+' sem nível definido':'')}
 };
+NOMES.x3='x3 (canais)';NOMES.metricool='Metricool';GLIFO.x3='▤';GLIFO.metricool='▥';
+EXPLICA.x3='Cada live do x3 com o canal no YouTube, a marca do Metricool e o que está ligado. Vem das fichas do yt-pub-x3.';
+EXPLICA.metricool='Cada marca do Metricool com as lives que publicam por ela e as contas. Vem das fichas do yt-pub-x3; o Metricool não é consultado.';
+FRASE_EXTRA.x3=function(d){var c=d.canais||[];return c.length+' canais · '+c.filter(function(x){return x.youtube}).length+' com YouTube · '+c.filter(function(x){return x.redes_ligadas}).length+' com redes · '+c.filter(function(x){return x.marca&&!x.redes_ligadas}).length+' com redes desligadas'};
+FRASE_EXTRA.metricool=function(d){return plural((d.marcas||[]).length,'marca','marcas')+' · '+plural((d.sem_marca||[]).length,'live sem marca','lives sem marca')};
 Object.keys(FRASE_EXTRA).forEach(function(k){FRASE[k]=FRASE_EXTRA[k]});
 var numeroBase=numero;
 numero=function(nome){var d=dg(nome);if(!d||!FRASE_EXTRA[nome])return numeroBase(nome);
@@ -30,8 +35,14 @@ numero=function(nome){var d=dg(nome);if(!d||!FRASE_EXTRA[nome])return numeroBase
   if(nome==='enginebridge'){var t=0;(d.execucoes_24h||[]).forEach(function(x){t+=x.ok+x.erro});return[String(t),'execuções 24 h']}
   if(nome==='pendencias')return[String(d.abertas||0),'pendências abertas'];
   if(nome==='agendados'){var a=d.agendados||[];return[String(a.filter(function(x){return x.motor==='claude'}).length)+'/'+a.length,'no Claude']}
+  if(nome==='x3')return[String((d.canais||[]).length),'canais'];
+  if(nome==='metricool')return[String((d.marcas||[]).length),'marcas'];
   return[String((d.motores||[]).filter(function(x){return x.quarentena.length}).length),'em quarentena']};
 function dia(t){return t?new Date(t*1000).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'–'}
+function x3Conta(v,on){return v?(on?'✅ ':'⛔ ')+esc(v):'—'}
+function x3Tab(cab,linhas){return'<div class="ebw"><table class="ebt"><thead><tr>'+cab.map(function(c){return'<th>'+c+'</th>'}).join('')+'</tr></thead><tbody>'+linhas.map(function(l){return'<tr>'+l.map(function(v){return'<td style="white-space:normal">'+v+'</td>'}).join('')+'</tr>'}).join('')+'</tbody></table></div><p class="dica">✅ ligado · ⛔ desligado · — não tem</p>'}
+DET.x3=function(d){return'<p><a href="/central#x3">Abrir na Central</a></p>'+x3Tab(['Live','Canal','Marca','YouTube','TikTok','Instagram','Facebook'],(d.canais||[]).map(function(c){return[esc(c.live),esc(c.canal),esc(c.marca||'—'),c.youtube?'✅':'⛔',x3Conta(c.tiktok,c.redes_ligadas),x3Conta(c.instagram,c.redes_ligadas),x3Conta(c.facebook,c.redes_ligadas)]}))};
+DET.metricool=function(d){return'<p><a href="/central#metricool">Abrir na Central</a></p>'+x3Tab(['Marca','Lives','TikTok','Instagram','Facebook'],(d.marcas||[]).map(function(m){var cs=function(l){return l.map(function(c){return x3Conta(c.nome,c.ligada)}).join('<br>')||'—'};return['<b>'+esc(m.marca)+'</b>',m.lives.map(function(l){return(l.ligadas?'✅ ':'⛔ ')+esc(l.live)}).join('<br>'),cs(m.tiktok),cs(m.instagram),cs(m.facebook)]}))+((d.sem_marca||[]).length?'<p class="dica">Sem marca: '+esc(d.sem_marca.join(', '))+'</p>':'')};
 DET.relatorios=function(d){return bloco('Hoje ('+(d.hoje||'').split('-').reverse().join('/')+')',(d.relatorios||[]).map(function(r){return lnt(r.rotulo+' · '+r.hora,(r.chegou?'chegou · ':r.rodando?'gerando agora · ':r.falhou?'FALHOU · ':'não chegou · ')+r.resumo,r.falhou?'erro':r.chegou?'':'aviso')}).join(''))
   +bloco('Onde ler',(d.relatorios||[]).map(function(r){return lnt(r.rotulo,r.onde)}).join(''))
   +bloco('Rotinas',(d.relatorios||[]).map(function(r){return lnt(r.nome,'última '+dia(r.ultima)+' · próxima '+dia(r.proxima))}).join(''))};

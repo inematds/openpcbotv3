@@ -22,6 +22,7 @@ import { coletarCardPendencias, coletarPendencias, coletarTerminais } from './fo
 import { coletarTemperatura } from './fontes/temperatura.js';
 import { coletarVagas } from './fontes/vagas.js';
 import { coletarRelatorios, coletarVigias, coletarZelador } from './fontes/rotinas.js';
+import { coletarX3 } from './fontes/x3.js';
 import { coletarAgendados, coletarEngineBridge, coletarMotores } from './fontes/motores.js';
 import { avisarNovos } from './telegram-alerta.js';
 import { marcarOcorrencias } from './ocorrencias.js';
@@ -73,13 +74,13 @@ export function montarEsperando(g: GruposColetados, pendencias: { titulo: string
 
 export interface Painel {
   versao: string; gerado_em: number; ms: number;
-  grupos: GruposColetados & { vagas: Grupo<Awaited<ReturnType<typeof coletarVagas>>['dados']>; radar: Grupo<ReturnType<typeof coletarRadar>['dados']>; escada: Grupo<ReturnType<typeof coletarEscada>['dados']>; tendencias: Grupo<ReturnType<typeof coletarTendencias>['dados']>; pay: Grupo<ReturnType<typeof coletarPay>['dados']>; motores: Grupo<Awaited<ReturnType<typeof coletarMotores>>['dados']>; pendencias: Grupo<ReturnType<typeof coletarCardPendencias>['dados']>; portal: Grupo<ReturnType<typeof coletarPortal>['dados']>; temperatura: Grupo<Awaited<ReturnType<typeof coletarTemperatura>>['dados']>; esperando: Grupo<{ itens: ItemEsperando[] }>; v3: Grupo<unknown>; inemaccbot: Grupo<unknown>; v2: Grupo<unknown> };
+  grupos: GruposColetados & { vagas: Grupo<Awaited<ReturnType<typeof coletarVagas>>['dados']>; radar: Grupo<ReturnType<typeof coletarRadar>['dados']>; escada: Grupo<ReturnType<typeof coletarEscada>['dados']>; tendencias: Grupo<ReturnType<typeof coletarTendencias>['dados']>; pay: Grupo<ReturnType<typeof coletarPay>['dados']>; motores: Grupo<Awaited<ReturnType<typeof coletarMotores>>['dados']>; pendencias: Grupo<ReturnType<typeof coletarCardPendencias>['dados']>; portal: Grupo<ReturnType<typeof coletarPortal>['dados']>; temperatura: Grupo<Awaited<ReturnType<typeof coletarTemperatura>>['dados']>; x3: Grupo<ReturnType<typeof coletarX3>['dados']>; metricool: Grupo<{ marcas: ReturnType<typeof coletarX3>['dados']['marcas']; sem_marca: string[] }>; esperando: Grupo<{ itens: ItemEsperando[] }>; v3: Grupo<unknown>; inemaccbot: Grupo<unknown>; v2: Grupo<unknown> };
   alertas: AlertaPainel[];
 }
 
 export async function montarPainel(d: DepsPainel): Promise<Painel> {
   const t0 = Date.now();
-  const [maquina, bots, producao, publicacao, creditos, sites, vagas, terminais, radar, vps, apis, escada, tendencias, pay, inemapro, portal, relatorios, zelador, vigias, enginebridge, motores, pendencias, agendados, temperatura] = await Promise.all([
+  const [maquina, bots, producao, publicacao, creditos, sites, vagas, terminais, radar, vps, apis, escada, tendencias, pay, inemapro, portal, relatorios, zelador, vigias, enginebridge, motores, pendencias, agendados, temperatura, x3] = await Promise.all([
     grupo(d, async () => ({ dados: await coletarMaquina(d), ausentes: [] })),
     grupo(d, () => coletarBots(d)),
     grupo(d, () => coletarProducao(d)),
@@ -104,6 +105,7 @@ export async function montarPainel(d: DepsPainel): Promise<Painel> {
     grupo(d, () => coletarCardPendencias(d)),
     grupo(d, () => coletarAgendados(d)),
     grupo(d, () => coletarTemperatura(d)),
+    grupo(d, () => coletarX3(d)),
   ]);
   const g: GruposColetados = { maquina, bots, producao, publicacao, creditos, sites, terminais, vps, apis, pay, inemapro, relatorios, zelador, vigias, enginebridge, agendados };
   const esperando = await grupo(d, () => {
@@ -121,12 +123,13 @@ export async function montarPainel(d: DepsPainel): Promise<Painel> {
   if (d.enviarTelegram) {
     try { avisarNovos(alertas, d.caminhos.estadoTelegram, d.enviarTelegram, d.agora()); } catch { /* nunca derruba o painel */ }
   }
+  const metricool = { ...x3, dados: x3.dados ? { marcas: x3.dados.marcas, sem_marca: x3.dados.canais.filter((c) => !c.marca).map((c) => c.live) } : undefined };
   // Um quadro por bot (Nei, 11/11): mesmos dados do grupo "bots", fatiados.
   const fatia = <T>(f: (b: NonNullable<typeof bots.dados>) => T) => ({ ...bots, dados: bots.dados ? f(bots.dados) : undefined });
   const v3 = fatia((b) => ({ servico: b.servicos.openpcbotv3 ?? 'desconhecido', bot: b.v3 }));
   const inemaccbot = fatia((b) => ({ servico: b.servicos.inemaccbot ?? 'desconhecido', bot: b.inemaccbot }));
   const v2 = fatia((b) => ({ servico: b.servicos.openpcbot ?? 'desconhecido', bot: b.v2 }));
-  return { versao: d.versao, gerado_em: d.agora(), ms: Date.now() - t0, grupos: { ...g, vagas, radar, escada, tendencias, pay, portal, esperando, v3, inemaccbot, v2, motores, pendencias, temperatura }, alertas };
+  return { versao: d.versao, gerado_em: d.agora(), ms: Date.now() - t0, grupos: { ...g, vagas, radar, escada, tendencias, pay, portal, esperando, v3, inemaccbot, v2, motores, pendencias, temperatura, x3, metricool }, alertas };
 }
 
 export { falhaCompletaV3 };

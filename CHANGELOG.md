@@ -1,5 +1,9 @@
 # CHANGELOG — openpcbotv3
 
+## 3.55.59 · 27/12/2026
+
+- **Cards x3 e Metricool** (Nei, 27/12): no Jarvis, um card por canal (live, marca, YouTube e redes) e outro por marca; na Central, grupo de menu "Publicação" com as duas tabelas. Lidos das fichas do yt-pub-x3, sem consultar o Metricool.
+
 ## 3.54.59 · 27/12/2026
 
 - Temperatura: um sensor por linha (os canais do NVMe e das placas de rede não se juntam mais) e sem "pico" para quem não tem registro (revisão cruzada).

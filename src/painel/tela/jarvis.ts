@@ -222,6 +222,7 @@ var FRASE={
 function sistemas(){var al=alertasAbertos();return Object.keys(NOMES).map(function(nome){var g=D.grupos[nome],st=estadoGrupo(nome,g,al),fr;
   try{fr=g&&g.ok?FRASE[nome](g.dados||{}):(g&&g.erro)||'fonte ausente'}catch(e){fr='não consegui ler: '+e.message}
   if(st==='ok'&&nome==='vagas'&&g&&g.dados&&(g.dados.classes||[]).some(function(c){return c.ocupadas}))st='rodando';
+  if(st==='ok'&&((nome==='x3'&&!((g.dados||{}).canais||[]).length)||(nome==='metricool'&&!((g.dados||{}).marcas||[]).length)))st='semdados';
   if(st==='ok'&&nome==='temperatura')st=(g.dados||{}).estado||'semdados';
   return{nome:nome,estado:st,frase:fr}})}
 function esperando(){var it=(D.grupos.esperando&&D.grupos.esperando.ok&&D.grupos.esperando.dados.itens)||[],vistos={},out=[];
