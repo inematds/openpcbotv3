@@ -160,7 +160,7 @@ function doRelatorio(d: DepsPainel, nome: string, dia: string): Bloco[] | null {
   const txt = dentro(join(d.caminhos.home, pasta), join(d.caminhos.home, pasta, `${dia}.md`));
   if (txt) return [{ t: 'O relatório', x: LIMPA(txt, 60_000) }];
   // O zelador grava o .json antes do .md: sem o texto, mostra as listas.
-  const j = lerJson<J>(join(d.caminhos.home, pasta, `${dia}.json`)), lista = (v: unknown) => (Array.isArray(v) ? v.map((x) => `- ${typeof x === 'string' ? x : JSON.stringify(x)}`).join('\n') : '');
+  const arqJ = join(d.caminhos.home, pasta, `${dia}.json`), j = estaDentro(join(d.caminhos.home, pasta), arqJ) ? lerJson<J>(arqJ) : null, lista = (v: unknown) => (Array.isArray(v) ? v.map((x) => `- ${typeof x === 'string' ? x : JSON.stringify(x)}`).join('\n') : '');
   return j && (lista(j.grave) || lista(j.atencao)) ? [{ t: 'Grave', x: LIMPA(lista(j.grave), 20_000) || 'nada' }, { t: 'Atenção', x: LIMPA(lista(j.atencao), 20_000) || 'nada' }] : null;
 }
 
