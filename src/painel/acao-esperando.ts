@@ -15,7 +15,7 @@ export function acaoDe(i: { chave: string; texto: string }, x: ExtraAcao = {}): 
   if (tipo === 'ok') return x.ref
     ? { fazer: `Mande no inemaccbot (Telegram): /aprovar ${x.ref}. Para desistir: /cancelar ${x.ref}.`, copiar: { rotulo: 'Copiar /aprovar', texto: `/aprovar ${x.ref}` } }
     : { fazer: 'Não achei este fluxo parado agora: ele pode já ter andado. Confira com /status no inemaccbot (Telegram).' };
-  if (tipo === 'radar') return { fazer: 'No bot v3 (Telegram), responda "faz N" com o número da pauta.' };
+  if (tipo === 'radar') return { fazer: 'No bot v3 (Telegram), responda "faz N" com o número da pauta.', ir: { rotulo: 'Abrir o bot v3', url: 'https://t.me/inemav3bot' } };
   if (tipo === 'zelador-pauta') return { fazer: 'Abra a pauta e decida cada proposta. O endereço só abre em aparelho ligado ao Tailscale.', ...(url && { ir: { rotulo: 'Abrir a pauta', url } }) };
   if (tipo === 'relatorio-chegou') return { fazer: 'Leia aqui mesmo e depois marque Feito.', explicar: 'Ler o relatório' };
   if (tipo === 'espera') {

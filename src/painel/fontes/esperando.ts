@@ -101,7 +101,7 @@ function doZelador(d: DepsPainel, semana: string): Bloco[] | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(semana)) return null;
   const raiz = join(d.caminhos.home, '.local/share/zelador'), p = lerJson<J>(join(raiz, 'pautas', `${semana}.json`)), dec = lerJson<Record<string, J>>(join(raiz, 'decisoes.json')) ?? {};
   if (!p) return null;
-  const abertos = (Array.isArray(p.itens) ? p.itens as J[] : []).filter((x) => !dec[x.id]?.decisao);
+  const abertos = (Array.isArray(p.itens) ? p.itens as J[] : []).filter((x) => x && !dec[x.id]?.decisao);
   return [
     { t: 'Resumo da semana', x: LIMPA(typeof p.resumo === 'string' ? p.resumo : p.resumo?.texto, 3000) },
     { t: `As primeiras de ${abertos.length} propostas abertas`, x: abertos.slice(0, 12).map((x) => `- ${LIMPA(x.titulo, 160)}: ${LIMPA(x.proposta_simples ?? x.proposta, 260)}`).join('\n') },
