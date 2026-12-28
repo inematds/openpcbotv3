@@ -84,7 +84,7 @@ npm install
 cp .env.exemplo .env          # TELEGRAM_BOT_TOKEN_V3 = its OWN bot, from BotFather
 npm run doctor                # checks env, Ollama, RAM, CLIs, v2, unit
 npx tsx src/cli/importar.ts   # (once) imports memories from v2 via snapshot
-bash scripts/instalar-servico.sh   # systemd --user unit, MemoryMax=2G, Restart=on-failure
+bash scripts/instalar-servico.sh   # systemd --user unit, MemoryMax=2G, Restart=always
 ```
 
 Without a Telegram token, the service still starts with HTTP (`127.0.0.1:3142`) and CLI. The v2 token is **rejected** (two `getUpdates` calls = 409 and an unresponsive bot).

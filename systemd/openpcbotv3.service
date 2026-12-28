@@ -14,7 +14,8 @@ Environment=NODE_ENV=production
 # Keys compartilhadas vêm do .env do v2 em runtime (carregarEnv); aqui só o do v3.
 EnvironmentFile=-%h/projetos/openpcbotv3/.env
 ExecStart=/usr/bin/node --max-old-space-size=1024 dist/index.js
-Restart=on-failure
+# always: um SIGTERM avulso conta como saída limpa e on-failure não religa (28/12/2026). `systemctl stop` continua parando.
+Restart=always
 RestartSec=5
 KillSignal=SIGTERM
 TimeoutStopSec=120

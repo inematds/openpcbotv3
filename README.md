@@ -84,7 +84,7 @@ npm install
 cp .env.exemplo .env          # TELEGRAM_BOT_TOKEN_V3 = bot PRÓPRIO, do BotFather
 npm run doctor                # checa env, Ollama, RAM, CLIs, v2, unit
 npx tsx src/cli/importar.ts   # (uma vez) importa memórias do v2 por snapshot
-bash scripts/instalar-servico.sh   # unit systemd --user, MemoryMax=2G, Restart=on-failure
+bash scripts/instalar-servico.sh   # unit systemd --user, MemoryMax=2G, Restart=always
 ```
 
 Sem token do Telegram o serviço sobe mesmo assim com HTTP (`127.0.0.1:3142`) e CLI. O token do v2 é **recusado** (dois `getUpdates` = 409 e bot surdo).

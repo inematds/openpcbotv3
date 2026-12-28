@@ -1,5 +1,9 @@
 # CHANGELOG — openpcbotv3
 
+## 3.57.60 · 28/12/2026
+
+- Serviço com `Restart=always`: depois da queda das 17:18 o v3 levou um SIGTERM no boot (muito provavelmente da trava de PID do v2, corrigida lá) e, com `on-failure`, ficou parado 1h43 e a central deu 502.
+
 ## 3.57.59 · 28/12/2026
 
 - Central, **Esperando você** (Nei, 28/12: "não explica bem", "o link não leva para o objetivo", "teria que ter um ignora, feito, salva para depois"):
