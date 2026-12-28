@@ -1,5 +1,9 @@
 # CHANGELOG — openpcbotv3
 
+## 3.57.61 · 28/12/2026
+
+- Central, **Esperando você**, depois da revisão: ignorado e guardado mantêm a volta mesmo quando saem da origem; pendência reaberta volta para a lista; origem sem leitura é avisada, em vez de "Nada aqui"; sessão que fechou antes do clique ganha aviso no Jarvis; a tela se atualiza com a explicação aberta sem perder o ponto da leitura; só item que esteve na lista pode ser marcado ou explicado.
+
 ## 3.57.60 · 28/12/2026
 
 - Serviço com `Restart=always`: depois da queda das 17:18 o v3 levou um SIGTERM no boot (muito provavelmente da trava de PID do v2, corrigida lá) e, com `on-failure`, ficou parado 1h43 e a central deu 502.

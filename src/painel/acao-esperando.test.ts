@@ -6,9 +6,9 @@ import Database from 'better-sqlite3';
 import { describe, expect, it } from 'vitest';
 
 import { acaoDe } from './acao-esperando.js';
-import { detalheEsperando, montarItens, motivoVigia } from './fontes/esperando.js';
+import { detalheEsperando, gruposSemLeitura, montarItens, motivoVigia } from './fontes/esperando.js';
 import { pendenciasComTexto } from './fontes/terminais.js';
-import { lerMarcas, marcaDe, marcarEsperando } from './marcas-esperando.js';
+import { acompanharPendencias, lerMarcas, marcaDe, marcarEsperando } from './marcas-esperando.js';
 import { caminhosPadrao, type DepsPainel } from './tipos.js';
 
 const SID = '7c17c6dc-d4c5-477b-a5f2-5b431f1467c4';
@@ -116,6 +116,23 @@ describe('Feito, Guardar para depois e Ignorar', () => {
     const { d } = casa(), chave = 'espera:z:parado', item = [{ chave, tipo: 'espera', texto: 'z', desde: 5 }], fim = Date.parse('2026-12-28T01:19:00-03:00') / 1000;
     const marca = (em: number) => { writeFileSync(d.caminhos.marcasEsperando, JSON.stringify({ [chave]: { m: 'feito', em }, 'x:y': null })); return montarItens(d, item, [])[0].marca; };
     expect(marca(fim + 60)).toBe('feito'); expect(marca(fim - 60)).toBeNull();
+  });
+  it('ignorado que saiu da origem mantém a volta', () => {
+    const { d } = casa(), chave = 'relatorio-chegou:zelador-noite:2026-12-27', m = (marca: string) => marcarEsperando(d.caminhos.marcasEsperando, 100, JSON.stringify({ chave, marca, ficha: { grupo: 'ok', titulo: 'R', sub: '' } }));
+    m('ignorar'); expect(montarItens(d, [], []).find((i) => i.chave === chave)).toMatchObject({ marca: 'ignorar', saiu: true });
+    m(''); expect(montarItens(d, [], []).some((i) => i.chave === chave)).toBe(false);
+  });
+  it('pendência reaberta volta mesmo com Feito; falta curta no arquivo não conta', () => {
+    const a = arq(), chave = 'pendencia:x', com = new Set([chave, 'pendencia:y']), sem = new Set(['pendencia:y']);
+    marcarEsperando(a, 100, JSON.stringify({ chave, marca: 'feito' }));
+    const tem = () => marcaDe(lerMarcas(a)!, { chave });
+    acompanharPendencias(a, sem, 200); acompanharPendencias(a, com, 260); expect(tem()).toBe('feito');
+    acompanharPendencias(a, sem, 300); acompanharPendencias(a, new Set(), 5000); acompanharPendencias(a, com, 1200); expect(tem()).toBeNull();
+  });
+  it('origem sem leitura é dita, e não vira lista vazia', () => {
+    const { d, h } = casa(), g = { ok: true, ausentes: [] as string[] };
+    expect(gruposSemLeitura(d, { terminais: g, bots: g, producao: g })).toEqual([]);
+    expect(gruposSemLeitura({ ...d, caminhos: { ...d.caminhos, pendencias: join(h, 'nao-tem.md') } } as DepsPainel, { terminais: { ok: true, ausentes: ['terminais'] }, bots: g, producao: { ok: false } })).toEqual(['pergunta', 'espera', 'pendencia']);
   });
   it('Feito numa aba velha vale só para o que estava nela', () => {
     const a = arq(), chave = 'espera:x:falhou';

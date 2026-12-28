@@ -602,6 +602,7 @@ async function partida(){await ler();var c=D?contagem():null;
   else for(var i=0;i<linhas.length;i++){for(var j=0;j<=linhas[i].length;j++){pre.textContent=linhas.slice(0,i).join('\n')+(i?'\n':'')+linhas[i].slice(0,j);await espera(22)}await espera(380)}
   $('partida').classList.add('fim');document.body.classList.remove('partindo');partiu=true;
   var hs=decodeURIComponent(location.hash.slice(1));if(/^(sis|term):[\w-]+(:responder)?$/.test(hs))abrirDet(hs.replace(/:responder$/,''));
+  if(/^term:/.test(hs)&&!$('folha').classList.contains('aberta')){fTexto='';$('fTit').textContent='Sessão fechada';$('fCorpo').innerHTML='<p class="exp">'+(D?'Esta sessão não está mais aberta nesta máquina, então não dá para responder por aqui.':'O painel ainda não conseguiu ler as sessões. Recarregue a página em alguns segundos.')+'</p>'+(D?'<p class="dica">Para ler o que ela escreveu, volte à <a href="/central#esperando">Central</a> e clique em Explicar melhor. Para continuar o assunto, abra um terminal novo.</p>':'');$('folha').classList.add('aberta');$('fFechar').focus()}
   // Vindo de "Esperando você" da Central: já na conversa, com Assumir à vista (assumir continua pedindo confirmação).
   if(/:responder$/.test(hs)&&$('bConv')){$('bConv').click();$('conv').style.minHeight='55vh';$('bConv').closest('p').previousElementSibling.scrollIntoView()}
   if(D)falar(saudacao()+', '+NOME+'. '+(c.erros?plural(c.erros,'erro pedindo','erros pedindo')+' atenção.':'Sistemas no ar.'),'online');

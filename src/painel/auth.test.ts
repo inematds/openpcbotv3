@@ -178,6 +178,8 @@ describe('servidor do painel (porta própria com login)', () => {
     expect((await post({ 'X-Painel': '1' })).status).toBe(401);
     expect((await post({ Cookie: ck })).status).toBe(403);
     expect((await post({ Cookie: ck, 'X-Painel': '1', Origin: 'https://malicioso.example' })).status).toBe(403);
+    expect((await post({ Cookie: ck, 'X-Painel': '1', Origin: `http://${host}` })).status).toBe(409);  // chave que nunca esteve na lista
+    writeFileSync(join(dir, 'marcas.json'), JSON.stringify({ [chave]: { m: 'feito', em: 1 } }));
     expect((await post({ Cookie: ck, 'X-Painel': '1', Origin: `http://${host}` })).status).toBe(200);
     const det = `${base}/api/painel/esperando/detalhe?chave=${encodeURIComponent('espera:nao-existe:falhou')}`;
     expect((await fetch(det)).status).toBe(401);

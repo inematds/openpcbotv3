@@ -8,7 +8,7 @@ import type { Painel } from '../agregador.js';
 import { lerMarcas } from '../marcas-esperando.js';
 import type { DepsPainel } from '../tipos.js';
 import { lerTexto } from '../util.js';
-import { montarItens } from './esperando.js';
+import { gruposSemLeitura, montarItens } from './esperando.js';
 import { execucoesRecentes, lerLimites, VOZES } from './motores.js';
 import { coletarRodando } from './rodando.js';
 
@@ -129,7 +129,7 @@ export async function montarCentral(d: DepsPainel, p: Painel) {
     presas: ((pr.presas ?? []) as J[]).map((h) => ({ unidade: h.unidade, inicio: h.inicio })), timers: pr.timers ?? [],
     filas: ((dados('publicacao').filas ?? []) as J[]).map((f) => ({ nome: f.nome, total: f.total, por_estado: f.por_estado })), ultimos: ((dados('publicacao').ultimos ?? []) as J[]).map((u) => ({ quando: u.quando, canal: u.canal, titulo: u.titulo, url: u.url })),
     quarentenas: mo.flatMap((m) => (m.quarentena as J[]).map((x) => ({ projeto: m.projeto, etapa: x.etapa, de: x.de, para: x.para, desde: x.desde, limpas: x.limpas, precisa: x.precisa }))),
-    esperando: montarItens(d, itens, dados('terminais').vivos ?? []), marcas_ok: lerMarcas(d.caminhos.marcasEsperando) !== null, avisos: cr.avisos ?? [],
+    esperando: montarItens(d, itens, dados('terminais').vivos ?? []), sem_leitura: gruposSemLeitura(d, p.grupos as unknown as Parameters<typeof gruposSemLeitura>[1]), marcas_ok: lerMarcas(d.caminhos.marcasEsperando) !== null, avisos: cr.avisos ?? [],
     pendencias: dados('pendencias').abertas ?? 0, interrompidos: (dados('terminais').interrompidos ?? []).length, vivos: (dados('terminais').vivos ?? []).length,
     maquina: dados('maquina').memoria ? dados('maquina') : null, temperatura: dados('temperatura').limites ? dados('temperatura') : null, vagas: dados('vagas').classes ?? [], publicados: dados('publicacao').hoje ?? 0,
     quarentena: mo.reduce((a, m) => a + m.quarentena.length, 0), quar_sis: mo.filter((m) => m.quarentena.length).length, alertas: p.alertas.length, sis: sistemasCentral(p),

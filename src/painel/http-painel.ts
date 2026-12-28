@@ -14,13 +14,13 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 
 import { montarPainel, type Painel } from './agregador.js';
 import { falhaCompletaAccbot, falhaCompletaV3 } from './fontes/bots.js';
-import { detalheEsperando } from './fontes/esperando.js';
+import { detalheEsperando, itemConhecido, montarItens } from './fontes/esperando.js';
 import { acharTranscript, lerConversa, SID } from './fontes/sessoes.js';
 import { enviarAoPane, paneDoId, telaDoPane } from './fontes/assumir.js';
 import { lerFim } from './util.js';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { lerMarcas, marcarEsperando } from './marcas-esperando.js';
+import { marcarEsperando } from './marcas-esperando.js';
 import { mudarCalor } from './fontes/temperatura.js';
 import { mudarVagas } from './fontes/vagas.js';
 import { trocarMotor } from './fontes/motores.js';
@@ -70,6 +70,22 @@ export function servirBombando(res: ServerResponse, p: string, dir: string): voi
 /** Painel inteiro com cache de 5 s (várias telas abertas dividem a mesma coleta). */
 export function painelEmCache(d: DepsPainel): Promise<Painel> {
   return d.cache.obter('painel', 5000, () => montarPainel(d));
+}
+
+/** O item está (ou esteve) em Esperando você? Logo depois de reiniciar, monta a lista uma vez antes de responder. */
+async function daLista(d: DepsPainel, chave: string): Promise<boolean> {
+  if (itemConhecido(d, chave)) return true;
+  const g = (await painelEmCache(d)).grupos;
+  montarItens(d, g.esperando.dados?.itens ?? [], g.terminais.dados?.vivos ?? []);
+  return itemConhecido(d, chave);
+}
+
+/** Marca um item da lista. Usado pela 3142 e pela 3143. */
+export async function marcarItem(d: DepsPainel, bruto: string): Promise<{ status: number; corpo: Record<string, unknown> }> {
+  let chave: unknown;
+  try { chave = (JSON.parse(bruto || '{}') as { chave?: unknown } | null)?.chave; } catch { return { status: 400, corpo: { erro: 'JSON inválido' } }; }
+  if (typeof chave !== 'string' || !(await daLista(d, chave))) return { status: 409, corpo: { erro: 'este item não está mais na lista: atualize a página' } };
+  return marcarEsperando(d.caminhos.marcasEsperando, d.agora(), bruto);
 }
 
 /** Trata as rotas do painel. Devolve `true` se a rota era dele. */
@@ -127,15 +143,12 @@ export async function tratarPainel(req: IncomingMessage, res: ServerResponse, ur
     if (!d.token || req.headers.authorization !== `Bearer ${d.token}`) { json(res, 401, { erro: 'token Bearer obrigatório' }); return true; }
     let bruto = '';
     try { bruto = await corpo(req); } catch { json(res, 413, { erro: 'corpo grande demais' }); return true; }
-    const r = marcarEsperando(d.caminhos.marcasEsperando, d.agora(), bruto);
+    const r = await marcarItem(d, bruto);
     json(res, r.status, r.corpo); return true;
   }
   if (p === '/api/painel/esperando/detalhe') {
     const chave = url.searchParams.get('chave') ?? '';
-    // Conversa só de pergunta que está na lista ou que foi marcada: o id de uma sessão qualquer não abre nada.
-    const conhecida = !chave.startsWith('pergunta:') || Object.hasOwn(lerMarcas(d.caminhos.marcasEsperando) ?? {}, chave)
-      || ((await painelEmCache(d)).grupos.esperando.dados?.itens ?? []).some((i) => i.chave === chave);
-    const blocos = conhecida ? detalheEsperando(d, chave) : null;
+    const blocos = await daLista(d, chave) ? detalheEsperando(d, chave) : null;
     if (blocos?.length) json(res, 200, { blocos }); else json(res, 404, { erro: 'não achei mais detalhes na origem deste item' });
     return true;
   }

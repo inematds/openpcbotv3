@@ -5,7 +5,7 @@ import { realpathSync } from 'node:fs';
 import { join, sep } from 'node:path';
 
 import { acaoDe, type AcaoEsperando } from '../acao-esperando.js';
-import { lerMarcas, marcaDe, type Marca } from '../marcas-esperando.js';
+import { acompanharPendencias, lerMarcas, marcaDe, type Marca } from '../marcas-esperando.js';
 import type { DepsPainel } from '../tipos.js';
 import { corta, lerFim, lerJson, lerTexto, paraEpoch } from '../util.js';
 import { assumirLigado } from './assumir.js';
@@ -30,7 +30,20 @@ export function motivoVigia(resultado: unknown, estado = ''): string {
   return LIMPA(r.replace(/^FALHOU:\s*/, ''), 190);
 }
 
+// Itens que esta tela já mostrou: só eles podem ser marcados ou explicados. Chave inventada não vale.
+const servidas = new Set<string>();
+export const itemConhecido = (d: DepsPainel, chave: string) => servidas.has(chave) || Object.hasOwn(lerMarcas(d.caminhos.marcasEsperando) ?? {}, chave);
+
+/** Grupos cuja origem não deu leitura: a tela diz isso, em vez de "Nada aqui". */
+export function gruposSemLeitura(d: DepsPainel, grupos: Record<string, { ok?: boolean; ausentes?: string[] } | undefined>): GrupoEsperando[] {
+  const falta = (g: string, fonte: string) => !grupos[g]?.ok || !!grupos[g]?.ausentes?.includes(fonte);
+  return [...(falta('terminais', 'terminais') ? ['pergunta' as const] : []), ...(falta('bots', 'inemaccbot.db') ? ['ok' as const] : []),
+    ...(falta('producao', 'continua/estado.json') ? ['espera' as const] : []), ...(lerTexto(d.caminhos.pendencias) === null ? ['pendencia' as const] : [])];
+}
+
 export function montarItens(d: DepsPainel, itens: J[], vivos: J[]): ItemCentral[] {
+  const pend = pendenciasComTexto(lerTexto(d.caminhos.pendencias)) ?? [];
+  acompanharPendencias(d.caminhos.marcasEsperando, new Set(pend.map((p) => `pendencia:${p.titulo}`)), d.agora());
   const ms = lerMarcas(d.caminhos.marcasEsperando) ?? {}, out: ItemCentral[] = [], hub = join(d.caminhos.raizProjetos, 'wifi');
   const poe = (chave: string, grupo: GrupoEsperando, titulo: string, sub: string, desde: number | null, acao: AcaoEsperando, senao?: string, vez = desde) =>
     out.push({ chave, grupo, titulo, sub, ...(senao && { senao }), desde: vez, acao, marca: marcaDe(ms, { chave, desde: vez ?? undefined }) });
@@ -48,28 +61,30 @@ export function montarItens(d: DepsPainel, itens: J[], vivos: J[]): ItemCentral[
     }
   }
   // Direto do arquivo, e não dos 8 do topo: quem marca as primeiras precisa ver as seguintes.
-  for (const p of pendenciasComTexto(lerTexto(d.caminhos.pendencias)) ?? []) {
+  for (const p of pend) {
     const chave = `pendencia:${p.titulo}`;
     if (out.some((o) => o.chave === chave)) continue;
     poe(chave, 'pendencia', LIMPA(p.titulo, 200), '', null, acaoDe({ chave, texto: p.titulo }, { pasta: hub }));
   }
-  // Guardado que a origem não devolve mais continua guardado, até o Nei tirar.
+  // Guardado ou ignorado que a origem não devolve mais continua no lugar, com a volta, até o Nei tirar.
   const vistos = new Set(out.map((o) => o.chave));
   for (const [chave, r] of Object.entries(ms)) {
-    if (r?.m !== 'depois' || !r.ficha || vistos.has(chave)) continue;
-    out.push({ chave, grupo: r.ficha.grupo as GrupoEsperando, titulo: r.ficha.titulo, sub: r.ficha.sub, desde: null, acao: { fazer: 'Já não está mais esperando: foi resolvido ou saiu da origem. Marque Feito para tirar daqui.' }, marca: 'depois', saiu: true });
+    if ((r?.m !== 'depois' && r?.m !== 'ignorar') || !r.ficha || vistos.has(chave)) continue;
+    out.push({ chave, grupo: r.ficha.grupo as GrupoEsperando, titulo: r.ficha.titulo, sub: r.ficha.sub, desde: null, acao: { fazer: 'Já não está mais esperando: foi resolvido ou saiu da origem. Marque Feito para tirar daqui.' }, marca: r.m, saiu: true });
   }
+  for (const o of out) servidas.add(o.chave);
   return out;
 }
 
 /** Texto de um arquivo só se ele estiver mesmo dentro da raiz (atalho para fora não passa). */
-function dentro(raiz: string, arq: string): string | null {
-  try { return realpathSync(arq).startsWith(realpathSync(raiz) + sep) ? lerTexto(arq) : null; } catch { return null; }
+function estaDentro(raiz: string, arq: string): boolean {
+  try { return realpathSync(arq).startsWith(realpathSync(raiz) + sep); } catch { return false; }
 }
+const dentro = (raiz: string, arq: string): string | null => (estaDentro(raiz, arq) ? lerTexto(arq) : null);
 
 function daPergunta(d: DepsPainel, sid: string, pergunta: string): Bloco[] | null {
   const arq = acharTranscript(d.caminhos.claudeProjetos, sid);
-  if (!arq) return null;
+  if (!arq || !estaDentro(d.caminhos.claudeProjetos, arq)) return null;
   const conv = [...lerConversa(lerFim(arq, 1_500_000) ?? '', 400, 9000)].reverse();
   const resp = conv.find((m) => m.quem === 'claude'), ped = conv.find((m) => m.quem === 'voce' && !/^\s*</.test(m.texto));
   return [...(resp ? [{ t: perguntaPendente([...conv].reverse()) === pergunta ? 'O que a sessão escreveu, com a pergunta no fim' : 'A sessão já andou depois desta pergunta. A última mensagem dela', x: resp.texto }] : []), ...(ped ? [{ t: 'Seu último pedido nessa sessão', x: corta(ped.texto, 1500) }] : [])];
@@ -99,7 +114,7 @@ function doVigia(d: DepsPainel, nome: string): Bloco[] | null {
 
 function doZelador(d: DepsPainel, semana: string): Bloco[] | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(semana)) return null;
-  const raiz = join(d.caminhos.home, '.local/share/zelador'), p = lerJson<J>(join(raiz, 'pautas', `${semana}.json`)), dec = lerJson<Record<string, J>>(join(raiz, 'decisoes.json')) ?? {};
+  const raiz = join(d.caminhos.home, '.local/share/zelador'), arq = join(raiz, 'pautas', `${semana}.json`), p = estaDentro(raiz, arq) ? lerJson<J>(arq) : null, dec = lerJson<Record<string, J>>(join(raiz, 'decisoes.json')) ?? {};
   if (!p) return null;
   const abertos = (Array.isArray(p.itens) ? p.itens as J[] : []).filter((x) => x && !dec[x.id]?.decisao);
   return [
@@ -111,7 +126,7 @@ function doZelador(d: DepsPainel, semana: string): Bloco[] | null {
 function doRelatorio(d: DepsPainel, nome: string, dia: string): Bloco[] | null {
   const pasta = nome === 'zelador-noite' ? '.local/share/zelador/noite' : nome === 'relatorio-criticos' ? '.local/share/explicavideos/relatorios' : null;
   if (!pasta || !/^\d{4}-\d{2}-\d{2}$/.test(dia)) return null;
-  const txt = lerTexto(join(d.caminhos.home, pasta, `${dia}.md`));
+  const txt = dentro(join(d.caminhos.home, pasta), join(d.caminhos.home, pasta, `${dia}.md`));
   return txt ? [{ t: 'O relatório', x: LIMPA(txt, 60_000) }] : null;
 }
 
