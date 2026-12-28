@@ -25,7 +25,7 @@ export interface InfoSessao {
   entrada: string | null;
   retrato: Retrato | null;
   processo: Processo | null;
-  transcript: { ultima_atividade: number; tamanho_mb: number; ultimo_pedido: string | null; ultima_resposta: string | null; modelo: string | null; pergunta?: string | null } | null;
+  transcript: { ultima_atividade: number; tamanho_mb: number; ultimo_pedido: string | null; ultima_resposta: string | null; modelo: string | null; pergunta?: string | null; pergunta_em?: number | null } | null;
 }
 
 /** Mascara chaves e tokens que aparecem em comandos e saídas. */
@@ -138,6 +138,8 @@ export function infoTranscript(arq: string) {
     ultimo_pedido: pedido ? corta(pedido.texto, 220) : null, ultima_resposta: resposta ? corta(resposta.texto, 220) : null,
     modelo: ultimoModelo(cauda),
     pergunta: perguntaPendente(conv),
+    // Hora da mensagem, e não do arquivo: retomar a sessão escreve no arquivo sem perguntar de novo.
+    pergunta_em: resposta?.quando ?? null,
   };
 }
 

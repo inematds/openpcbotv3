@@ -38,7 +38,7 @@ export function montarItens(d: DepsPainel, itens: J[], vivos: J[]): ItemCentral[
     const chave = String(i.chave), texto = String(i.texto), desde = typeof i.desde === 'number' ? i.desde : null;
     if (i.tipo === 'pergunta') {
       const s = vivos.find((v) => v.session_id === chave.split(':')[1]), [q, senao] = texto.replace(/^[^:]* pergunta: (\d\) )?/, '').split(/\s*Sem resposta, assumo:\s*/);
-      poe(chave, 'pergunta', q.charAt(0).toUpperCase() + q.slice(1), [s?.projeto, s?.retrato?.nome].filter(Boolean).join(' · '), desde, acaoDe({ chave, texto }, { digita: !!s?.tmux && assumirLigado() }), senao, s?.transcript?.ultima_atividade ?? desde);  // sessão que escreveu depois do Feito perguntou de novo
+      poe(chave, 'pergunta', q.charAt(0).toUpperCase() + q.slice(1), [s?.projeto, s?.retrato?.nome].filter(Boolean).join(' · '), desde, acaoDe({ chave, texto }, { digita: !!s?.tmux && assumirLigado() }), senao, s?.transcript?.pergunta_em ?? desde);  // mensagem depois do Feito = perguntou de novo
     } else if (i.tipo === 'ok') {
       const f = chave.startsWith('ok:') ? fluxoEsperando(d.caminhos.inemaccbotDb, chave) : null;
       poe(chave, 'ok', f ? `Aprovar a fase "${f.fase}" de ${f.ref} (${f.tipo})` : texto.replace(/ — https?:\S+$/, '').replace(/ \(~\/\S+\)$/, ''), f ? LIMPA(f.assunto, 160) : '', desde, acaoDe({ chave, texto }, { ref: f?.ref }));

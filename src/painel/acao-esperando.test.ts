@@ -61,7 +61,7 @@ describe('Esperando você: para onde cada item leva', () => {
 describe('Feito numa pergunta', () => {
   it('some, e volta se a sessão escrever de novo com a mesma pergunta', () => {
     const { d } = casa(), chave = `pergunta:${SID}:x?`, item = [{ chave, tipo: 'pergunta', texto: 'wifi pergunta: x?', desde: 5 }];
-    const marca = (em: number) => montarItens(d, item, [{ session_id: SID, projeto: 'wifi', transcript: { ultima_atividade: em } }])[0].marca;
+    const marca = (em: number) => montarItens(d, item, [{ session_id: SID, projeto: 'wifi', transcript: { ultima_atividade: 9999, pergunta_em: em } }])[0].marca;
     marcarEsperando(d.caminhos.marcasEsperando, 1000, JSON.stringify({ chave, marca: 'feito' }));
     expect(marca(900)).toBe('feito'); expect(marca(1100)).toBeNull();
   });

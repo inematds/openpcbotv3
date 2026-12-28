@@ -444,7 +444,7 @@ document.addEventListener('click',function(ev){var b=ev.target.closest('#bTela,#
 document.addEventListener('keydown',function(ev){if(ev.target&&ev.target.id==='aTexto'&&ev.key==='Enter'&&!ev.shiftKey){ev.preventDefault();var sid=$('assumir').dataset.sid,t=ev.target.value;if(sid&&t.trim()){enviar(sid,{texto:t});ev.target.value=''}}},true);
 var QUEM={voce:'você',claude:'claude',ferramenta:'ferramenta',resultado:'resultado'};
 async function lerConv(sid){var c=$('conv');if(!c)return;try{var r=await fetch('/api/painel/terminal?id='+encodeURIComponent(sid)+'&n=120',{cache:'no-store',credentials:'same-origin'});var j=await r.json();
-  if(!r.ok){c.innerHTML='<p class="sub">'+esc(j.erro||('HTTP '+r.status))+'</p>';return}
+  if(!r.ok){c.innerHTML='<p class="sub">'+esc(j.erro==='conversa não encontrada'?'Sessão nova, ainda sem conversa. Clique em Assumir e cole o pedido.':j.erro||('HTTP '+r.status))+'</p>';return}
   var fim=c.scrollTop+c.clientHeight>=c.scrollHeight-30;
   c.innerHTML=(j.mensagens||[]).map(function(m){return'<div class="msg '+m.quem+'"><span>'+QUEM[m.quem]+(m.quando?' · '+hm(m.quando):'')+'</span><p>'+esc(m.texto)+'</p></div>'}).join('')||'<p class="sub">sem mensagens</p>';
   if(fim)c.scrollTop=c.scrollHeight}catch(e){c.innerHTML='<p class="sub">não consegui ler: '+esc(e.message)+'</p>'}}
