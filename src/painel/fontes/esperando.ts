@@ -1,7 +1,7 @@
 // "Esperando você" da Central: a lista (título, por que está ali, o que fazer, marca) e a explicação de cada item,
 // lida na origem quando o Nei clica em "Explicar melhor". Só leitura. O navegador manda só a chave: todo caminho de
 // arquivo sai daqui ou do estado do vigia, nunca do pedido. Texto livre passa por `mascarar`.
-import { realpathSync } from 'node:fs';
+import { existsSync, realpathSync } from 'node:fs';
 import { join, sep } from 'node:path';
 
 import { acaoDe, type AcaoEsperando } from '../acao-esperando.js';
@@ -23,11 +23,18 @@ const vigia = (d: DepsPainel, nome: string): J | null => { const e = lerJson<Rec
 const nomeVigia = (chave: string) => chave.slice(7, chave.lastIndexOf(':'));
 
 /** Por que o vigia parou, em uma frase. */
-export function motivoVigia(resultado: unknown, estado = ''): string {
+export function motivoVigia(resultado: unknown, estado = '', esperava = ''): string {
   const r = String(resultado ?? '').replace(/\s+/g, ' ').trim(), teto = r.match(/^teto: esperou (\d+) h/);
-  if (teto) return `Esperou ${teto[1]} horas e o que faltava não chegou.`;
+  if (teto) return esperava ? `Esperou ${teto[1]} horas ${esperava}, que não chegou.` : `Esperou ${teto[1]} horas e o que faltava não chegou.`;
   if (!r) return estado === 'esperando' ? 'Passou do tempo máximo de espera.' : 'O registro não diz o motivo.';
   return LIMPA(r.replace(/^FALHOU:\s*/, ''), 190);
+}
+
+/** Bilhete do vigia (CONTINUAR.md) e o que dele interessa: nome do trabalho em português e o que ele esperava. */
+function bilheteDe(d: DepsPainel, v: J | null): { texto: string | null; nome: string; esperava: string } {
+  const texto = v?.pasta ? dentro(d.caminhos.raizProjetos, join(String(v.pasta), 'CONTINUAR.md')) : null;
+  const l = (texto?.split('\n').find((x) => x.trim()) ?? '').replace(/^#+\s*/, '').replace(/^(?:CONTINUAR\b[^—:]*[—:]|Embed:)\s*/i, '').replace(/`/g, '').trim();
+  return { texto, nome: l.charAt(0).toUpperCase() + l.slice(1), esperava: texto?.includes('URL.txt') && !existsSync(join(String(v?.pasta), 'URL.txt')) ? 'pelo link do vídeo no YouTube' : '' };
 }
 
 // Itens que esta tela já mostrou: só eles podem ser marcados ou explicados. Chave inventada não vale.
@@ -41,7 +48,7 @@ export const perguntaDaSessao = (sid: string) => [...servidas].filter((c) => c.s
 /** Grupos cuja origem não deu leitura: a tela diz isso, em vez de "Nada aqui". */
 export function gruposSemLeitura(d: DepsPainel, grupos: Record<string, { ok?: boolean; ausentes?: string[] } | undefined>): GrupoEsperando[] {
   const falta = (g: string, fonte: string) => !grupos[g]?.ok || !!grupos[g]?.ausentes?.includes(fonte);
-  return [...(falta('terminais', 'terminais') ? ['pergunta' as const] : []), ...(falta('bots', 'inemaccbot.db') ? ['ok' as const] : []),
+  return [...(falta('terminais', 'terminais') ? ['pergunta' as const] : []), ...(falta('bots', 'inemaccbot.db') || ['zelador', 'relatorios', 'tendencias'].some((g) => !grupos[g]?.ok || !!grupos[g]?.ausentes?.length) ? ['ok' as const] : []),
     ...(falta('producao', 'continua/estado.json') || !ehMapa(lerJson(d.caminhos.continua)) ? ['espera' as const] : []), ...(lerTexto(d.caminhos.pendencias) === null ? ['pendencia' as const] : [])];
 }
 
@@ -60,8 +67,8 @@ export function montarItens(d: DepsPainel, itens: J[], vivos: J[]): ItemCentral[
       const f = chave.startsWith('ok:') ? fluxoEsperando(d.caminhos.inemaccbotDb, chave) : null;
       poe(chave, 'ok', f ? `Aprovar a fase "${f.fase}" de ${f.ref} (${f.tipo})` : texto.replace(/ — https?:\S+$/, '').replace(/ \(~\/\S+\)$/, ''), f ? LIMPA(f.assunto, 160) : '', desde, acaoDe({ chave, texto }, { ref: f?.ref }));
     } else if (i.tipo === 'espera') {
-      const v = vigia(d, nomeVigia(chave));
-      poe(chave, 'espera', nomeVigia(chave), motivoVigia(v?.resultado, v?.estado), paraEpoch(v?.fim) ?? desde, acaoDe({ chave, texto }, { bilhete: v?.pasta, pasta: hub }));
+      const v = vigia(d, nomeVigia(chave)), b = bilheteDe(d, v);
+      poe(chave, 'espera', LIMPA(b.nome, 170) || nomeVigia(chave), `${motivoVigia(v?.resultado, v?.estado, b.esperava)} · ${nomeVigia(chave)}`, paraEpoch(v?.fim) ?? desde, acaoDe({ chave, texto }, { bilhete: v?.pasta, pasta: hub }));
     }
   }
   // Direto do arquivo, e não dos 8 do topo: quem marca as primeiras precisa ver as seguintes.
@@ -103,12 +110,15 @@ function doOk(d: DepsPainel, chave: string): Bloco[] | null {
 function doVigia(d: DepsPainel, nome: string): Bloco[] | null {
   const v = vigia(d, nome);
   if (!v) return null;
-  const b = v.pasta ? dentro(d.caminhos.raizProjetos, join(String(v.pasta), 'CONTINUAR.md')) : null;
-  const falta = b?.match(/^#{2,}[^\n]*falta[^\n]*\n([\s\S]*?)(?=^#{1,2} |(?![\s\S]))/im)?.[1];
+  const { texto: b, nome: trabalho, esperava } = bilheteDe(d, v);
+  const falta = b?.match(/^#{2,}\s+(?:[^\n]*\bfalta\b|Fazer\b)[^\n]*\n([\s\S]*?)(?=^#{1,2} |(?![\s\S]))/im)?.[1];
+  // O trabalho que devia entregar o que este esperava deixa o motivo num arquivo falhou-X, citado no bilhete.
+  const antes = b?.match(/\/[^\s`]*\/falhou-\w+/)?.[0], erroAntes = antes ? dentro(d.caminhos.raizProjetos, antes) : null;
   const r = String(v.resultado ?? '');
   return [
-    ...(b ? [{ t: 'O trabalho', x: LIMPA(b.split('\n').find((l) => l.trim())?.replace(/^#+\s*/, ''), 400) }] : []),
-    { t: 'Por que parou', x: /^teto:/.test(r) || !r ? motivoVigia(r, v.estado) : LIMPA(r.replace(/^FALHOU:\s*/, ''), 5000) },
+    ...(b ? [{ t: 'O trabalho', x: LIMPA(trabalho, 400) }] : []),
+    { t: 'Por que parou', x: /^teto:/.test(r) || !r ? motivoVigia(r, v.estado, esperava) : LIMPA(r.replace(/^FALHOU:\s*/, ''), 5000) },
+    ...(erroAntes ? [{ t: 'Por que não chegou: o que o trabalho anterior registrou', x: LIMPA(erroAntes, 2500) }] : []),
     ...(falta ? [{ t: 'O que falta', x: LIMPA(falta, 5000) }] : []),
     { t: 'Quando', x: `Começou a esperar em ${v.desde ?? '?'}${v.fim ? `, parou em ${v.fim}` : ''}. Tentativa ${v.tentativa ?? 1}.` },
     ...(b ? [{ t: 'Bilhete completo', x: LIMPA(b, 12000), fechado: true as const }] : []),

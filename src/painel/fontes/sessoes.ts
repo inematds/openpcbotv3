@@ -35,7 +35,7 @@ export function mascarar(s: string): string {
     .replace(/(Authorization["']?\s*[:=]\s*["']?Basic\s+)[A-Za-z0-9+/=]{6,}/gi, '$1[oculto]')
     .replace(/([?&](?:sig|signature|x-amz-signature|x-goog-signature)=)[^&\s"'<>]+/gi, '$1[oculto]')
     .replace(/(Bearer\s+)[A-Za-z0-9._~+/=-]{10,}/g, '$1[oculto]')
-    .replace(/((?:api[_-]?key|access[_-]?token|token|secret|senha|password|passwd)["']?\s*[:=]\s*["']?)[^\s"',;]{6,}/gi, '$1[oculto]');
+    .replace(/((?:api[_-]?key|access[_-]?token|(?:secret[_-]?)?access[_-]?key|secret[_-]?key|private[_-]?key|token|secret|senha|password|passwd)["']?\s*[:=]\s*["']?)[^\s"',;]{6,}/gi, '$1[oculto]');
 }
 
 /** Acha o JSONL da sessão em ~/.claude/projects/<pasta>/<id>.jsonl. */

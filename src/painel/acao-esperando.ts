@@ -16,7 +16,7 @@ export function acaoDe(i: { chave: string; texto: string }, x: ExtraAcao = {}): 
     ? { fazer: `Abra o inemaccbot: a mensagem /aprovar ${x.ref} já vai escrita, é só enviar. Para desistir, mande /cancelar ${x.ref}.`, ir: { rotulo: 'Aprovar no Telegram', url: `https://t.me/inemaccbot?text=${encodeURIComponent(`/aprovar ${x.ref}`)}` }, copiar: { rotulo: 'Copiar /aprovar', texto: `/aprovar ${x.ref}` } }
     : { fazer: 'Não achei este fluxo parado agora: ele pode já ter andado. Confira com /status no inemaccbot.', ir: { rotulo: 'Abrir o inemaccbot', url: 'https://t.me/inemaccbot' } };
   if (tipo === 'radar') return { fazer: 'No bot v3 (Telegram), responda "faz N" com o número da pauta.', ir: { rotulo: 'Abrir o bot v3', url: 'https://t.me/inemav3bot' } };
-  if (tipo === 'zelador-pauta') return { fazer: 'Abra a pauta e decida cada proposta. O endereço só abre em aparelho ligado ao Tailscale.', ...(url && { ir: { rotulo: 'Abrir a pauta', url } }) };
+  if (tipo === 'zelador-pauta') return { fazer: 'Abra a pauta e decida cada proposta. ' + (/\/\/(127\.|localhost)/.test(url ?? '') ? 'O endereço só abre no próprio servidor.' : 'O endereço só abre em aparelho ligado ao Tailscale.'), ...(url && { ir: { rotulo: 'Abrir a pauta', url } }) };
   if (tipo === 'relatorio-chegou') return { fazer: 'Leia aqui mesmo e depois marque Feito.', explicar: 'Ler o relatório' };
   if (tipo === 'espera') {
     const nome = i.chave.slice(7, i.chave.lastIndexOf(':'));
@@ -26,10 +26,10 @@ export function acaoDe(i: { chave: string; texto: string }, x: ExtraAcao = {}): 
     };
   }
   if (tipo === 'pendencia') {
-    const nome = i.chave.slice(10).replace(/^\d{2}\/\d{2}\/\d{4}\s*[—·-]\s*/, '');
+    const [, nome, vez] = i.chave.slice(10).match(/^(.*?)(?: \((\d+)\))?$/s)!;
     return {
       fazer: 'Copie o pedido, abra um terminal e cole lá.', pasta: x.pasta,
-      copiar: { rotulo: 'Copiar pedido', texto: `Em ~/projetos/wifi/pendencias.md, ache a pendência "${nome}". Me diga em poucas linhas o que falta e espere o meu sim antes de resolver.` },
+      copiar: { rotulo: 'Copiar pedido', texto: `Em ~/projetos/wifi/pendencias.md, ache a pendência "${nome}"${vez ? ` (a ${vez}ª com este título)` : ''}. Me diga em poucas linhas o que falta e espere o meu sim antes de resolver.` },
     };
   }
   return url ? { fazer: 'Abra o endereço do aviso.', ir: { rotulo: 'Abrir', url } } : { fazer: 'Clique em Explicar melhor.' };

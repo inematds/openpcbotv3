@@ -53,7 +53,7 @@ describe('Esperando você: para onde cada item leva', () => {
     expect(l.map((i) => i.grupo)).toEqual(['pergunta', 'ok', 'espera', 'pendencia', 'pendencia', 'pendencia']);
     expect(l[0]).toMatchObject({ titulo: 'Código ou QR?', sub: 'wifi · Airbnb', senao: 'nada é enviado.' });
     expect(l[1].titulo).toContain('MVD#194');
-    expect(l[2]).toMatchObject({ titulo: 'z', sub: 'Esperou 72 horas e o que faltava não chegou.' });
+    expect(l[2]).toMatchObject({ titulo: 'Publicar os vídeos', sub: 'Esperou 72 horas e o que faltava não chegou. · z' });
     expect(l[2].acao).toMatchObject({ pasta: join(h, 'projetos/wifi') });
     expect(l[2].acao.copiar?.texto).toContain('output/z/CONTINUAR.md');
   });
@@ -83,6 +83,15 @@ describe('Explicar melhor', () => {
     const { d } = casa();
     expect(texto(detalheEsperando(d, 'espera:fora:falhou'))).not.toContain('fora da raiz');
     for (const k of ['', 'relatorio-chegou:zelador-noite:../../x', 'relatorio-chegou:constructor:2026-12-28', 'pergunta:../../etc:x', 'espera:__proto__:x', 'ok:1 OR 1:x', 'nada:x']) expect(detalheEsperando(d, k)).toBeNull();
+  });
+  it('vigia de vídeo diz que esperava o link e mostra por que o trabalho anterior falhou', () => {
+    const { d, h } = casa(), p = join(h, 'projetos/output/z');
+    writeFileSync(join(p, 'CONTINUAR.md'), `# CONTINUAR — ligar o vídeo ao guia\n\n## Feito (não refazer)\n- kit\n\n## Fazer (dois passos)\n1. Se existir \`${p}/falhou-A\`, parar. Link em URL.txt.\n`);
+    writeFileSync(join(p, 'falhou-A'), 'cota do HeyGen esgotada');
+    const v = detalheEsperando(d, 'espera:z:parado'), t = texto(v);
+    expect(t).toContain('Esperou 72 horas pelo link do vídeo no YouTube, que não chegou.'); expect(t).toContain('cota do HeyGen esgotada');
+    expect(v?.find((b) => b.t === 'O que falta')?.x).toMatch(/^1\. Se existir/);
+    expect(montarItens(d, [{ chave: 'espera:z:parado', tipo: 'espera', texto: 'z' }], [])[0].titulo).toBe('Ligar o vídeo ao guia');
   });
   it('motivo do vigia em uma frase', () => {
     expect(motivoVigia('FALHOU: sem\ncota')).toBe('sem cota');
@@ -130,13 +139,13 @@ describe('Feito, Guardar para depois e Ignorar', () => {
     const a = arq(), chave = 'pendencia:x', com = new Set([chave, 'pendencia:y']), sem = new Set(['pendencia:y']);
     marcarEsperando(a, 100, JSON.stringify({ chave, marca: 'feito' }));
     const tem = () => marcaDe(lerMarcas(a)!, { chave });
-    acompanharPendencias(a, sem, 200); acompanharPendencias(a, com, 260); expect(tem()).toBe('feito');
+    acompanharPendencias(a, sem, 200); acompanharPendencias(a, com, 230); expect(tem()).toBe('feito');
     acompanharPendencias(a, new Set(), 300); acompanharPendencias(a, com, 1200); expect(tem()).toBeNull();
   });
   it('origem sem leitura é dita, e não vira lista vazia', () => {
     const { d, h } = casa(), g = { ok: true, ausentes: [] as string[] };
-    expect(gruposSemLeitura(d, { terminais: g, bots: g, producao: g })).toEqual([]);
-    expect(gruposSemLeitura({ ...d, caminhos: { ...d.caminhos, pendencias: join(h, 'nao-tem.md') } } as DepsPainel, { terminais: { ok: true, ausentes: ['terminais'] }, bots: g, producao: { ok: false } })).toEqual(['pergunta', 'espera', 'pendencia']);
+    expect(gruposSemLeitura(d, { terminais: g, bots: g, producao: g, zelador: g, relatorios: g, tendencias: g })).toEqual([]);
+    expect(gruposSemLeitura({ ...d, caminhos: { ...d.caminhos, pendencias: join(h, 'nao-tem.md') } } as DepsPainel, { terminais: { ok: true, ausentes: ['terminais'] }, bots: g, producao: { ok: false }, zelador: g, relatorios: g, tendencias: g })).toEqual(['pergunta', 'espera', 'pendencia']);
   });
   it('Feito numa aba velha vale só para o que estava nela', () => {
     const a = arq(), chave = 'espera:x:falhou';

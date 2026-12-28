@@ -38,8 +38,8 @@ export function marcaDe(ms: Marcas, i: { chave: string; desde?: number }): Marca
 
 function gravar(arq: string, ms: Marcas): void { writeFileSync(arq + '.tmp', JSON.stringify(ms), { mode: 0o600 }); renameSync(arq + '.tmp', arq); }
 
-const FORA_S = 15 * 60;
-/** Pendência não tem data de ocorrência: se ela saiu das abertas por 15 min e voltou, foi reaberta, e o Feito cai.
+const FORA_S = 60;
+/** Pendência não tem data de ocorrência: se ela saiu das abertas por 1 min e voltou, foi reaberta, e o Feito cai.
  * Ausência curta (arquivo no meio de uma gravação) não conta. */
 export function acompanharPendencias(arq: string, abertas: Set<string>, agora: number): void {
   const ms = lerMarcas(arq);
