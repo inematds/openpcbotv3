@@ -24,8 +24,8 @@ function casa() {
   p(`.claude/projects/x/${SID}.jsonl`, [{ type: 'user', message: { role: 'user', content: 'conecte o WhatsApp' } }, { type: 'user', message: { role: 'user', content: '<task-notification>\nx' } }, { type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text: 'Há dois jeitos. senha=abcdef123456\n! Sua resposta: código ou QR?' }] } }].map((x) => JSON.stringify(x)).join('\n'));
   p('.local/share/zelador/noite/2026-12-28.md', 'uma falha grave');
   mkdirSync(join(h, 'projetos/inemaccbot'), { recursive: true });
-  p('projetos/inemaccbot/state/musica.txt', `letra da música\nmusica: ${h}/projetos/output/m/faixa-1.mp3\nfora: ${h}/segredo/x.mp3\nnão existe: ${h}/projetos/output/m/2.mp3`);
-  p('projetos/output/m/faixa-1.mp3', 'som'); p('segredo/x.mp3', 'fora');
+  p('projetos/inemaccbot/state/musica.txt', `letra da música\nmusica: ${h}/projetos/output/m/faixa-1.mp3\nalt: ${h}/projetos/output/m2/faixa-2.mp3\nfundo: ${h}/projetos/output/m/fundo/x.mp3\nsobe: ${h}/projetos/output/../../segredo/x.mp3\nfora: ${h}/segredo/x.mp3\nnão existe: ${h}/projetos/output/m/2.mp3`);
+  p('projetos/output/m/faixa-1.mp3', 'som'); p('segredo/x.mp3', 'fora'); p('hd/m2/faixa-2.mp3', 'som'); symlinkSync(join(h, 'hd/m2'), join(h, 'projetos/output/m2')); symlinkSync(join(h, 'segredo'), join(h, 'projetos/output/m/fundo'));
   const db = new Database(join(h, 'projetos/inemaccbot/inemaccbot.db'));
   db.exec('CREATE TABLE fluxos(id INTEGER, tipo TEXT, prefixo TEXT, slug TEXT, assunto TEXT); CREATE TABLE fluxo_fases(fluxo_id INTEGER, fase TEXT, estado TEXT, dados TEXT)');
   db.prepare("INSERT INTO fluxos VALUES(194,'musicavideo','MVD','s','montanhas e vales')").run();
@@ -82,7 +82,7 @@ describe('Explicar melhor', () => {
   });
   it('a aprovação traz só a mídia que existe em output', () => {
     const { d } = casa();
-    expect(midiasDoOk(d, 'ok:194:musica').map((m) => [m.arq.split('/').pop(), m.mime])).toEqual([['faixa-1.mp3', 'audio/mpeg']]);
+    expect(midiasDoOk(d, 'ok:194:musica').map((m) => [m.arq.split('/').pop(), m.mime])).toEqual([['faixa-1.mp3', 'audio/mpeg'], ['faixa-2.mp3', 'audio/mpeg']]);
     expect(midiasDoOk(d, 'espera:z:parado')).toEqual([]);
     expect(detalheEsperando(d, 'ok:194:musica')?.find((b) => b.midia)?.midia?.[0].url).toContain('n=0&chave=ok%3A194%3Amusica');
   });

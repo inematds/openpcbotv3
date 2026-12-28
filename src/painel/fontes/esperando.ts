@@ -2,7 +2,7 @@
 // lida na origem quando o Nei clica em "Explicar melhor". Só leitura. O navegador manda só a chave: todo caminho de
 // arquivo sai daqui ou do estado do vigia, nunca do pedido. Texto livre passa por `mascarar`.
 import { existsSync, realpathSync } from 'node:fs';
-import { basename, join, sep } from 'node:path';
+import { basename, join, relative, sep } from 'node:path';
 
 import { acaoDe, type AcaoEsperando } from '../acao-esperando.js';
 import { acompanharPendencias, lerMarcas, marcaDe, type Marca } from '../marcas-esperando.js';
@@ -32,7 +32,7 @@ export function motivoVigia(resultado: unknown, estado = '', esperava = ''): str
 
 /** Bilhete do vigia (CONTINUAR.md) e o que dele interessa: nome do trabalho em português e o que ele esperava. */
 function bilheteDe(d: DepsPainel, v: J | null): { texto: string | null; nome: string; esperava: string } {
-  const texto = v?.pasta ? dentro(d.caminhos.raizProjetos, join(String(v.pasta), 'CONTINUAR.md')) : null;
+  const texto = v?.pasta ? noProjeto(d, join(String(v.pasta), 'CONTINUAR.md')) : null;
   const l = (texto?.split('\n').find((x) => x.trim()) ?? '').replace(/^#+\s*/, '').replace(/^(?:CONTINUAR\b[^—:]*[—:]|Embed:)\s*/i, '').replace(/`/g, '').trim();
   return { texto, nome: l.charAt(0).toUpperCase() + l.slice(1), esperava: texto?.includes('URL.txt') && !existsSync(join(String(v?.pasta), 'URL.txt')) ? 'pelo link do vídeo no YouTube' : '' };
 }
@@ -90,6 +90,13 @@ export function montarItens(d: DepsPainel, itens: J[], vivos: J[]): ItemCentral[
 function estaDentro(raiz: string, arq: string): boolean {
   try { return realpathSync(arq).startsWith(realpathSync(raiz) + sep); } catch { return false; }
 }
+/** Pastas de ~/projetos/output costumam ser atalho para o HD de arquivo: vale o que está dentro da pasta que o atalho
+ * de primeiro nível aponta. Atalho mais fundo, ou fora de output, não passa. */
+function noOutput(d: DepsPainel, arq: string): boolean {
+  const raiz = join(d.caminhos.raizProjetos, 'output'), [pasta, ...resto] = relative(raiz, arq).split(sep);
+  return !!pasta && pasta !== '..' && resto.length > 0 && estaDentro(join(raiz, pasta), arq);
+}
+const noProjeto = (d: DepsPainel, arq: string): string | null => (estaDentro(d.caminhos.raizProjetos, arq) || noOutput(d, arq) ? lerTexto(arq) : null);
 const dentro = (raiz: string, arq: string): string | null => (estaDentro(raiz, arq) ? lerTexto(arq) : null);
 
 function daPergunta(d: DepsPainel, sid: string, pergunta: string): Bloco[] | null {
@@ -107,7 +114,7 @@ const artefato = (d: DepsPainel, dados: string | null) => (dados && /\.(txt|md|j
 export function midiasDoOk(d: DepsPainel, chave: string): { arq: string; mime: string }[] {
   const f = chave.startsWith('ok:') ? fluxoEsperando(d.caminhos.inemaccbotDb, chave) : null, txt = f && artefato(d, f.dados);
   if (!txt) return [];
-  return [...new Set(txt.match(/\/[^\s"'`]+\.(?:mp3|m4a|wav|mp4)\b/g) ?? [])].filter((a) => estaDentro(join(d.caminhos.raizProjetos, 'output'), a)).slice(0, 6)
+  return [...new Set(txt.match(/\/[^\s"'`]+\.(?:mp3|m4a|wav|mp4)\b/g) ?? [])].filter((a) => noOutput(d, a)).slice(0, 6)
     .map((arq) => ({ arq, mime: TIPO_MIDIA[arq.split('.').pop()!] }));
 }
 
@@ -124,7 +131,7 @@ function doVigia(d: DepsPainel, nome: string): Bloco[] | null {
   const { texto: b, nome: trabalho, esperava } = bilheteDe(d, v);
   const falta = b?.match(/^#{2,}\s+(?:[^\n]*\bfalta\b|Fazer\b)[^\n]*\n([\s\S]*?)(?=^#{1,2} |(?![\s\S]))/im)?.[1];
   // O trabalho que devia entregar o que este esperava deixa o motivo num arquivo falhou-X, citado no bilhete.
-  const antes = b?.match(/\/[^\s`]*\/falhou-\w+/)?.[0], erroAntes = antes ? dentro(d.caminhos.raizProjetos, antes) : null;
+  const antes = b?.match(/\/[^\s`]*\/falhou-\w+/)?.[0], erroAntes = antes ? noProjeto(d, antes) : null;
   const r = String(v.resultado ?? '');
   return [
     ...(b ? [{ t: 'O trabalho', x: LIMPA(trabalho, 400) }] : []),

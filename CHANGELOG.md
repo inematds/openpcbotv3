@@ -3,7 +3,7 @@
 ## 3.57.61 · 28/12/2026
 
 - Central, **Esperando você**, depois da revisão: ignorado e guardado mantêm a volta mesmo quando saem da origem; pendência reaberta volta para a lista; origem sem leitura é avisada, em vez de "Nada aqui"; sessão que fechou antes do clique ganha aviso no Jarvis; a tela se atualiza com a explicação aberta sem perder o ponto da leitura; só item que esteve na lista pode ser marcado ou explicado.
-- A aprovação do inemaccbot abre a conversa no Telegram já com o `/aprovar` escrito. Vigia parado aparece com o nome do trabalho em português, diz o que esperava e por que não chegou. Pendência usa o título inteiro, com o ano, como identidade. Sessão fechada mostra no Jarvis o que ela escreveu.
+- A aprovação do inemaccbot abre a conversa no Telegram já com o `/aprovar` escrito, e dá para ouvir as faixas ou ver o vídeo na própria tela antes. Vigia parado aparece com o nome do trabalho em português, diz o que esperava e por que não chegou. Pendência usa o título inteiro, com o ano, como identidade. Sessão fechada mostra no Jarvis o que ela escreveu.
 
 ## 3.57.60 · 28/12/2026
 
