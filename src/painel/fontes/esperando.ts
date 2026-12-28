@@ -10,12 +10,12 @@ import type { DepsPainel } from '../tipos.js';
 import { corta, lerFim, lerJson, lerTexto } from '../util.js';
 import { assumirLigado } from './assumir.js';
 import { fluxoEsperando } from './bots.js';
-import { acharTranscript, lerConversa, mascarar } from './sessoes.js';
+import { acharTranscript, lerConversa, mascarar, perguntaPendente } from './sessoes.js';
 import { pendenciasComTexto } from './terminais.js';
 
 type J = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 export type GrupoEsperando = 'pergunta' | 'ok' | 'espera' | 'pendencia';
-export interface ItemCentral { chave: string; grupo: GrupoEsperando; titulo: string; sub: string; senao?: string; desde: number | null; acao: AcaoEsperando; marca: Marca | null }
+export interface ItemCentral { chave: string; grupo: GrupoEsperando; titulo: string; sub: string; senao?: string; desde: number | null; acao: AcaoEsperando; marca: Marca | null; saiu?: true }
 export interface Bloco { t: string; x: string; fechado?: true }
 
 const LIMPA = (s: unknown, n: number) => corta(mascarar(String(s ?? '')).trim(), n);
@@ -31,9 +31,9 @@ export function motivoVigia(resultado: unknown, estado = ''): string {
 }
 
 export function montarItens(d: DepsPainel, itens: J[], vivos: J[]): ItemCentral[] {
-  const ms = lerMarcas(d.caminhos.marcasEsperando), out: ItemCentral[] = [];
+  const ms = lerMarcas(d.caminhos.marcasEsperando) ?? {}, out: ItemCentral[] = [], hub = join(d.caminhos.raizProjetos, 'wifi');
   const poe = (chave: string, grupo: GrupoEsperando, titulo: string, sub: string, desde: number | null, acao: AcaoEsperando, senao?: string, vez = desde) =>
-    out.push({ chave, grupo, titulo, sub, ...(senao && { senao }), desde, acao, marca: marcaDe(ms, { chave, desde: vez ?? undefined }) });
+    out.push({ chave, grupo, titulo, sub, ...(senao && { senao }), desde: vez, acao, marca: marcaDe(ms, { chave, desde: vez ?? undefined }) });
   for (const i of itens) {
     const chave = String(i.chave), texto = String(i.texto), desde = typeof i.desde === 'number' ? i.desde : null;
     if (i.tipo === 'pergunta') {
@@ -44,14 +44,20 @@ export function montarItens(d: DepsPainel, itens: J[], vivos: J[]): ItemCentral[
       poe(chave, 'ok', f ? `Aprovar a fase "${f.fase}" de ${f.ref} (${f.tipo})` : texto.replace(/ — https?:\S+$/, '').replace(/ \(~\/\S+\)$/, ''), f ? LIMPA(f.assunto, 160) : '', desde, acaoDe({ chave, texto }, { ref: f?.ref }));
     } else if (i.tipo === 'espera') {
       const v = vigia(d, nomeVigia(chave));
-      poe(chave, 'espera', nomeVigia(chave), motivoVigia(v?.resultado, v?.estado), desde, acaoDe({ chave, texto }, { bilhete: v?.pasta, pasta: v?.cwd || v?.pasta }));
+      poe(chave, 'espera', nomeVigia(chave), motivoVigia(v?.resultado, v?.estado), desde, acaoDe({ chave, texto }, { bilhete: v?.pasta, pasta: hub }));
     }
   }
   // Direto do arquivo, e não dos 8 do topo: quem marca as primeiras precisa ver as seguintes.
   for (const p of pendenciasComTexto(lerTexto(d.caminhos.pendencias)) ?? []) {
     const chave = `pendencia:${p.titulo}`;
     if (out.some((o) => o.chave === chave)) continue;
-    poe(chave, 'pendencia', LIMPA(p.titulo, 200), '', null, acaoDe({ chave, texto: p.titulo }, { pasta: join(d.caminhos.raizProjetos, 'wifi') }));
+    poe(chave, 'pendencia', LIMPA(p.titulo, 200), '', null, acaoDe({ chave, texto: p.titulo }, { pasta: hub }));
+  }
+  // Guardado que a origem não devolve mais continua guardado, até o Nei tirar.
+  const vistos = new Set(out.map((o) => o.chave));
+  for (const [chave, r] of Object.entries(ms)) {
+    if (r.m !== 'depois' || !r.ficha || vistos.has(chave)) continue;
+    out.push({ chave, grupo: r.ficha.grupo as GrupoEsperando, titulo: r.ficha.titulo, sub: r.ficha.sub, desde: null, acao: { fazer: 'Já não está mais esperando: foi resolvido ou saiu da origem. Marque Feito para tirar daqui.' }, marca: 'depois', saiu: true });
   }
   return out;
 }
@@ -61,12 +67,12 @@ function dentro(raiz: string, arq: string): string | null {
   try { return realpathSync(arq).startsWith(realpathSync(raiz) + sep) ? lerTexto(arq) : null; } catch { return null; }
 }
 
-function daPergunta(d: DepsPainel, sid: string): Bloco[] | null {
+function daPergunta(d: DepsPainel, sid: string, pergunta: string): Bloco[] | null {
   const arq = acharTranscript(d.caminhos.claudeProjetos, sid);
   if (!arq) return null;
   const conv = [...lerConversa(lerFim(arq, 1_500_000) ?? '', 400, 9000)].reverse();
   const resp = conv.find((m) => m.quem === 'claude'), ped = conv.find((m) => m.quem === 'voce' && !/^\s*</.test(m.texto));
-  return [...(resp ? [{ t: 'O que a sessão escreveu, com a pergunta no fim', x: resp.texto }] : []), ...(ped ? [{ t: 'Seu último pedido nessa sessão', x: corta(ped.texto, 1500) }] : [])];
+  return [...(resp ? [{ t: perguntaPendente([...conv].reverse()) === pergunta ? 'O que a sessão escreveu, com a pergunta no fim' : 'A sessão já andou depois desta pergunta. A última mensagem dela', x: resp.texto }] : []), ...(ped ? [{ t: 'Seu último pedido nessa sessão', x: corta(ped.texto, 1500) }] : [])];
 }
 
 function doOk(d: DepsPainel, chave: string): Bloco[] | null {
@@ -95,7 +101,7 @@ function doZelador(d: DepsPainel, semana: string): Bloco[] | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(semana)) return null;
   const raiz = join(d.caminhos.home, '.local/share/zelador'), p = lerJson<J>(join(raiz, 'pautas', `${semana}.json`)), dec = lerJson<Record<string, J>>(join(raiz, 'decisoes.json')) ?? {};
   if (!p) return null;
-  const abertos = ((p.itens ?? []) as J[]).filter((x) => !dec[x.id]?.decisao);
+  const abertos = (Array.isArray(p.itens) ? p.itens as J[] : []).filter((x) => !dec[x.id]?.decisao);
   return [
     { t: 'Resumo da semana', x: LIMPA(typeof p.resumo === 'string' ? p.resumo : p.resumo?.texto, 3000) },
     { t: `As primeiras de ${abertos.length} propostas abertas`, x: abertos.slice(0, 12).map((x) => `- ${LIMPA(x.titulo, 160)}: ${LIMPA(x.proposta_simples ?? x.proposta, 260)}`).join('\n') },
@@ -112,7 +118,7 @@ function doRelatorio(d: DepsPainel, nome: string, dia: string): Bloco[] | null {
 /** Explicação de um item pela chave; `null` se a origem sumiu ou o tipo não tem mais a dizer. */
 export function detalheEsperando(d: DepsPainel, chave: string): Bloco[] | null {
   const [tipo, a = '', b = ''] = chave.split(':');
-  if (tipo === 'pergunta') return daPergunta(d, a);
+  if (tipo === 'pergunta') return daPergunta(d, a, chave.slice(tipo.length + a.length + 2));
   if (tipo === 'ok') return doOk(d, chave);
   if (tipo === 'espera') return doVigia(d, nomeVigia(chave));
   if (tipo === 'zelador-pauta') return doZelador(d, a);

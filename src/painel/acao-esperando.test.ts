@@ -41,6 +41,7 @@ describe('Esperando você: para onde cada item leva', () => {
   });
   it('o OK do inemaccbot traz o comando exato', () => {
     expect(acaoDe({ chave: 'ok:194:musica', texto: 't' }, { ref: 'MVD#194' }).copiar?.texto).toBe('/aprovar MVD#194');
+    expect(acaoDe({ chave: 'ok:194:musica', texto: 't' }).copiar).toBeUndefined();
   });
   it('monta a lista com motivo, sessão e todas as pendências abertas', () => {
     const { d, h } = casa();
@@ -68,7 +69,8 @@ describe('Feito numa pergunta', () => {
 
 describe('Explicar melhor', () => {
   it('lê a origem de cada tipo e esconde segredo', () => {
-    const { d } = casa(), p = texto(detalheEsperando(d, `pergunta:${SID}:x`));
+    const { d } = casa(), p = texto(detalheEsperando(d, `pergunta:${SID}:código ou QR?`));
+    expect(p).toContain('com a pergunta no fim'); expect(texto(detalheEsperando(d, `pergunta:${SID}:outra?`))).toContain('já andou');
     expect(p).toContain('Há dois jeitos'); expect(p).toContain('conecte o WhatsApp'); expect(p).not.toMatch(/abcdef123456|task-notification/);
     expect(texto(detalheEsperando(d, 'ok:194:musica'))).toContain('letra da música');
     const v = detalheEsperando(d, 'espera:z:parado');
@@ -95,14 +97,28 @@ describe('Feito, Guardar para depois e Ignorar', () => {
   it('feito volta se acontecer de novo; ignorar e depois, não', () => {
     const a = arq(), m = (chave: string, marca: string) => marcarEsperando(a, 100, JSON.stringify({ chave, marca })).status;
     expect([m('espera:x:falhou', 'feito'), m('espera:y:falhou', 'ignorar'), m('espera:w:falhou', 'depois'), m('pergunta:s:q', 'feito')]).toEqual([200, 200, 200, 200]);
-    const ms = lerMarcas(a);
+    const ms = lerMarcas(a)!;
     expect(marcaDe(ms, { chave: 'espera:x:falhou', desde: 90 })).toBe('feito');
     expect(marcaDe(ms, { chave: 'espera:x:falhou', desde: 101 })).toBeNull();
     expect(marcaDe(ms, { chave: 'espera:y:falhou', desde: 101 })).toBe('ignorar');
     expect(marcaDe(ms, { chave: 'espera:w:falhou', desde: 101 })).toBe('depois');
     expect(marcaDe(ms, { chave: 'pergunta:s:q' })).toBe('feito');
     expect(m('espera:y:falhou', '')).toBe(200);
-    expect(marcaDe(lerMarcas(a), { chave: 'espera:y:falhou' })).toBeNull();
+    expect(marcaDe(lerMarcas(a)!, { chave: 'espera:y:falhou' })).toBeNull();
+  });
+  it('guardado continua na lista quando a origem some, e sai com Feito', () => {
+    const { d } = casa(), chave = 'relatorio-chegou:zelador-noite:2026-12-27', m = (marca: string) => marcarEsperando(d.caminhos.marcasEsperando, 100, JSON.stringify({ chave, marca, ficha: { grupo: 'ok', titulo: 'Relatório', sub: '' } }));
+    const acha = () => montarItens(d, [], []).find((i) => i.chave === chave);
+    m('depois'); expect(acha()).toMatchObject({ titulo: 'Relatório', marca: 'depois', saiu: true });
+    m('feito'); expect(acha()).toBeUndefined();
+  });
+  it('Feito numa aba velha vale só para o que estava nela', () => {
+    const a = arq(), chave = 'espera:x:falhou';
+    marcarEsperando(a, 100, JSON.stringify({ chave, marca: 'feito', visto: 50 }));
+    expect(marcaDe(lerMarcas(a)!, { chave, desde: 40 })).toBe('feito');
+    expect(marcaDe(lerMarcas(a)!, { chave, desde: 60 })).toBeNull();
+    marcarEsperando(a, 100, JSON.stringify({ chave, marca: 'feito', visto: 9999 }));
+    expect(marcaDe(lerMarcas(a)!, { chave, desde: 101 })).toBeNull();
   });
   it('recusa pedido torto e não apaga arquivo ilegível', () => {
     const a = arq();
@@ -110,5 +126,6 @@ describe('Feito, Guardar para depois e Ignorar', () => {
     writeFileSync(a, '{quebrado');
     expect(marcarEsperando(a, 1, '{"chave":"espera:x","marca":"feito"}').status).toBe(500);
     expect(readFileSync(a, 'utf8')).toBe('{quebrado');
+    expect(lerMarcas(a)).toBeNull();
   });
 });

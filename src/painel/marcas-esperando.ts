@@ -11,7 +11,9 @@ const MARCAS = new Set<string>(['feito', 'depois', 'ignorar']);
 const CHAVE = /^[a-z-]+:[^\u0000-\u001f]{1,400}$/;
 const MAX = 5000;
 
-interface Registro { m: Marca; em: number }
+/** `ficha` = o que mostrar de um guardado quando a origem não o devolve mais (relatório de ontem, sessão fechada). */
+export interface Ficha { grupo: string; titulo: string; sub: string }
+interface Registro { m: Marca; em: number; ficha?: Ficha }
 export type Marcas = Record<string, Registro>;
 
 /** Ausente = nenhuma marca. Arquivo ilegível = erro, para a gravação nunca passar por cima do que existe. */
@@ -23,7 +25,8 @@ function abrir(arq: string): Marcas {
   return j as Marcas;
 }
 
-export function lerMarcas(arq: string): Marcas { try { return abrir(arq); } catch { return {}; } }
+/** `null` = o arquivo existe e não dá para ler: a tela avisa, em vez de fingir que nada foi marcado. */
+export function lerMarcas(arq: string): Marcas | null { try { return abrir(arq); } catch { return null; } }
 
 export function marcaDe(ms: Marcas, i: { chave: string; desde?: number }): Marca | null {
   const r = Object.hasOwn(ms, i.chave) ? ms[i.chave] : undefined;
@@ -32,9 +35,12 @@ export function marcaDe(ms: Marcas, i: { chave: string; desde?: number }): Marca
   return r.m;
 }
 
-/** POST /api/central/esperando {chave, marca}; marca vazia traz o item de volta. */
+const texto = (v: unknown, n: number) => (typeof v === 'string' ? v.slice(0, n) : '');
+
+/** POST /api/central/esperando {chave, marca, visto, ficha}; marca vazia traz o item de volta. `visto` é a hora da
+ * leitura que estava na tela: o Feito vale para o que o Nei viu, não para o que chegou depois numa aba velha. */
 export function marcarEsperando(arq: string, agora: number, bruto: string): { status: number; corpo: Record<string, unknown> } {
-  let b: { chave?: unknown; marca?: unknown };
+  let b: { chave?: unknown; marca?: unknown; visto?: unknown; ficha?: Record<string, unknown> };
   try { b = (JSON.parse(bruto || '{}') ?? {}) as typeof b; } catch { return { status: 400, corpo: { erro: 'JSON inválido' } }; }
   const chave = typeof b.chave === 'string' ? b.chave : '', marca = b.marca;
   if (!CHAVE.test(chave)) return { status: 400, corpo: { erro: 'item inválido' } };
@@ -44,7 +50,8 @@ export function marcarEsperando(arq: string, agora: number, bruto: string): { st
     if (marca === '') delete ms[chave];
     else {
       if (!Object.hasOwn(ms, chave) && Object.keys(ms).length >= MAX) return { status: 507, corpo: { erro: 'marcas demais guardadas' } };
-      ms[chave] = { m: marca as Marca, em: agora };
+      const em = typeof b.visto === 'number' && b.visto > 0 ? Math.min(agora, b.visto) : agora, f = b.ficha;
+      ms[chave] = { m: marca as Marca, em, ...(marca === 'depois' && f && typeof f === 'object' && { ficha: { grupo: texto(f.grupo, 20), titulo: texto(f.titulo, 300), sub: texto(f.sub, 300) } }) };
     }
     writeFileSync(arq + '.tmp', JSON.stringify(ms), { mode: 0o600 });
     renameSync(arq + '.tmp', arq);
