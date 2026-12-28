@@ -109,7 +109,7 @@ describe('servidor do painel (porta própria com login)', () => {
       if (cmd !== script) return { ok: false, stdout: '', stderr: '', codigo: null };
       chamadas.push([cmd, ...args]); return { ok: true, stdout: 'ok', stderr: '', codigo: 0 };
     };
-    const caminhos = caminhosPadrao(dir, dir); caminhos.vagasJson = vj; caminhos.scriptVagas = script; caminhos.scriptMotorTroca = scriptMt;
+    const caminhos = caminhosPadrao(dir, dir); caminhos.vagasJson = vj; caminhos.scriptVagas = script; caminhos.scriptMotorTroca = scriptMt; caminhos.marcasEsperando = join(dir, 'marcas.json');
     const deps: DepsPainel = { versao: 't', caminhos, exec, agora: () => T, cache: new Cache(), concorrenciaV3: {}, fetch: certsFetch, sitesLigado: false, porSessao: true };
     srv = criarServidorPainel({ deps, sessoes: new Sessoes(null), arqSenha, access: new VerificadorAccess(ACCESS, certsFetch, () => T) });
     await new Promise<void>((r) => srv.listen(0, '127.0.0.1', r));
@@ -171,6 +171,17 @@ describe('servidor do painel (porta própria com login)', () => {
     expect(ok.status).toBe(200);
     expect(chamadas.length).toBe(1);
     expect(chamadas[0].slice(1)).toEqual(['gpu', '2']);
+  });
+  it('POST /api/central/esperando: sem sessão 401; sem marca/Origin estranha 403; com sessão grava; explicação só com login', async () => {
+    const host = base.replace('http://', ''), ck = ((await login(SENHA, '10.0.0.6')).headers.get('set-cookie') ?? '').split(';')[0], chave = 'espera:x:falhou';
+    const post = (h: Record<string, string>) => fetch(`${base}/api/central/esperando`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...h }, body: JSON.stringify({ chave, marca: 'depois' }) });
+    expect((await post({ 'X-Painel': '1' })).status).toBe(401);
+    expect((await post({ Cookie: ck })).status).toBe(403);
+    expect((await post({ Cookie: ck, 'X-Painel': '1', Origin: 'https://malicioso.example' })).status).toBe(403);
+    expect((await post({ Cookie: ck, 'X-Painel': '1', Origin: `http://${host}` })).status).toBe(200);
+    const det = `${base}/api/painel/esperando/detalhe?chave=${encodeURIComponent('espera:nao-existe:falhou')}`;
+    expect((await fetch(det)).status).toBe(401);
+    expect((await fetch(det, { headers: { Cookie: ck } })).status).toBe(404);
   });
   it('POST /api/motores/trocar (02/12): sem sessão 401; sem marca/Origin estranha 403; com sessão 200; fora da lista 400', async () => {
     const ck = ((await login(SENHA, '10.0.0.5')).headers.get('set-cookie') ?? '').split(';')[0];

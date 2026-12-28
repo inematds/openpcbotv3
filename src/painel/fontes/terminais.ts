@@ -46,18 +46,26 @@ export async function coletarTerminais(d: DepsPainel) {
 
 /** Itens do topo de pendencias.md: cada `- **título**` ou `### título` antes de "## Resolvidas". */
 export function lerPendencias(texto: string | null, max = 8): { titulo: string }[] | null {
+  return pendenciasComTexto(texto, max)?.map((p) => ({ titulo: p.titulo })) ?? null;
+}
+
+/** As mesmas, com o texto inteiro da anotação (a linha e as que vêm abaixo dela, até a próxima). */
+export function pendenciasComTexto(texto: string | null, max = 1000): { titulo: string; texto: string }[] | null {
   if (texto === null) return null;
-  const out: { titulo: string }[] = [];
+  const out: { titulo: string; texto: string }[] = [];
+  let aberta = false;
   for (const l of texto.split('\n')) {
     if (/^##\s+Resolvidas/i.test(l)) break;
     // Formatos do hub: "- [ ] **título**" (novo), "- **título**" (antigo) e "### título". Riscado (~~) ou [x] = resolvida.
     let m = /^- (?:\[ \] )?\*\*(.+?)\*\*/.exec(l);
     if (!m) m = /^###\s+(.+)/.exec(l);
-    if (!m) continue;
+    // Item resolvido ou título de seção fecha a anotação anterior, sem abrir outra.
+    if (!m) { if (/^(- (\[x\]|~~)|#)/i.test(l)) aberta = false; else if (aberta) out[out.length - 1].texto += '\n' + l; continue; }
+    if (out.length >= max) break;
     // "07/11/2026 — assunto" vira "07/11 · assunto" (o ano come espaço na TV).
     const t = m[1].replace(/\*\*/g, '').trim().replace(/^(\d{2}\/\d{2})\/\d{4}\s*[—·-]\s*/, '$1 · ');
-    out.push({ titulo: corta(t, 140) });
-    if (out.length >= max) break;
+    out.push({ titulo: corta(t, 140), texto: l.replace(/^(?:- (?:\[ \] )?|### )/, '') });
+    aberta = true;
   }
   return out;
 }

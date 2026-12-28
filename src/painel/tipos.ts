@@ -40,6 +40,8 @@ export interface Caminhos {
   estadoTelegram: string;
   /** Início de cada ocorrência de alerta/item (Feito some até o item voltar). */
   ocorrencias: string;
+  /** Feito, Guardar para depois e Ignorar da Central. */
+  marcasEsperando: string;
   vpsInventario: string;
   vpsCpuHist: string;
   sshDir: string;
@@ -100,6 +102,7 @@ export function caminhosPadrao(home = homedir(), raizBot = process.cwd()): Camin
     inemaccbotFilas: h('projetos/inemaccbot/src/fila/filas.ts'),
     estadoTelegram: resolve(raizBot, 'store/painel-avisados.json'),
     ocorrencias: resolve(raizBot, 'store/painel-ocorrencias.json'),
+    marcasEsperando: resolve(raizBot, 'store/painel-marcas-esperando.json'),
     vpsInventario: h('projetos/ccdashboard/telemetria/painel/vps.json'),
     vpsCpuHist: h('.local/share/inema/painel-vps-cpu.json'),
     sshDir: h('.ssh'),

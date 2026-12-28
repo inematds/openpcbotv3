@@ -9,6 +9,7 @@ import { tratarPwa } from './pwa.js';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 
 import { enviarComId, painelEmCache, tratarPainel } from './http-painel.js';
+import { marcarEsperando } from './marcas-esperando.js';
 import { mudarCalor } from './fontes/temperatura.js';
 import { mudarVagas } from './fontes/vagas.js';
 import { trocarMotor } from './fontes/motores.js';
@@ -164,10 +165,11 @@ export function criarServidorPainel(o: OpcoesServidor): Server {
       const ehVagas = p === '/api/vagas';
       const ehCalor = p === '/api/calor';
       const ehMotores = p === '/api/motores/trocar';
+      const ehMarca = p === '/api/central/esperando';
       const ehEnviar = p === '/api/painel/terminal/enviar';
       const ehChat = p === '/api/painel/chat' && m === 'POST';
       const ehNovo = p === '/api/painel/terminal/novo';
-      if (!ehTela && !ehApi && !ehVagas && !ehCalor && !ehMotores && !ehEnviar && !ehChat && !ehNovo) { json(res, 404, { erro: 'rota' }); return; }
+      if (!ehTela && !ehApi && !ehVagas && !ehCalor && !ehMotores && !ehMarca && !ehEnviar && !ehChat && !ehNovo) { json(res, 404, { erro: 'rota' }); return; }
 
       const quem = await autenticado(req, res);
       if (!quem) {
@@ -192,6 +194,14 @@ export function criarServidorPainel(o: OpcoesServidor): Server {
         let bruto = '';
         try { bruto = await corpo(req); } catch { json(res, 413, { erro: 'grande' }); return; }
         const r = mudarCalor(o.deps, undefined, bruto, true);
+        json(res, r.status, r.corpo); return;
+      }
+      if (ehMarca) {
+        if (m !== 'POST') { json(res, 405, { erro: 'use POST' }); return; }
+        if (req.headers['x-painel'] !== '1' || !mesmaOrigem(req)) { json(res, 403, { erro: 'pedido sem a marca do painel (CSRF)' }); return; }
+        let bruto = '';
+        try { bruto = await corpo(req); } catch { json(res, 413, { erro: 'grande' }); return; }
+        const r = marcarEsperando(o.deps.caminhos.marcasEsperando, o.deps.agora(), bruto);
         json(res, r.status, r.corpo); return;
       }
       if (ehNovo) {

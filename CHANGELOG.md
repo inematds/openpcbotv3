@@ -1,5 +1,12 @@
 # CHANGELOG — openpcbotv3
 
+## 3.57.59 · 28/12/2026
+
+- Central, **Esperando você** (Nei, 28/12: "não explica bem", "o link não leva para o objetivo", "teria que ter um ignora, feito, salva para depois"):
+  - **Explicar melhor** em todo item: o que a sessão escreveu antes de perguntar, por que o vigia parou e o que falta, o relatório inteiro, o que o inemaccbot fez para aprovar, a anotação completa da pendência. Lido na hora, com segredos mascarados.
+  - **O botão leva ao lugar que resolve:** a pergunta abre a própria sessão, já na conversa e com Assumir à vista (`/jarvis#term:<id>:responder`); o OK copia o `/aprovar` com o número certo; vigia e pendência copiam o pedido pronto e abrem um terminal na pasta.
+  - **Feito** (volta se acontecer de novo), **Guardar para depois** (fim da página) e **Ignorar** (some de vez), com "Trazer de volta". Guardadas no servidor (`store/painel-marcas-esperando.json`), valem no PC e no celular. Não respondem sessão, não aprovam nada e não riscam `pendencias.md`. O Jarvis segue com as marcas dele, por navegador.
+
 ## 3.56.59 · 27/12/2026
 
 - Central, **Esperando você**: cada item diz o que fazer e tem um botão para o lugar certo (terminal no Mosaico, Produção, Rodando, Avisos com prazo ou o link do aviso).

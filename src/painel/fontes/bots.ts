@@ -65,6 +65,15 @@ export function falhaCompletaAccbot(caminho: string, id: number): Record<string,
   return { ...resto, erro: corta(r.erro, 20000), resultado: corta(r.resultado, 20000) };
 }
 
+/** Fluxo parado no portão, pela chave `ok:<fluxo>:<fase>`: `ref` é o que o /aprovar do bot entende (MVD#194). */
+export function fluxoEsperando(caminho: string, chave: string): { ref: string; tipo: string; fase: string; assunto: string; dados: string | null } | null {
+  const [, id, ...fase] = chave.split(':');
+  if (!/^\d+$/.test(id ?? '')) return null;
+  try {
+    return (dbAccbot(caminho).prepare("SELECT f.prefixo || '#' || f.id AS ref, f.tipo, ff.fase, f.assunto, ff.dados FROM fluxo_fases ff JOIN fluxos f ON f.id = ff.fluxo_id WHERE f.id = ? AND ff.fase = ? AND ff.estado = 'aguardando-ok' LIMIT 1").get(Number(id), fase.join(':')) as ReturnType<typeof fluxoEsperando>) ?? null;
+  } catch { return null; }
+}
+
 export function lerAccbot(caminho: string, agora: number) {
   const db = dbAccbot(caminho);
   const cj = colunas(db, 'jobs');

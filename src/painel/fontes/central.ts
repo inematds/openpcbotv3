@@ -1,13 +1,13 @@
 // Dados da tela Central (Nei, 24/12/2026: painel novo em /central, ao lado do Jarvis). Recorta o painel já coletado no
 // formato da tela e junta o que o Jarvis não mostra: voz e som, reserva do crítico, última resposta certa de cada motor
 // e os sistemas que têm ia.yaml mas o motor-troca não conhece. Só leitura: nada aqui grava, chama modelo ou API.
-import { acaoDe } from '../acao-esperando.js';
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { Painel } from '../agregador.js';
 import type { DepsPainel } from '../tipos.js';
 import { lerTexto } from '../util.js';
+import { montarItens } from './esperando.js';
 import { execucoesRecentes, lerLimites, VOZES } from './motores.js';
 import { coletarRodando } from './rodando.js';
 
@@ -110,7 +110,6 @@ export async function montarCentral(d: DepsPainel, p: Painel) {
     if (x.status === 'ok') { s.ultimo_ok = x.t; s.erros_depois = 0; } else { s.erros_depois++; s.erros[x.etapa] = (s.erros[x.etapa] ?? 0) + 1; }
   }
   const conhecidos = new Set<string>([...ag, ...((e.servicos ?? []) as J[])].map((a) => a.arquivo).filter(Boolean));
-  const textos = (t: string) => itens.filter((i) => i.tipo === t).map((i) => String(i.texto));
   return {
     em: p.gerado_em, versao: p.versao, ok: !!e.niveis && !!e.servicos?.length && ag.length > 0,  // sem o motor-troca a leitura é parcial: a tela guarda a anterior
     contas: ((cr.contas ?? []) as J[]).map((c) => ({ plat: String(c.servico).toLowerCase(), conta: c.conta, ativa: !!c.padrao, parada: !!c.parada, limites: c.limites, idade_s: c.idade_s })),
@@ -129,9 +128,7 @@ export async function montarCentral(d: DepsPainel, p: Painel) {
     presas: ((pr.presas ?? []) as J[]).map((h) => ({ unidade: h.unidade, inicio: h.inicio })), timers: pr.timers ?? [],
     filas: ((dados('publicacao').filas ?? []) as J[]).map((f) => ({ nome: f.nome, total: f.total, por_estado: f.por_estado })), ultimos: ((dados('publicacao').ultimos ?? []) as J[]).map((u) => ({ quando: u.quando, canal: u.canal, titulo: u.titulo, url: u.url })),
     quarentenas: mo.flatMap((m) => (m.quarentena as J[]).map((x) => ({ projeto: m.projeto, etapa: x.etapa, de: x.de, para: x.para, desde: x.desde, limpas: x.limpas, precisa: x.precisa }))),
-    pendentes: itens.filter((i) => i.tipo === 'pendencia').map((i) => String(i.texto)),
-    acoes: Object.fromEntries(itens.map((i) => [String(i.texto), acaoDe({ chave: String(i.chave), tipo: String(i.tipo), texto: String(i.texto) })])),
-    perguntas: textos('pergunta'), oks: textos('ok'), esperas: textos('espera'), avisos: cr.avisos ?? [],
+    esperando: montarItens(d, itens, dados('terminais').vivos ?? []), avisos: cr.avisos ?? [],
     pendencias: dados('pendencias').abertas ?? 0, interrompidos: (dados('terminais').interrompidos ?? []).length, vivos: (dados('terminais').vivos ?? []).length,
     maquina: dados('maquina').memoria ? dados('maquina') : null, temperatura: dados('temperatura').limites ? dados('temperatura') : null, vagas: dados('vagas').classes ?? [], publicados: dados('publicacao').hoje ?? 0,
     quarentena: mo.reduce((a, m) => a + m.quarentena.length, 0), quar_sis: mo.filter((m) => m.quarentena.length).length, alertas: p.alertas.length, sis: sistemasCentral(p),

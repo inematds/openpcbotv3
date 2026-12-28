@@ -6,17 +6,21 @@
 //   GET  /api/painel/<grupo>         um grupo
 //   GET  /api/painel/terminal?id=&n= conversa de uma sessão registrada, só leitura
 //   GET  /api/painel/falha?bot=&id=  resultado completo de uma falha (aberto no clique)
+//   GET  /api/painel/esperando/detalhe?chave= explicação de um item de Esperando você (aberta no clique)
+//   POST /api/central/esperando {chave, marca}  Feito, Guardar para depois, Ignorar: Bearer aqui, login na 3143
 //   POST /api/vagas {classe, valor}  única escrita: exige Bearer SEMPRE (sem token = 403)
 import { conversaLigada } from './conversa.js';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 
 import { montarPainel, type Painel } from './agregador.js';
 import { falhaCompletaAccbot, falhaCompletaV3 } from './fontes/bots.js';
+import { detalheEsperando } from './fontes/esperando.js';
 import { acharTranscript, lerConversa, SID } from './fontes/sessoes.js';
 import { enviarAoPane, paneDoId, telaDoPane } from './fontes/assumir.js';
 import { lerFim } from './util.js';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { marcarEsperando } from './marcas-esperando.js';
 import { mudarCalor } from './fontes/temperatura.js';
 import { mudarVagas } from './fontes/vagas.js';
 import { trocarMotor } from './fontes/motores.js';
@@ -117,6 +121,19 @@ export async function tratarPainel(req: IncomingMessage, res: ServerResponse, ur
     try { bruto = await corpo(req); } catch { json(res, 413, { erro: 'corpo grande demais' }); return true; }
     const r = await trocarMotor(d, bruto);
     json(res, r.status, r.corpo); return true;
+  }
+  if (p === '/api/central/esperando') {
+    if (req.method !== 'POST') { json(res, 405, { erro: 'use POST' }); return true; }
+    if (!d.token || req.headers.authorization !== `Bearer ${d.token}`) { json(res, 401, { erro: 'token Bearer obrigatório' }); return true; }
+    let bruto = '';
+    try { bruto = await corpo(req); } catch { json(res, 413, { erro: 'corpo grande demais' }); return true; }
+    const r = marcarEsperando(d.caminhos.marcasEsperando, d.agora(), bruto);
+    json(res, r.status, r.corpo); return true;
+  }
+  if (p === '/api/painel/esperando/detalhe') {
+    const blocos = detalheEsperando(d, url.searchParams.get('chave') ?? '');
+    if (blocos?.length) json(res, 200, { blocos }); else json(res, 404, { erro: 'não achei mais detalhes na origem deste item' });
+    return true;
   }
   if (p === '/api/painel/chat' && req.method === 'GET') {
     json(res, 200, { ligado: conversaLigada() && !!d.conversa, msgs: d.conversa ? d.conversa.desde(Number(url.searchParams.get('desde')) || 0) : [] });

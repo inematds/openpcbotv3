@@ -23,8 +23,9 @@ const comLogin = process.argv.includes('--login');
 let db: ReturnType<typeof abrirSomenteLeitura> | undefined;
 try { db = abrirSomenteLeitura(process.env.DB_PATH_V3 ?? resolve(RAIZ, 'store/openpcbotv3.db')); } catch (e) { console.error('[painel-teste] banco do v3 indisponível:', (e as Error).message); }
 const caminhos = caminhosPadrao(homedir(), RAIZ);
-// O teste nunca grava o estado de "já avisado" do bot de produção.
+// O teste nunca grava o estado de "já avisado" nem as marcas da Central de produção.
 caminhos.estadoTelegram = resolve(RAIZ, 'store/painel-avisados.teste.json');
+caminhos.marcasEsperando = resolve(RAIZ, 'store/painel-marcas-esperando.teste.json');
 const deps = depsPadrao({ db, versao: cfg.versao, concorrenciaV3: { ...CONCORRENCIAS }, caminhos, token: process.env.PAINEL_TOKEN_TESTE || process.env.DASHBOARD_TOKEN_V3 || undefined, porSessao: comLogin });
 const cfa = configAccess();
 const srv = comLogin

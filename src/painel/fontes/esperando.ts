@@ -1,0 +1,129 @@
+// "Esperando você" da Central: a lista (título, por que está ali, o que fazer, marca) e a explicação de cada item,
+// lida na origem quando o Nei clica em "Explicar melhor". Só leitura. O navegador manda só a chave: todo caminho de
+// arquivo sai daqui ou do estado do vigia, nunca do pedido. Texto livre passa por `mascarar`.
+import { realpathSync } from 'node:fs';
+import { join, sep } from 'node:path';
+
+import { acaoDe, type AcaoEsperando } from '../acao-esperando.js';
+import { lerMarcas, marcaDe, type Marca } from '../marcas-esperando.js';
+import type { DepsPainel } from '../tipos.js';
+import { corta, lerFim, lerJson, lerTexto } from '../util.js';
+import { assumirLigado } from './assumir.js';
+import { fluxoEsperando } from './bots.js';
+import { acharTranscript, lerConversa, mascarar } from './sessoes.js';
+import { pendenciasComTexto } from './terminais.js';
+
+type J = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+export type GrupoEsperando = 'pergunta' | 'ok' | 'espera' | 'pendencia';
+export interface ItemCentral { chave: string; grupo: GrupoEsperando; titulo: string; sub: string; senao?: string; desde: number | null; acao: AcaoEsperando; marca: Marca | null }
+export interface Bloco { t: string; x: string; fechado?: true }
+
+const LIMPA = (s: unknown, n: number) => corta(mascarar(String(s ?? '')).trim(), n);
+const vigia = (d: DepsPainel, nome: string): J | null => { const e = lerJson<Record<string, J>>(d.caminhos.continua); return e && Object.hasOwn(e, nome) ? e[nome] : null; };
+const nomeVigia = (chave: string) => chave.slice(7, chave.lastIndexOf(':'));
+
+/** Por que o vigia parou, em uma frase. */
+export function motivoVigia(resultado: unknown, estado = ''): string {
+  const r = String(resultado ?? '').replace(/\s+/g, ' ').trim(), teto = r.match(/^teto: esperou (\d+) h/);
+  if (teto) return `Esperou ${teto[1]} horas e o que faltava não chegou.`;
+  if (!r) return estado === 'esperando' ? 'Passou do tempo máximo de espera.' : 'O registro não diz o motivo.';
+  return LIMPA(r.replace(/^FALHOU:\s*/, ''), 190);
+}
+
+export function montarItens(d: DepsPainel, itens: J[], vivos: J[]): ItemCentral[] {
+  const ms = lerMarcas(d.caminhos.marcasEsperando), out: ItemCentral[] = [];
+  const poe = (chave: string, grupo: GrupoEsperando, titulo: string, sub: string, desde: number | null, acao: AcaoEsperando, senao?: string, vez = desde) =>
+    out.push({ chave, grupo, titulo, sub, ...(senao && { senao }), desde, acao, marca: marcaDe(ms, { chave, desde: vez ?? undefined }) });
+  for (const i of itens) {
+    const chave = String(i.chave), texto = String(i.texto), desde = typeof i.desde === 'number' ? i.desde : null;
+    if (i.tipo === 'pergunta') {
+      const s = vivos.find((v) => v.session_id === chave.split(':')[1]), [q, senao] = texto.replace(/^[^:]* pergunta: (\d\) )?/, '').split(/\s*Sem resposta, assumo:\s*/);
+      poe(chave, 'pergunta', q.charAt(0).toUpperCase() + q.slice(1), [s?.projeto, s?.retrato?.nome].filter(Boolean).join(' · '), desde, acaoDe({ chave, texto }, { digita: !!s?.tmux && assumirLigado() }), senao, s?.transcript?.ultima_atividade ?? desde);  // sessão que escreveu depois do Feito perguntou de novo
+    } else if (i.tipo === 'ok') {
+      const f = chave.startsWith('ok:') ? fluxoEsperando(d.caminhos.inemaccbotDb, chave) : null;
+      poe(chave, 'ok', f ? `Aprovar a fase "${f.fase}" de ${f.ref} (${f.tipo})` : texto.replace(/ — https?:\S+$/, '').replace(/ \(~\/\S+\)$/, ''), f ? LIMPA(f.assunto, 160) : '', desde, acaoDe({ chave, texto }, { ref: f?.ref }));
+    } else if (i.tipo === 'espera') {
+      const v = vigia(d, nomeVigia(chave));
+      poe(chave, 'espera', nomeVigia(chave), motivoVigia(v?.resultado, v?.estado), desde, acaoDe({ chave, texto }, { bilhete: v?.pasta, pasta: v?.cwd || v?.pasta }));
+    }
+  }
+  // Direto do arquivo, e não dos 8 do topo: quem marca as primeiras precisa ver as seguintes.
+  for (const p of pendenciasComTexto(lerTexto(d.caminhos.pendencias)) ?? []) {
+    const chave = `pendencia:${p.titulo}`;
+    if (out.some((o) => o.chave === chave)) continue;
+    poe(chave, 'pendencia', LIMPA(p.titulo, 200), '', null, acaoDe({ chave, texto: p.titulo }, { pasta: join(d.caminhos.raizProjetos, 'wifi') }));
+  }
+  return out;
+}
+
+/** Texto de um arquivo só se ele estiver mesmo dentro da raiz (atalho para fora não passa). */
+function dentro(raiz: string, arq: string): string | null {
+  try { return realpathSync(arq).startsWith(realpathSync(raiz) + sep) ? lerTexto(arq) : null; } catch { return null; }
+}
+
+function daPergunta(d: DepsPainel, sid: string): Bloco[] | null {
+  const arq = acharTranscript(d.caminhos.claudeProjetos, sid);
+  if (!arq) return null;
+  const conv = [...lerConversa(lerFim(arq, 1_500_000) ?? '', 400, 9000)].reverse();
+  const resp = conv.find((m) => m.quem === 'claude'), ped = conv.find((m) => m.quem === 'voce' && !/^\s*</.test(m.texto));
+  return [...(resp ? [{ t: 'O que a sessão escreveu, com a pergunta no fim', x: resp.texto }] : []), ...(ped ? [{ t: 'Seu último pedido nessa sessão', x: corta(ped.texto, 1500) }] : [])];
+}
+
+function doOk(d: DepsPainel, chave: string): Bloco[] | null {
+  const f = fluxoEsperando(d.caminhos.inemaccbotDb, chave);
+  if (!f) return null;
+  const txt = f.dados && /\.(txt|md|json)$/.test(f.dados) ? dentro(join(d.caminhos.raizProjetos, 'inemaccbot'), f.dados) : null;
+  return [{ t: 'O pedido', x: LIMPA(f.assunto, 3000) }, { t: 'O que está parado', x: `O fluxo ${f.ref} (${f.tipo}) terminou a fase "${f.fase}" e só segue com a sua aprovação.` }, ...(txt ? [{ t: 'O que ele fez para você aprovar', x: LIMPA(txt, 8000) }] : [])];
+}
+
+function doVigia(d: DepsPainel, nome: string): Bloco[] | null {
+  const v = vigia(d, nome);
+  if (!v) return null;
+  const b = v.pasta ? dentro(d.caminhos.raizProjetos, join(String(v.pasta), 'CONTINUAR.md')) : null;
+  const falta = b?.match(/^#{2,}[^\n]*falta[^\n]*\n([\s\S]*?)(?=^#{1,2} |(?![\s\S]))/im)?.[1];
+  const r = String(v.resultado ?? '');
+  return [
+    ...(b ? [{ t: 'O trabalho', x: LIMPA(b.split('\n').find((l) => l.trim())?.replace(/^#+\s*/, ''), 400) }] : []),
+    { t: 'Por que parou', x: /^teto:/.test(r) || !r ? motivoVigia(r, v.estado) : LIMPA(r.replace(/^FALHOU:\s*/, ''), 5000) },
+    ...(falta ? [{ t: 'O que falta', x: LIMPA(falta, 5000) }] : []),
+    { t: 'Quando', x: `Começou a esperar em ${v.desde ?? '?'}${v.fim ? `, parou em ${v.fim}` : ''}. Tentativa ${v.tentativa ?? 1}.` },
+    ...(b ? [{ t: 'Bilhete completo', x: LIMPA(b, 12000), fechado: true as const }] : []),
+  ];
+}
+
+function doZelador(d: DepsPainel, semana: string): Bloco[] | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(semana)) return null;
+  const raiz = join(d.caminhos.home, '.local/share/zelador'), p = lerJson<J>(join(raiz, 'pautas', `${semana}.json`)), dec = lerJson<Record<string, J>>(join(raiz, 'decisoes.json')) ?? {};
+  if (!p) return null;
+  const abertos = ((p.itens ?? []) as J[]).filter((x) => !dec[x.id]?.decisao);
+  return [
+    { t: 'Resumo da semana', x: LIMPA(typeof p.resumo === 'string' ? p.resumo : p.resumo?.texto, 3000) },
+    { t: `As primeiras de ${abertos.length} propostas abertas`, x: abertos.slice(0, 12).map((x) => `- ${LIMPA(x.titulo, 160)}: ${LIMPA(x.proposta_simples ?? x.proposta, 260)}`).join('\n') },
+  ].filter((x) => x.x);
+}
+
+function doRelatorio(d: DepsPainel, nome: string, dia: string): Bloco[] | null {
+  const pasta = nome === 'zelador-noite' ? '.local/share/zelador/noite' : nome === 'relatorio-criticos' ? '.local/share/explicavideos/relatorios' : null;
+  if (!pasta || !/^\d{4}-\d{2}-\d{2}$/.test(dia)) return null;
+  const txt = lerTexto(join(d.caminhos.home, pasta, `${dia}.md`));
+  return txt ? [{ t: 'O relatório', x: LIMPA(txt, 60_000) }] : null;
+}
+
+/** Explicação de um item pela chave; `null` se a origem sumiu ou o tipo não tem mais a dizer. */
+export function detalheEsperando(d: DepsPainel, chave: string): Bloco[] | null {
+  const [tipo, a = '', b = ''] = chave.split(':');
+  if (tipo === 'pergunta') return daPergunta(d, a);
+  if (tipo === 'ok') return doOk(d, chave);
+  if (tipo === 'espera') return doVigia(d, nomeVigia(chave));
+  if (tipo === 'zelador-pauta') return doZelador(d, a);
+  if (tipo === 'relatorio-chegou') return doRelatorio(d, a, b);
+  if (tipo === 'pendencia') {
+    const p = pendenciasComTexto(lerTexto(d.caminhos.pendencias))?.find((x) => x.titulo === chave.slice(10));
+    return p ? [{ t: 'O que está anotado', x: LIMPA(p.texto, 6000) }] : null;
+  }
+  if (tipo === 'radar') {
+    const ps = (lerJson<J>(d.caminhos.oportunidades)?.pautas ?? []) as J[];
+    return ps.length ? [{ t: 'As pautas', x: ps.filter((p) => p.estado === 'esperando').map((p) => `${p.n}) ${LIMPA(p.titulo ?? p.slug, 200)}${p.ultima ? `: ${LIMPA(p.ultima, 300)}` : ''}`).join('\n') }] : null;
+  }
+  return null;
+}

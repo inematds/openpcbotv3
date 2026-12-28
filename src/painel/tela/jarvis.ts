@@ -601,7 +601,9 @@ async function partida(){await ler();var c=D?contagem():null;
   if(REDUZ){pre.textContent=linhas.join('\n');await espera(800)}
   else for(var i=0;i<linhas.length;i++){for(var j=0;j<=linhas[i].length;j++){pre.textContent=linhas.slice(0,i).join('\n')+(i?'\n':'')+linhas[i].slice(0,j);await espera(22)}await espera(380)}
   $('partida').classList.add('fim');document.body.classList.remove('partindo');partiu=true;
-  var hs=decodeURIComponent(location.hash.slice(1));if(/^(sis|term):[\w-]+$/.test(hs))abrirDet(hs);
+  var hs=decodeURIComponent(location.hash.slice(1));if(/^(sis|term):[\w-]+(:responder)?$/.test(hs))abrirDet(hs.replace(/:responder$/,''));
+  // Vindo de "Esperando você" da Central: já na conversa, com Assumir à vista (assumir continua pedindo confirmação).
+  if(/:responder$/.test(hs)&&$('bConv')){$('bConv').click();$('conv').style.minHeight='55vh';$('bConv').closest('p').previousElementSibling.scrollIntoView()}
   if(D)falar(saudacao()+', '+NOME+'. '+(c.erros?plural(c.erros,'erro pedindo','erros pedindo')+' atenção.':'Sistemas no ar.'),'online');
   setInterval(ler,15000)}
 `+JARVIS_EXTRA_JS+JARVIS_TEMP_JS+String.raw`
