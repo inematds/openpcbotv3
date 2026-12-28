@@ -50,7 +50,7 @@ export function montarEsperando(g: GruposColetados, pendencias: { titulo: string
   // Radar de oportunidades (Nei, 13/11): pauta esperando "faz N" no v3, ou erro se não rodou.
   if (oport) {
     const esp = oport.pautas.filter((p) => p.estado === 'esperando');
-    if (esp.length) out.push({ chave: 'radar:esperando', tipo: 'ok', nivel: 'aviso', grupo: 'tendencias', texto: `Radar de oportunidades: ${esp.length} pauta${esp.length > 1 ? 's' : ''} esperando seu "faz N" no v3 (${esp.map((p) => p.n + ') ' + p.slug).join(' · ')})` });
+    if (esp.length) out.push({ chave: `radar:esperando:${esp.map((p) => p.slug).join(',').slice(0, 300)}`, tipo: 'ok', nivel: 'aviso', grupo: 'tendencias', texto: `Radar de oportunidades: ${esp.length} pauta${esp.length > 1 ? 's' : ''} esperando seu "faz N" no v3 (${esp.map((p) => p.n + ') ' + p.slug).join(' · ')})` });
     if (oport.estado === 'erro' || oport.estado === 'nao rodou') out.push({ chave: 'radar:erro', tipo: 'falha', nivel: 'erro', grupo: 'tendencias', texto: `Radar de oportunidades: ${oport.erro ?? 'erro'}` });
     for (const p of oport.pautas.filter((x) => x.estado === 'falhou')) out.push({ chave: `radar-pauta:${p.slug}`, tipo: 'falha', nivel: 'erro', grupo: 'tendencias', texto: `Radar: pauta ${p.slug} falhou — ${p.ultima.replace(/^FALHOU:\s*/, '')}` });
   }

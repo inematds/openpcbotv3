@@ -41,7 +41,7 @@ export function bindEfetivo(pedido: string | undefined, temSenha: boolean): { bi
 }
 
 const CSP = [
-  "default-src 'none'", "script-src 'unsafe-inline'", "style-src 'unsafe-inline' https://fonts.googleapis.com",
+  "default-src 'none'", "media-src 'self'", "script-src 'unsafe-inline'", "style-src 'unsafe-inline' https://fonts.googleapis.com",
   'font-src https://fonts.gstatic.com', "img-src 'self' https://i.ytimg.com data:", "connect-src 'self'",
   "form-action 'self'", "manifest-src 'self'", "worker-src 'self'", "frame-ancestors 'none'", "base-uri 'none'",
 ].join('; ');

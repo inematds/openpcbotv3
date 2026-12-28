@@ -31,6 +31,7 @@ export interface InfoSessao {
 /** Mascara chaves e tokens que aparecem em comandos e saídas. */
 export function mascarar(s: string): string {
   return s
+    .replace(/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/g, '[chave oculta]')
     .replace(/\b(sk-(?:ant-|proj-)?[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[abprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{20,}|\d{8,10}:[A-Za-z0-9_-]{30,}|eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})/g, '[oculto]')
     .replace(/(Authorization["']?\s*[:=]\s*["']?Basic\s+)[A-Za-z0-9+/=]{6,}/gi, '$1[oculto]')
     .replace(/([?&](?:sig|signature|x-amz-signature|x-goog-signature)=)[^&\s"'<>]+/gi, '$1[oculto]')

@@ -2,7 +2,7 @@
 // lida na origem quando o Nei clica em "Explicar melhor". Só leitura. O navegador manda só a chave: todo caminho de
 // arquivo sai daqui ou do estado do vigia, nunca do pedido. Texto livre passa por `mascarar`.
 import { existsSync, realpathSync } from 'node:fs';
-import { join, sep } from 'node:path';
+import { basename, join, sep } from 'node:path';
 
 import { acaoDe, type AcaoEsperando } from '../acao-esperando.js';
 import { acompanharPendencias, lerMarcas, marcaDe, type Marca } from '../marcas-esperando.js';
@@ -16,7 +16,7 @@ import { pendenciasComTexto } from './terminais.js';
 type J = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 export type GrupoEsperando = 'pergunta' | 'ok' | 'espera' | 'pendencia';
 export interface ItemCentral { chave: string; grupo: GrupoEsperando; titulo: string; sub: string; senao?: string; desde: number | null; acao: AcaoEsperando; marca: Marca | null; saiu?: true }
-export interface Bloco { t: string; x: string; fechado?: true }
+export interface Bloco { t: string; x: string; fechado?: true; midia?: { nome: string; tipo: 'audio' | 'video'; url: string }[] }
 
 const LIMPA = (s: unknown, n: number) => corta(mascarar(String(s ?? '')).trim(), n);
 const vigia = (d: DepsPainel, nome: string): J | null => { const e = lerJson<Record<string, J>>(d.caminhos.continua); return e && Object.hasOwn(e, nome) ? e[nome] : null; };
@@ -100,11 +100,22 @@ function daPergunta(d: DepsPainel, sid: string, pergunta: string): Bloco[] | nul
   return [...(resp ? [{ t: perguntaPendente([...conv].reverse()) === pergunta ? 'O que a sessão escreveu, com a pergunta no fim' : 'A sessão já andou depois desta pergunta. A última mensagem dela', x: resp.texto }] : []), ...(ped ? [{ t: 'Seu último pedido nessa sessão', x: corta(ped.texto, 1500) }] : [])];
 }
 
+const TIPO_MIDIA: Record<string, string> = { mp3: 'audio/mpeg', m4a: 'audio/mp4', wav: 'audio/wav', mp4: 'video/mp4' };
+const artefato = (d: DepsPainel, dados: string | null) => (dados && /\.(txt|md|json)$/.test(dados) ? dentro(join(d.caminhos.raizProjetos, 'inemaccbot'), dados) : null);
+
+/** Áudios e vídeos que o fluxo citou no artefato e que existem em ~/projetos/output: é o que o Nei vai aprovar. */
+export function midiasDoOk(d: DepsPainel, chave: string): { arq: string; mime: string }[] {
+  const f = chave.startsWith('ok:') ? fluxoEsperando(d.caminhos.inemaccbotDb, chave) : null, txt = f && artefato(d, f.dados);
+  if (!txt) return [];
+  return [...new Set(txt.match(/\/[^\s"'`]+\.(?:mp3|m4a|wav|mp4)\b/g) ?? [])].filter((a) => estaDentro(join(d.caminhos.raizProjetos, 'output'), a)).slice(0, 6)
+    .map((arq) => ({ arq, mime: TIPO_MIDIA[arq.split('.').pop()!] }));
+}
+
 function doOk(d: DepsPainel, chave: string): Bloco[] | null {
   const f = fluxoEsperando(d.caminhos.inemaccbotDb, chave);
   if (!f) return null;
-  const txt = f.dados && /\.(txt|md|json)$/.test(f.dados) ? dentro(join(d.caminhos.raizProjetos, 'inemaccbot'), f.dados) : null;
-  return [{ t: 'O pedido', x: LIMPA(f.assunto, 3000) }, { t: 'O que está parado', x: `O fluxo ${f.ref} (${f.tipo}) terminou a fase "${f.fase}" e só segue com a sua aprovação.` }, ...(txt ? [{ t: 'O que ele fez para você aprovar', x: LIMPA(txt, 8000) }] : [])];
+  const txt = artefato(d, f.dados), midia = midiasDoOk(d, chave).map((m, n) => ({ nome: basename(m.arq), tipo: m.mime.split('/')[0] as 'audio' | 'video', url: `/api/painel/esperando/arquivo?n=${n}&chave=${encodeURIComponent(chave)}` }));
+  return [{ t: 'O pedido', x: LIMPA(f.assunto, 3000) }, { t: 'O que está parado', x: `O fluxo ${f.ref} (${f.tipo}) terminou a fase "${f.fase}" e só segue com a sua aprovação.` }, ...(midia.length ? [{ t: 'Ouça ou veja antes de aprovar', x: '', midia }] : []), ...(txt ? [{ t: 'O que ele fez para você aprovar', x: LIMPA(txt, 8000) }] : [])];
 }
 
 function doVigia(d: DepsPainel, nome: string): Bloco[] | null {
@@ -140,7 +151,10 @@ function doRelatorio(d: DepsPainel, nome: string, dia: string): Bloco[] | null {
   const pasta = nome === 'zelador-noite' ? '.local/share/zelador/noite' : nome === 'relatorio-criticos' ? '.local/share/explicavideos/relatorios' : null;
   if (!pasta || !/^\d{4}-\d{2}-\d{2}$/.test(dia)) return null;
   const txt = dentro(join(d.caminhos.home, pasta), join(d.caminhos.home, pasta, `${dia}.md`));
-  return txt ? [{ t: 'O relatório', x: LIMPA(txt, 60_000) }] : null;
+  if (txt) return [{ t: 'O relatório', x: LIMPA(txt, 60_000) }];
+  // O zelador grava o .json antes do .md: sem o texto, mostra as listas.
+  const j = lerJson<J>(join(d.caminhos.home, pasta, `${dia}.json`)), lista = (v: unknown) => (Array.isArray(v) ? v.map((x) => `- ${typeof x === 'string' ? x : JSON.stringify(x)}`).join('\n') : '');
+  return j && (lista(j.grave) || lista(j.atencao)) ? [{ t: 'Grave', x: LIMPA(lista(j.grave), 20_000) || 'nada' }, { t: 'Atenção', x: LIMPA(lista(j.atencao), 20_000) || 'nada' }] : null;
 }
 
 /** Explicação de um item pela chave; `null` se a origem sumiu ou o tipo não tem mais a dizer. */

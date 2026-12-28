@@ -7,6 +7,7 @@
 //   GET  /api/painel/terminal?id=&n= conversa de uma sessão registrada, só leitura
 //   GET  /api/painel/falha?bot=&id=  resultado completo de uma falha (aberto no clique)
 //   GET  /api/painel/esperando/detalhe?chave= explicação de um item de Esperando você (ou ?sessao=, a pergunta dela)
+//   GET  /api/painel/esperando/arquivo?chave=&n=  áudio ou vídeo de uma aprovação
 //   POST /api/central/esperando {chave, marca}  Feito, Guardar para depois, Ignorar: Bearer aqui, login na 3143
 //   POST /api/vagas {classe, valor}  única escrita: exige Bearer SEMPRE (sem token = 403)
 import { conversaLigada } from './conversa.js';
@@ -14,11 +15,11 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 
 import { montarPainel, type Painel } from './agregador.js';
 import { falhaCompletaAccbot, falhaCompletaV3 } from './fontes/bots.js';
-import { detalheEsperando, itemConhecido, montarItens, perguntaDaSessao } from './fontes/esperando.js';
+import { detalheEsperando, itemConhecido, midiasDoOk, montarItens, perguntaDaSessao } from './fontes/esperando.js';
 import { acharTranscript, lerConversa, SID } from './fontes/sessoes.js';
 import { enviarAoPane, paneDoId, telaDoPane } from './fontes/assumir.js';
 import { lerFim } from './util.js';
-import { readFileSync } from 'node:fs';
+import { createReadStream, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { marcarEsperando } from './marcas-esperando.js';
 import { mudarCalor } from './fontes/temperatura.js';
@@ -70,6 +71,16 @@ export function servirBombando(res: ServerResponse, p: string, dir: string): voi
 /** Painel inteiro com cache de 5 s (várias telas abertas dividem a mesma coleta). */
 export function painelEmCache(d: DepsPainel): Promise<Painel> {
   return d.cache.obter('painel', 5000, () => montarPainel(d));
+}
+
+/** Áudio ou vídeo de uma aprovação, com pedaços (o iPhone só toca assim). O navegador manda a chave e o número, nunca o caminho. */
+function servirMidia(req: IncomingMessage, res: ServerResponse, m: { arq: string; mime: string }): void {
+  const tam = statSync(m.arq).size, r = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range ?? '');
+  let ini = 0, fim = tam - 1;
+  if (r && (r[1] || r[2])) { if (r[1]) { ini = Number(r[1]); if (r[2]) fim = Math.min(fim, Number(r[2])); } else ini = Math.max(0, tam - Number(r[2])); }
+  if (ini > fim) { res.writeHead(416, { 'Content-Range': `bytes */${tam}` }); res.end(); return; }
+  res.writeHead(r ? 206 : 200, { 'Content-Type': m.mime, 'Content-Length': fim - ini + 1, 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, no-store', ...(r && { 'Content-Range': `bytes ${ini}-${fim}/${tam}` }) });
+  createReadStream(m.arq, { start: ini, end: fim }).on('error', () => res.destroy()).pipe(res);
 }
 
 /** O item está (ou esteve) em Esperando você? Logo depois de reiniciar, monta a lista uma vez antes de responder. */
@@ -145,6 +156,11 @@ export async function tratarPainel(req: IncomingMessage, res: ServerResponse, ur
     try { bruto = await corpo(req); } catch { json(res, 413, { erro: 'corpo grande demais' }); return true; }
     const r = await marcarItem(d, bruto);
     json(res, r.status, r.corpo); return true;
+  }
+  if (p === '/api/painel/esperando/arquivo') {
+    const chave = url.searchParams.get('chave') ?? '', m = await daLista(d, chave) ? midiasDoOk(d, chave)[Number(url.searchParams.get('n'))] : undefined;
+    if (m) servirMidia(req, res, m); else json(res, 404, { erro: 'arquivo não está nesta aprovação' });
+    return true;
   }
   if (p === '/api/painel/esperando/detalhe') {
     const sessao = url.searchParams.get('sessao'), chave = (sessao ? perguntaDaSessao(sessao) : url.searchParams.get('chave')) ?? '';
