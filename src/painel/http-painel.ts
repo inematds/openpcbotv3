@@ -6,7 +6,7 @@
 //   GET  /api/painel/<grupo>         um grupo
 //   GET  /api/painel/terminal?id=&n= conversa de uma sessão registrada, só leitura
 //   GET  /api/painel/falha?bot=&id=  resultado completo de uma falha (aberto no clique)
-//   GET  /api/painel/esperando/detalhe?chave= explicação de um item de Esperando você (aberta no clique)
+//   GET  /api/painel/esperando/detalhe?chave= explicação de um item de Esperando você (ou ?sessao=, a pergunta dela)
 //   POST /api/central/esperando {chave, marca}  Feito, Guardar para depois, Ignorar: Bearer aqui, login na 3143
 //   POST /api/vagas {classe, valor}  única escrita: exige Bearer SEMPRE (sem token = 403)
 import { conversaLigada } from './conversa.js';
@@ -14,7 +14,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 
 import { montarPainel, type Painel } from './agregador.js';
 import { falhaCompletaAccbot, falhaCompletaV3 } from './fontes/bots.js';
-import { detalheEsperando, itemConhecido, montarItens } from './fontes/esperando.js';
+import { detalheEsperando, itemConhecido, montarItens, perguntaDaSessao } from './fontes/esperando.js';
 import { acharTranscript, lerConversa, SID } from './fontes/sessoes.js';
 import { enviarAoPane, paneDoId, telaDoPane } from './fontes/assumir.js';
 import { lerFim } from './util.js';
@@ -147,7 +147,7 @@ export async function tratarPainel(req: IncomingMessage, res: ServerResponse, ur
     json(res, r.status, r.corpo); return true;
   }
   if (p === '/api/painel/esperando/detalhe') {
-    const chave = url.searchParams.get('chave') ?? '';
+    const sessao = url.searchParams.get('sessao'), chave = (sessao ? perguntaDaSessao(sessao) : url.searchParams.get('chave')) ?? '';
     const blocos = await daLista(d, chave) ? detalheEsperando(d, chave) : null;
     if (blocos?.length) json(res, 200, { blocos }); else json(res, 404, { erro: 'não achei mais detalhes na origem deste item' });
     return true;

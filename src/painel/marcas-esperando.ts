@@ -43,7 +43,7 @@ const FORA_S = 15 * 60;
  * Ausência curta (arquivo no meio de uma gravação) não conta. */
 export function acompanharPendencias(arq: string, abertas: Set<string>, agora: number): void {
   const ms = lerMarcas(arq);
-  if (!ms || !abertas.size) return;
+  if (!ms) return;
   let mudou = false;
   for (const [chave, r] of Object.entries(ms)) {
     if (!chave.startsWith('pendencia:') || r?.m !== 'feito') continue;

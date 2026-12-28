@@ -13,8 +13,8 @@ export function acaoDe(i: { chave: string; texto: string }, x: ExtraAcao = {}): 
   const url = i.texto.match(/https?:\/\/[^\s)]+/)?.[0];
   if (tipo === 'pergunta') return { fazer: x.digita ? 'Abra a sessão, clique em Assumir e escreva a resposta.' : 'Responda na janela onde esta sessão está aberta: ela não aceita resposta pelo painel. O botão mostra a conversa.', ...(SID.test(id) && { ir: { rotulo: x.digita ? 'Responder nesta sessão' : 'Ver a conversa', url: `/jarvis#term:${id}:responder` } }) };
   if (tipo === 'ok') return x.ref
-    ? { fazer: `Mande no inemaccbot (Telegram): /aprovar ${x.ref}. Para desistir: /cancelar ${x.ref}.`, copiar: { rotulo: 'Copiar /aprovar', texto: `/aprovar ${x.ref}` } }
-    : { fazer: 'Não achei este fluxo parado agora: ele pode já ter andado. Confira com /status no inemaccbot (Telegram).' };
+    ? { fazer: `Abra o inemaccbot: a mensagem /aprovar ${x.ref} já vai escrita, é só enviar. Para desistir, mande /cancelar ${x.ref}.`, ir: { rotulo: 'Aprovar no Telegram', url: `https://t.me/inemaccbot?text=${encodeURIComponent(`/aprovar ${x.ref}`)}` }, copiar: { rotulo: 'Copiar /aprovar', texto: `/aprovar ${x.ref}` } }
+    : { fazer: 'Não achei este fluxo parado agora: ele pode já ter andado. Confira com /status no inemaccbot.', ir: { rotulo: 'Abrir o inemaccbot', url: 'https://t.me/inemaccbot' } };
   if (tipo === 'radar') return { fazer: 'No bot v3 (Telegram), responda "faz N" com o número da pauta.', ir: { rotulo: 'Abrir o bot v3', url: 'https://t.me/inemav3bot' } };
   if (tipo === 'zelador-pauta') return { fazer: 'Abra a pauta e decida cada proposta. O endereço só abre em aparelho ligado ao Tailscale.', ...(url && { ir: { rotulo: 'Abrir a pauta', url } }) };
   if (tipo === 'relatorio-chegou') return { fazer: 'Leia aqui mesmo e depois marque Feito.', explicar: 'Ler o relatório' };
@@ -26,7 +26,7 @@ export function acaoDe(i: { chave: string; texto: string }, x: ExtraAcao = {}): 
     };
   }
   if (tipo === 'pendencia') {
-    const nome = i.chave.slice(10).replace(/^\d{2}\/\d{2} · /, '');
+    const nome = i.chave.slice(10).replace(/^\d{2}\/\d{2}\/\d{4}\s*[—·-]\s*/, '');
     return {
       fazer: 'Copie o pedido, abra um terminal e cole lá.', pasta: x.pasta,
       copiar: { rotulo: 'Copiar pedido', texto: `Em ~/projetos/wifi/pendencias.md, ache a pendência "${nome}". Me diga em poucas linhas o que falta e espere o meu sim antes de resolver.` },

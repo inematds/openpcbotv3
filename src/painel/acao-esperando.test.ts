@@ -41,6 +41,7 @@ describe('Esperando você: para onde cada item leva', () => {
   });
   it('o OK do inemaccbot traz o comando exato', () => {
     expect(acaoDe({ chave: 'ok:194:musica', texto: 't' }, { ref: 'MVD#194' }).copiar?.texto).toBe('/aprovar MVD#194');
+    expect(acaoDe({ chave: 'ok:194:musica', texto: 't' }, { ref: 'MVD#194' }).ir?.url).toBe('https://t.me/inemaccbot?text=%2Faprovar%20MVD%23194');
     expect(acaoDe({ chave: 'ok:194:musica', texto: 't' }).copiar).toBeUndefined();
   });
   it('monta a lista com motivo, sessão e todas as pendências abertas', () => {
@@ -75,7 +76,7 @@ describe('Explicar melhor', () => {
     expect(texto(detalheEsperando(d, 'ok:194:musica'))).toContain('letra da música');
     const v = detalheEsperando(d, 'espera:z:parado');
     expect(v?.find((b) => b.t === 'O que falta')?.x).toBe('1. Portal\n### Detalhe\n2. Telegram');
-    expect(texto(detalheEsperando(d, 'pendencia:28/12 · testar o bot'))).toMatch(/falta o token\.\n\s*Mais uma linha/);
+    expect(texto(detalheEsperando(d, 'pendencia:28/12/2026 — testar o bot'))).toMatch(/falta o token\.\n\s*Mais uma linha/);
     expect(texto(detalheEsperando(d, 'relatorio-chegou:zelador-noite:2026-12-28'))).toContain('uma falha grave');
   });
   it('não sai das pastas conhecidas nem quebra com chave inventada', () => {
@@ -87,8 +88,11 @@ describe('Explicar melhor', () => {
     expect(motivoVigia('FALHOU: sem\ncota')).toBe('sem cota');
     expect(motivoVigia(null)).toBe('O registro não diz o motivo.');
   });
+  it('mesmo título em anos diferentes, ou repetido, são itens separados', () => {
+    expect(pendenciasComTexto('- **28/12/2026 — x**: um\n- **28/12/2025 — x**: dois\n- **28/12/2025 — x**: três\n')?.map((p) => [p.id, p.titulo])).toEqual([['28/12/2026 — x', '28/12 · x'], ['28/12/2025 — x', '28/12 · x'], ['28/12/2025 — x (2)', '28/12 · x']]);
+  });
   it('a anotação vai até a próxima pendência, e a riscada fica de fora', () => {
-    expect(pendenciasComTexto('- **a**: um\n  dois\n- ~~**b**~~: não\n  nem isto\n### c\n- parte de c\n')).toEqual([{ titulo: 'a', texto: '**a**: um\n  dois' }, { titulo: 'c', texto: 'c\n- parte de c\n' }]);
+    expect(pendenciasComTexto('- **a**: um\n  dois\n- ~~**b**~~: não\n  nem isto\n### c\n- parte de c\n')).toEqual([{ id: 'a', titulo: 'a', texto: '**a**: um\n  dois' }, { id: 'c', titulo: 'c', texto: 'c\n- parte de c\n' }]);
   });
 });
 
@@ -127,7 +131,7 @@ describe('Feito, Guardar para depois e Ignorar', () => {
     marcarEsperando(a, 100, JSON.stringify({ chave, marca: 'feito' }));
     const tem = () => marcaDe(lerMarcas(a)!, { chave });
     acompanharPendencias(a, sem, 200); acompanharPendencias(a, com, 260); expect(tem()).toBe('feito');
-    acompanharPendencias(a, sem, 300); acompanharPendencias(a, new Set(), 5000); acompanharPendencias(a, com, 1200); expect(tem()).toBeNull();
+    acompanharPendencias(a, new Set(), 300); acompanharPendencias(a, com, 1200); expect(tem()).toBeNull();
   });
   it('origem sem leitura é dita, e não vira lista vazia', () => {
     const { d, h } = casa(), g = { ok: true, ausentes: [] as string[] };

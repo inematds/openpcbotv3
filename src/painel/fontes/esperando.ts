@@ -34,16 +34,20 @@ export function motivoVigia(resultado: unknown, estado = ''): string {
 const servidas = new Set<string>();
 export const itemConhecido = (d: DepsPainel, chave: string) => servidas.has(chave) || Object.hasOwn(lerMarcas(d.caminhos.marcasEsperando) ?? {}, chave);
 
+const ehMapa = (v: unknown) => !!v && typeof v === 'object' && !Array.isArray(v);
+/** Pergunta que a tela mostrou dessa sessão (o Jarvis usa quando a sessão já fechou). */
+export const perguntaDaSessao = (sid: string) => [...servidas].filter((c) => c.startsWith(`pergunta:${sid}:`)).pop() ?? null;
+
 /** Grupos cuja origem não deu leitura: a tela diz isso, em vez de "Nada aqui". */
 export function gruposSemLeitura(d: DepsPainel, grupos: Record<string, { ok?: boolean; ausentes?: string[] } | undefined>): GrupoEsperando[] {
   const falta = (g: string, fonte: string) => !grupos[g]?.ok || !!grupos[g]?.ausentes?.includes(fonte);
   return [...(falta('terminais', 'terminais') ? ['pergunta' as const] : []), ...(falta('bots', 'inemaccbot.db') ? ['ok' as const] : []),
-    ...(falta('producao', 'continua/estado.json') ? ['espera' as const] : []), ...(lerTexto(d.caminhos.pendencias) === null ? ['pendencia' as const] : [])];
+    ...(falta('producao', 'continua/estado.json') || !ehMapa(lerJson(d.caminhos.continua)) ? ['espera' as const] : []), ...(lerTexto(d.caminhos.pendencias) === null ? ['pendencia' as const] : [])];
 }
 
 export function montarItens(d: DepsPainel, itens: J[], vivos: J[]): ItemCentral[] {
-  const pend = pendenciasComTexto(lerTexto(d.caminhos.pendencias)) ?? [];
-  acompanharPendencias(d.caminhos.marcasEsperando, new Set(pend.map((p) => `pendencia:${p.titulo}`)), d.agora());
+  const hubTxt = lerTexto(d.caminhos.pendencias), pend = pendenciasComTexto(hubTxt) ?? [];
+  if (hubTxt?.trim()) acompanharPendencias(d.caminhos.marcasEsperando, new Set(pend.map((p) => `pendencia:${p.id}`)), d.agora());
   const ms = lerMarcas(d.caminhos.marcasEsperando) ?? {}, out: ItemCentral[] = [], hub = join(d.caminhos.raizProjetos, 'wifi');
   const poe = (chave: string, grupo: GrupoEsperando, titulo: string, sub: string, desde: number | null, acao: AcaoEsperando, senao?: string, vez = desde) =>
     out.push({ chave, grupo, titulo, sub, ...(senao && { senao }), desde: vez, acao, marca: marcaDe(ms, { chave, desde: vez ?? undefined }) });
@@ -62,8 +66,7 @@ export function montarItens(d: DepsPainel, itens: J[], vivos: J[]): ItemCentral[
   }
   // Direto do arquivo, e não dos 8 do topo: quem marca as primeiras precisa ver as seguintes.
   for (const p of pend) {
-    const chave = `pendencia:${p.titulo}`;
-    if (out.some((o) => o.chave === chave)) continue;
+    const chave = `pendencia:${p.id}`;
     poe(chave, 'pendencia', LIMPA(p.titulo, 200), '', null, acaoDe({ chave, texto: p.titulo }, { pasta: hub }));
   }
   // Guardado ou ignorado que a origem não devolve mais continua no lugar, com a volta, até o Nei tirar.
@@ -139,7 +142,7 @@ export function detalheEsperando(d: DepsPainel, chave: string): Bloco[] | null {
   if (tipo === 'zelador-pauta') return doZelador(d, a);
   if (tipo === 'relatorio-chegou') return doRelatorio(d, a, b);
   if (tipo === 'pendencia') {
-    const p = pendenciasComTexto(lerTexto(d.caminhos.pendencias))?.find((x) => x.titulo === chave.slice(10));
+    const p = pendenciasComTexto(lerTexto(d.caminhos.pendencias))?.find((x) => x.id === chave.slice(10));
     return p ? [{ t: 'O que está anotado', x: LIMPA(p.texto, 6000) }] : null;
   }
   if (tipo === 'radar') {

@@ -50,9 +50,9 @@ export function lerPendencias(texto: string | null, max = 8): { titulo: string }
 }
 
 /** As mesmas, com o texto inteiro da anotação (a linha e as que vêm abaixo dela, até a próxima). */
-export function pendenciasComTexto(texto: string | null, max = 1000): { titulo: string; texto: string }[] | null {
+export function pendenciasComTexto(texto: string | null, max = 1000): { id: string; titulo: string; texto: string }[] | null {
   if (texto === null) return null;
-  const out: { titulo: string; texto: string }[] = [];
+  const out: { id: string; titulo: string; texto: string }[] = [], vistos = new Map<string, number>();
   let aberta = false;
   for (const l of texto.split('\n')) {
     if (/^##\s+Resolvidas/i.test(l)) break;
@@ -64,7 +64,10 @@ export function pendenciasComTexto(texto: string | null, max = 1000): { titulo: 
     if (out.length >= max) break;
     // "07/11/2026 — assunto" vira "07/11 · assunto" (o ano come espaço na TV).
     const t = m[1].replace(/\*\*/g, '').trim().replace(/^(\d{2}\/\d{2})\/\d{4}\s*[—·-]\s*/, '$1 · ');
-    out.push({ titulo: corta(t, 140), texto: l.replace(/^(?:- (?:\[ \] )?|### )/, '') });
+    // `id` = título inteiro, com o ano; repetido ganha número. O `titulo` é só para mostrar.
+    const cheio = m[1].replace(/\*\*/g, '').trim().slice(0, 360), vez = (vistos.get(cheio) ?? 0) + 1;
+    vistos.set(cheio, vez);
+    out.push({ id: vez > 1 ? `${cheio} (${vez})` : cheio, titulo: corta(t, 140), texto: l.replace(/^(?:- (?:\[ \] )?|### )/, '') });
     aberta = true;
   }
   return out;

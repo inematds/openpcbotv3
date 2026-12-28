@@ -29,6 +29,12 @@ describe('tela Central', () => {
     expect(JARVIS_HTML).toContain('href="/central"');
     expect(CENTRAL_HTML).toMatch(/<link rel="icon" type="image\/svg\+xml" href="data:image\/svg\+xml,/);
   });
+  it('texto da explicação: endereço em negrito vira link certo e HTML não passa', () => {
+    const js = CENTRAL_HTML, pega = (n: string) => js.match(new RegExp(`const ${n}=t=>.*`))![0];
+    const rico = new Function(`const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));${pega('rico')};return rico`)() as (t: string) => string;
+    expect(rico('**https://exemplo.test/a**')).toContain('href="https://exemplo.test/a"');
+    expect(rico('<img src=x onerror=1> https://x.test/"onmouseover=1')).not.toMatch(/<img|"onmouseover/);
+  });
   it('lê as etapas de um ia.yaml e ignora o resto', () => {
     expect(etapasIaYaml('api:\n  autorizada: false\netapas:\n  roteiro: # x\n    motor: codex\n    modelo: EXECUTOR # y\n  capa:\n    motor: claude\noutro:\n  z:\n    motor: codex\n'))
       .toEqual([{ etapa: 'roteiro', motor: 'codex', modelo: 'EXECUTOR' }, { etapa: 'capa', motor: 'claude', modelo: '' }]);
