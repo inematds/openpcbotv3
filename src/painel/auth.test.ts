@@ -182,6 +182,7 @@ describe('servidor do painel (porta própria com login)', () => {
     const det = `${base}/api/painel/esperando/detalhe?chave=${encodeURIComponent('espera:nao-existe:falhou')}`;
     expect((await fetch(det)).status).toBe(401);
     expect((await fetch(det, { headers: { Cookie: ck } })).status).toBe(404);
+    expect((await fetch(`${base}/api/painel/esperando/detalhe?chave=${encodeURIComponent('pergunta:7c17c6dc-d4c5-477b-a5f2-5b431f1467c4:x')}`, { headers: { Cookie: ck } })).status).toBe(404);
   });
   it('POST /api/motores/trocar (02/12): sem sessão 401; sem marca/Origin estranha 403; com sessão 200; fora da lista 400', async () => {
     const ck = ((await login(SENHA, '10.0.0.5')).headers.get('set-cookie') ?? '').split(';')[0];

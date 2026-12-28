@@ -20,7 +20,7 @@ import { enviarAoPane, paneDoId, telaDoPane } from './fontes/assumir.js';
 import { lerFim } from './util.js';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { marcarEsperando } from './marcas-esperando.js';
+import { lerMarcas, marcarEsperando } from './marcas-esperando.js';
 import { mudarCalor } from './fontes/temperatura.js';
 import { mudarVagas } from './fontes/vagas.js';
 import { trocarMotor } from './fontes/motores.js';
@@ -131,7 +131,11 @@ export async function tratarPainel(req: IncomingMessage, res: ServerResponse, ur
     json(res, r.status, r.corpo); return true;
   }
   if (p === '/api/painel/esperando/detalhe') {
-    const blocos = detalheEsperando(d, url.searchParams.get('chave') ?? '');
+    const chave = url.searchParams.get('chave') ?? '';
+    // Conversa só de pergunta que está na lista ou que foi marcada: o id de uma sessão qualquer não abre nada.
+    const conhecida = !chave.startsWith('pergunta:') || Object.hasOwn(lerMarcas(d.caminhos.marcasEsperando) ?? {}, chave)
+      || ((await painelEmCache(d)).grupos.esperando.dados?.itens ?? []).some((i) => i.chave === chave);
+    const blocos = conhecida ? detalheEsperando(d, chave) : null;
     if (blocos?.length) json(res, 200, { blocos }); else json(res, 404, { erro: 'não achei mais detalhes na origem deste item' });
     return true;
   }

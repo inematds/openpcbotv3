@@ -7,7 +7,7 @@ import { join, sep } from 'node:path';
 import { acaoDe, type AcaoEsperando } from '../acao-esperando.js';
 import { lerMarcas, marcaDe, type Marca } from '../marcas-esperando.js';
 import type { DepsPainel } from '../tipos.js';
-import { corta, lerFim, lerJson, lerTexto } from '../util.js';
+import { corta, lerFim, lerJson, lerTexto, paraEpoch } from '../util.js';
 import { assumirLigado } from './assumir.js';
 import { fluxoEsperando } from './bots.js';
 import { acharTranscript, lerConversa, mascarar, perguntaPendente } from './sessoes.js';
@@ -44,7 +44,7 @@ export function montarItens(d: DepsPainel, itens: J[], vivos: J[]): ItemCentral[
       poe(chave, 'ok', f ? `Aprovar a fase "${f.fase}" de ${f.ref} (${f.tipo})` : texto.replace(/ — https?:\S+$/, '').replace(/ \(~\/\S+\)$/, ''), f ? LIMPA(f.assunto, 160) : '', desde, acaoDe({ chave, texto }, { ref: f?.ref }));
     } else if (i.tipo === 'espera') {
       const v = vigia(d, nomeVigia(chave));
-      poe(chave, 'espera', nomeVigia(chave), motivoVigia(v?.resultado, v?.estado), desde, acaoDe({ chave, texto }, { bilhete: v?.pasta, pasta: hub }));
+      poe(chave, 'espera', nomeVigia(chave), motivoVigia(v?.resultado, v?.estado), paraEpoch(v?.fim) ?? desde, acaoDe({ chave, texto }, { bilhete: v?.pasta, pasta: hub }));
     }
   }
   // Direto do arquivo, e não dos 8 do topo: quem marca as primeiras precisa ver as seguintes.
@@ -56,7 +56,7 @@ export function montarItens(d: DepsPainel, itens: J[], vivos: J[]): ItemCentral[
   // Guardado que a origem não devolve mais continua guardado, até o Nei tirar.
   const vistos = new Set(out.map((o) => o.chave));
   for (const [chave, r] of Object.entries(ms)) {
-    if (r.m !== 'depois' || !r.ficha || vistos.has(chave)) continue;
+    if (r?.m !== 'depois' || !r.ficha || vistos.has(chave)) continue;
     out.push({ chave, grupo: r.ficha.grupo as GrupoEsperando, titulo: r.ficha.titulo, sub: r.ficha.sub, desde: null, acao: { fazer: 'Já não está mais esperando: foi resolvido ou saiu da origem. Marque Feito para tirar daqui.' }, marca: 'depois', saiu: true });
   }
   return out;

@@ -112,6 +112,11 @@ describe('Feito, Guardar para depois e Ignorar', () => {
     m('depois'); expect(acha()).toMatchObject({ titulo: 'Relatório', marca: 'depois', saiu: true });
     m('feito'); expect(acha()).toBeUndefined();
   });
+  it('vigia que para outra vez volta, mesmo com a mesma chave; registro torto não derruba a lista', () => {
+    const { d } = casa(), chave = 'espera:z:parado', item = [{ chave, tipo: 'espera', texto: 'z', desde: 5 }], fim = Date.parse('2026-12-28T01:19:00-03:00') / 1000;
+    const marca = (em: number) => { writeFileSync(d.caminhos.marcasEsperando, JSON.stringify({ [chave]: { m: 'feito', em }, 'x:y': null })); return montarItens(d, item, [])[0].marca; };
+    expect(marca(fim + 60)).toBe('feito'); expect(marca(fim - 60)).toBeNull();
+  });
   it('Feito numa aba velha vale só para o que estava nela', () => {
     const a = arq(), chave = 'espera:x:falhou';
     marcarEsperando(a, 100, JSON.stringify({ chave, marca: 'feito', visto: 50 }));
