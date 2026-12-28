@@ -1,3 +1,4 @@
+| 2026-12-28 | Central, Esperando você: item não explicava, o botão caía numa tela geral e não dava para tirar da lista (crítica do Nei) | explicação lida na origem, botão que abre a sessão ou copia o pedido certo, Feito/Guardar para depois/Ignorar no servidor | prompt |
 | 2026-12-25 | Codex inematec sem barra no painel: no limite do plano Plus o bloco vem com primary null e sem rate_limit_reached_type, e as 12 sessões olhadas eram só recusas | codexNoLimite() lê o erro usage_limit_exceeded e a hora de volta (3.54.52) | infra |
 | 2026-12-24 | 19 pedidos ao agente em 30 dias falharam por falta de cota e não voltaram (4 foram recolocados à mão em 16/12); erro do Codex mostrava ruído de conector no lugar do motivo | recusa de cota adia o pedido ou passa à reserva configurada; motivo lido do turn.failed (3.52.48) | infra |
 | 2026-12-22 | Painel mostrava Codex inematds com 35% usado com o workspace sem créditos: o bloco de recusa vem com primary null e era pulado em favor de leitura antiga | codexBarrado() olha o último bloco (rate_limit_reached_type); um cartão por login | infra |
@@ -18,7 +19,6 @@
 
 | data | o que quebrou | menor correção | prompt \| infra |
 |---|---|---|---|
-| 28/12/2026 | Central, Esperando você: item não explicava, o botão caía numa tela geral e não dava para tirar da lista (crítica do Nei) | explicação lida na origem, botão que abre a sessão ou copia o pedido certo, Feito/Guardar para depois/Ignorar no servidor | prompt |
 | 2026-11-20 | histórico de CPU das VPS ganhava 2 pontos a cada sonda (3142 e 3143 sondam cada uma) | ponto a menos de 2 min do último é ignorado em `somarHistorico` | infra |
 | 2026-11-19 | Telegram passou a devolver 502 (16 s) a todo getMe do @inemav3bot desde 18/11 23:17, inclusive com token revogado/novo; v3 morria e reiniciava em loop (139×), levando painel e WhatsApp junto | bot novo @inemav3xbot no TELEGRAM_BOT_TOKEN_V3 do .env; falta tornar falha do Telegram não fatal | infra |
 | 2026-11-17 | Recusa de cota do Claude chegava como 'claude saiu com código 1' (JSON da recusa no stdout ignorado) e nada impedia a próxima chamada | ler a recusa estruturada no gateway, gravar a trava compartilhada (tabela pools) e conferir antes de abrir o programa (3.37.17) | infra |
