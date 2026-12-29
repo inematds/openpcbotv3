@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import type { Painel } from './agregador.js';
-import { coletarRodando, esperaDe, lerIAs, lerShow, projetoDoCaminho } from './fontes/rodando.js';
+import { coletarRodando, contasDoAmbiente, esperaDe, lerIAs, lerTerminais, lerShow, projetoDoCaminho } from './fontes/rodando.js';
 import { caminhosPadrao, type DepsPainel } from './tipos.js';
 import { Cache } from './util.js';
 
@@ -16,6 +16,11 @@ describe('tela Rodando', () => {
       ' 13 900 claude --resume abc', ' 14 30 /h/bin/codex exec -m gpt-6.2-sol -', ' 15 30 node /h/bin/codex exec -', ' 16 30 codex', ' 17 9 claude'].join('\n');
     expect(lerIAs(ps)).toEqual([
       { pid: 10, seg: 60, motor: 'claude', modelo: 'claude-opus-5-6' }, { pid: 12, seg: 5, motor: 'claude', modelo: 'claude-opus-5-6' }, { pid: 14, seg: 30, motor: 'codex', modelo: 'gpt-6.2-sol' }]);
+  });
+  it('conta do processo pelo ambiente com que começou; terminal não é chamada automática', () => {
+    expect(contasDoAmbiente('A=1\0CODEX_HOME=/h/.codex-tec\0')).toEqual({ claude: 'nei', codex: 'inematec' });
+    expect(contasDoAmbiente('CLAUDE_CONFIG_DIR=/h/.claude-inematds/\0CODEX_HOME=/h/.codex-2')).toEqual({ claude: 'inematds', codex: 'inematds' });
+    expect(lerTerminais(' 1 5 claude -p x\n 2 5 claude --resume a\n 3 5 codex exec -\n 4 5 /h/codex\n 5 5 codex app-server')).toEqual([{ pid: 2, motor: 'claude' }, { pid: 4, motor: 'codex' }]);
   });
   it('acha o projeto no caminho e o que o vigia espera', () => {
     expect(projetoDoCaminho('/usr/bin/bash /h/projetos/output/ev-x/rodar.sh', '/h/projetos')).toBe('output/ev-x');
