@@ -350,7 +350,7 @@ Não gasta token nem modelo: só lê `/proc`, `statfs`, o banco do v3, o `inemac
 
 Cards de rotina (3.45.25): **Relatórios da manhã** (chegou hoje ou não, com a hora prevista), **Zelador** (pauta semanal com as propostas sem decisão e o link do painel dele), **Vigias** (todo timer com "vigia" ou "continua" no nome: ligado, última rodada, próxima), **EngineBridge** (conta ativa do Claude e do Codex, contas suspensas por cota, modelo de cada nível do `modelos.env`, execuções de 24 h lidas dos `ia-execucoes.jsonl`). O card do Codex lista toda pasta `~/.codex*` com login; conta sem uso há mais de 7 dias aparece como parada.
 
-Desde a 3.57.61, "ligado" segue a chave do painel do x3 e, sem chave, a ficha; e cada item de **Esperando você** na Central diz o que fazer e leva ao lugar. Cards **x4v** e **x4** (3.60.64): números da máquina de cortes e o botão para os painéis das portas 8241 e 8240, que só abrem neste computador. Cards de publicação (3.55.59): **x3** (cada live com canal, marca, YouTube e redes) e **Metricool** (cada marca com as lives e contas). Lidos das fichas do `yt-pub-x3/canais`, sem consultar o Metricool. Na Central, grupo de menu **Publicação**.
+Desde a 3.57.61, "ligado" segue a chave do painel do x3 e, sem chave, a ficha; e cada item de **Esperando você** na Central diz o que fazer e leva ao lugar. Cards **x4v** e **x4** (3.60.64): números da máquina de cortes e o botão para os painéis das portas 8241 e 8240. Eles abrem em `/x4v` e `/x4` do próprio ccc (3.61.64), com o mesmo login, pela internet, pela rede local ou pelo Tailscale (`src/painel/repasse.ts`). Cards de publicação (3.55.59): **x3** (cada live com canal, marca, YouTube e redes) e **Metricool** (cada marca com as lives e contas). Lidos das fichas do `yt-pub-x3/canais`, sem consultar o Metricool. Na Central, grupo de menu **Publicação**.
 
 **Versão JARVIS (3.14.7):** `/jarvis` mostra os mesmos dados no visual HUD do kit jarvis-painel (núcleo com anéis, bom dia falado, teclas 1–4). Mesmo login. Desde 20/11 o clássico está desativado (`/` e `/painel` levam ao Jarvis) e o botão "Painel clássico" saiu em 3.45.25. Só lê.
 
@@ -358,7 +358,7 @@ Desde a 3.57.61, "ligado" segue a chave do painel do x3 e, sem chave, a ficha; e
 
 **Painel pela rede local / túnel, com senha (3.13.7)**
 
-A porta **3142 nunca sai do loopback**: ela tem o `POST /mensagem`, que chega a um agente com permissão total. Para a LAN ou para o túnel (ccc.inema.pro) existe a **porta própria do painel, 3143**, que só serve login, painel e vagas (qualquer outra rota → 404).
+A porta **3142 nunca sai do loopback**: ela tem o `POST /mensagem`, que chega a um agente com permissão total. Para a LAN ou para o túnel (ccc.inema.pro) existe a **porta própria do painel, 3143**, que só serve login, painel, vagas e o repasse de `/x4v` e `/x4` (qualquer outra rota → 404).
 
 1. 🧠 Definir a senha (uma vez): `npm run painel-senha` (pede duas vezes, sem mostrar) ou `npm run painel-senha -- --gerar` (cria uma forte e a escreve UMA vez em `~/.config/inema/painel-senha-inicial.txt`; leia, guarde e apague). Só o hash scrypt fica em `~/.config/inema/painel-senha.json` (600). Trocar a senha derruba todas as sessões.
 2. ⚙️ Para a rede local, no `.env` do v3: `PAINEL_BIND=0.0.0.0` (porta `PAINEL_PORT=3143`). Sem senha definida o painel recusa sair do loopback. Depois: `bash scripts/instalar-servico.sh`.

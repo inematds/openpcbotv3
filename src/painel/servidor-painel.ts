@@ -1,6 +1,7 @@
 // Servidor do painel em porta PRÓPRIA (PAINEL_PORT, padrão 3143), separado da
 // 3142 — a 3142 tem o POST /mensagem (agente com permissão total) e NUNCA sai
 // do loopback. Aqui só existem: /login, /logout, /, /painel e /jarvis, /bombando/ (youtube-bombando), /api/painel*,
+// /x4v/ e /x4/ (repasse aos painéis locais, sempre com login),
 // POST /api/vagas. Qualquer outra rota → 404.
 // Autenticação: sessão por senha (cookie HttpOnly, 365 dias deslizante: o aparelho
 // fica lembrado) ou JWT do Cloudflare Access.
@@ -9,6 +10,7 @@ import { tratarPwa } from './pwa.js';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 
 import { enviarComId, painelEmCache, tratarPainel, marcarItem } from './http-painel.js';
+import { acharAlvo, repassar } from './repasse.js';
 import { mudarCalor } from './fontes/temperatura.js';
 import { mudarVagas } from './fontes/vagas.js';
 import { trocarMotor } from './fontes/motores.js';
@@ -156,6 +158,17 @@ export function criarServidorPainel(o: OpcoesServidor): Server {
           o.sessoes.encerrarTodas();
         } else o.sessoes.encerrar(lerCookie(req.headers.cookie, COOKIE));
         ir(res, '/login', { 'Set-Cookie': cookieSessao(req, '', 0) }); return;
+      }
+
+      const rp = acharAlvo(p);
+      if (rp) {
+        // Login antes de tudo: os painéis lá dentro não têm senha.
+        if (!(await autenticado(req, res))) {
+          if (m === 'GET' && !rp.resto.startsWith('/api/')) ir(res, '/login'); else json(res, 401, { erro: 'entre no painel', login: true });
+          return;
+        }
+        if (m !== 'GET' && !mesmaOrigem(req)) { json(res, 403, { erro: 'pedido de outra origem recusado' }); return; }
+        await repassar(req, res, url, rp.alvo, rp.resto); return;
       }
 
       const ehBombando = (p === '/bombando' || p.startsWith('/bombando/')) && m === 'GET';

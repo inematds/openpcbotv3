@@ -1,5 +1,9 @@
 # CHANGELOG — openpcbotv3
 
+## 3.61.64 · 29/12/2026
+
+- **Painéis da x4v e do x4 dentro do ccc** (Nei, 29/12: "dentro do ccc.inema.pro/x4v, o mesmo para o ccc.inema.pro/x4"; "aqui é direto pelo 192.168"): `/x4v` e `/x4` na porta 3143, então abrem pela internet, pela rede local e pelo Tailscale, com o mesmo login do ccc. Os dois painéis continuam só em 127.0.0.1; o ccc repassa depois do login, com destino fixo, sem mandar o cookie. Ações exigem a marca de cada painel e a mesma origem. Tetos: 64 pedidos juntos, 15 min cada, página de 4 MB. Na 3142 o botão vai direto à porta local. Os cards do Jarvis e da Central apontam para esses endereços.
+
 ## 3.60.64 · 29/12/2026
 
 - **Cards x4v (máquina de cortes) e x4 (em teste)** (Nei, 29/12: "um botao ou menu ou card no painel jarvis e no central, tambem link do x4"): no Jarvis, um card de cada; na Central, dois itens no menu "Publicação", na lista de Sistemas e no Visual. O da x4v mostra cortes prontos, enviados e publicados, e se ela ainda espera o clique em Liberar. Cada um tem o botão que abre o painel (8241 e 8240), que só abre neste computador. Só leitura: Liberar continua sendo clique no painel dela. Painel que não responde aparece como "sem leitura".

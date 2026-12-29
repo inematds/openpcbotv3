@@ -14,6 +14,7 @@ import { DASHBOARD_HTML } from '../dashboard/html.js';
 import { CONCORRENCIAS } from '../fila/filas.js';
 import { RAIZ } from '../config/env.js';
 import { tratarPainel } from '../painel/http-painel.js';
+import { irAoLocal } from '../painel/repasse.js';
 import { PAINEL_HTML } from '../painel/tela/pagina.js';
 import { caminhosPadrao, depsPadrao } from '../painel/tipos.js';
 import { telegramLigado } from '../painel/telegram-alerta.js';
@@ -74,6 +75,7 @@ export function ligarHttp(app: App): Server {
     const url = new URL(req.url ?? '/', 'http://x');
     try {
       if (url.pathname === '/health') { const h = montarHealth(app); json(res, h.ok ? 200 : 503, h); return; }
+      if (irAoLocal(req, res, url.pathname)) return;
       if (!autorizado(req, url)) { json(res, 401, { erro: 'token' }); return; }
 
       if (url.pathname === '/') {

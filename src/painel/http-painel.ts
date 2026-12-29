@@ -22,6 +22,7 @@ import { lerFim } from './util.js';
 import { createReadStream, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { marcarEsperando } from './marcas-esperando.js';
+import { irAoLocal } from './repasse.js';
 import { mudarCalor } from './fontes/temperatura.js';
 import { mudarVagas } from './fontes/vagas.js';
 import { trocarMotor } from './fontes/motores.js';
@@ -231,6 +232,7 @@ export function servidorPainel(d: DepsPainel): Server {
     const url = new URL(req.url ?? '/', 'http://x');
     try {
       if (url.pathname === '/') { res.writeHead(302, { Location: '/jarvis' + url.search }); res.end(); return; }
+      if (irAoLocal(req, res, url.pathname)) return;
       if (!(await tratarPainel(req, res, url, d))) json(res, 404, { erro: 'rota' });
     } catch (e) { json(res, 500, { erro: (e as Error).message }); }
   });

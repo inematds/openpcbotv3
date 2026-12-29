@@ -26,7 +26,7 @@ EXPLICA.x3='Cada live do x3 com o canal no YouTube, a marca do Metricool e o que
 EXPLICA.metricool='Cada marca do Metricool com as lives que publicam por ela e as contas. Vem das fichas e das chaves do yt-pub-x3; o Metricool não é consultado.';
 FRASE_EXTRA.x3=function(d){var c=d.canais||[];return c.length+' canais · '+c.filter(function(x){return x.youtube}).length+' com YouTube · '+c.filter(function(x){return x.redes_ligadas}).length+' com redes · '+c.filter(function(x){return x.marca&&!x.redes_ligadas}).length+' com redes desligadas'};
 FRASE_EXTRA.metricool=function(d){return plural((d.marcas||[]).length,'marca','marcas')+' · '+plural((d.sem_marca||[]).length,'live sem marca','lives sem marca')};
-// x4v (máquina de cortes) e x4 em teste (Nei, 29/12/2026): os dois painéis só abrem neste computador.
+// x4v (máquina de cortes) e x4 em teste (Nei, 29/12/2026): os botões abrem /x4v/ e /x4/ do próprio ccc.
 NOMES.x4v='x4v (cortes)';NOMES.x4='x4 (teste)';GLIFO.x4v='✂';GLIFO.x4='▦';
 EXPLICA.x4v='A máquina de cortes: transforma as lives em cortes por assunto e virais e entrega ao x3, que publica. Só trabalha depois do seu clique em Liberar, no painel dela.';
 EXPLICA.x4='O x3 melhorado, em teste ao lado do que está publicando.';
@@ -34,7 +34,7 @@ function estadoX4(nome,d){if(nome==='x4')return d.no_ar?'ok':'semdados';var m=d.
 function x4vFrase(m){return m.liberada?'trabalhando desde '+m.liberada.slice(0,16):'parada até você clicar em Liberar · '+(m.x3_corta?'o x3 corta o '+m.canal:'ninguém corta o '+m.canal+' agora')}
 FRASE_EXTRA.x4v=function(d){var m=d.maquinas||[];return m.length?m.map(function(x){return x.prontos+' cortes prontos · '+x4vFrase(x)}).join(' · '):'o painel não respondeu'};
 FRASE_EXTRA.x4=function(d){return d.no_ar?'no ar, em teste':'o painel não respondeu'};
-function x4Abre(d,t){return'<p><a class="selo" href="'+esc(d.link)+'" target="_blank" rel="noopener">'+t+'</a></p><p class="dica">Só abre no navegador deste computador.</p>'}
+function x4Abre(d,t){return'<p><a class="selo" href="'+esc(d.link)+'" target="_blank" rel="noopener">'+t+'</a></p>'}
 Object.keys(FRASE_EXTRA).forEach(function(k){FRASE[k]=FRASE_EXTRA[k]});
 var numeroBase=numero;
 numero=function(nome){var d=dg(nome);if(!d||!FRASE_EXTRA[nome])return numeroBase(nome);
