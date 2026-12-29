@@ -67,6 +67,17 @@ describe('repasse /x4v e /x4', () => {
     expect(vistos.map((v) => v.qual)).toEqual(['x4v', 'x4']);  // cada endereço no seu painel
   });
 
+  it('pelo túnel sem https vai para o https antes de pedir senha; na rede local, não', async () => {
+    const { request } = await import('node:http');
+    const vai = (h: Record<string, string>) => new Promise<[number?, string?]>((ok, ruim) => {
+      request(`${base}/x4v/?a=1`, { headers: h }, (r) => { r.resume(); ok([r.statusCode, r.headers.location]); }).on('error', ruim).end();
+    });
+    expect(await vai({ Host: 'ccc.exemplo.pro', 'X-Forwarded-Proto': 'http' })).toEqual([302, 'https://ccc.exemplo.pro/x4v/?a=1']);
+    expect(await vai({ Host: 'ccc.exemplo.pro', 'X-Forwarded-Proto': 'https' })).toEqual([303, '/login']);
+    expect(await vai({ Host: '192.168.2.99:3143' })).toEqual([303, '/login']);
+    expect(vistos).toEqual([]);
+  });
+
   it('vídeo em pedaços, busca e código de erro passam como vieram', async () => {
     const v = await pede('/x4v/api/video/1', {}, { Range: 'bytes=2-4' });
     expect([v.status, v.headers.get('content-range'), await v.text(), vistos[0]!.h.range]).toEqual([206, 'bytes 2-4/10', '234', 'bytes=2-4']);

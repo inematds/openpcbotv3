@@ -126,6 +126,11 @@ export function criarServidorPainel(o: OpcoesServidor): Server {
     const url = new URL(req.url ?? '/', 'http://x');
     const p = url.pathname;
     const m = req.method ?? 'GET';
+    // ccc aberto sem o "s": o cookie é Secure e não viria, e a senha seria pedida de novo. Só pelo túnel; na rede local não há https.
+    const host = req.headers.host ?? '';
+    if (m === 'GET' && ehLoopback(req.socket.remoteAddress) && req.headers['x-forwarded-proto'] === 'http' && /^[\w.-]+$/.test(host)) {
+      res.writeHead(302, { Location: `https://${host}${url.pathname}${url.search}` }); res.end(); return;
+    }
     try {
       if (m === 'GET' && tratarPwa(p, res)) return; // app instalável: manifesto, sw.js e ícones (públicos, sem dado)
       if (p === '/login') {

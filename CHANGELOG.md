@@ -1,5 +1,9 @@
 # CHANGELOG — openpcbotv3
 
+## 3.61.65 · 29/12/2026
+
+- **ccc aberto sem o "s" pedia a senha de novo** (Nei, 29/12: "se já tenho senha autenticada… por que me pediu"): `http://ccc.inema.pro` agora passa para o `https`, onde o login guardado vale. Na rede local e no Tailscale nada muda.
+
 ## 3.61.64 · 29/12/2026
 
 - **Painéis da x4v e do x4 dentro do ccc** (Nei, 29/12: "dentro do ccc.inema.pro/x4v, o mesmo para o ccc.inema.pro/x4"; "aqui é direto pelo 192.168"): `/x4v` e `/x4` na porta 3143, então abrem pela internet, pela rede local e pelo Tailscale, com o mesmo login do ccc. Os dois painéis continuam só em 127.0.0.1; o ccc repassa depois do login, com destino fixo, sem mandar o cookie. Ações exigem a marca de cada painel e a mesma origem. Tetos: 64 pedidos juntos, 15 min cada, página de 4 MB. Na 3142 o botão vai direto à porta local. Os cards do Jarvis e da Central apontam para esses endereços.
