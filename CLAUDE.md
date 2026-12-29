@@ -40,6 +40,8 @@ When I correct you, or you catch yourself making a mistake: before continuing, a
 
 ## Lessons
 
+- Painel: cartões lado a lado têm título, barras, linhas e botões na mesma altura, e blocos empilhados usam as mesmas colunas; linha sem dado aparece como "nenhum", não some. Conferir medindo a posição em várias larguras, não só olhando o print. (29/12/2026)
+
 - Painel: trocar uma conta muda tudo o que usa aquela conta (ou oferece "mudar tudo" ao lado); a conta em uso e o que roda nela ficam sempre à vista; e toda tela tem volta, pelo navegador e por botão. (29/12/2026)
 
 - Item do painel que pede ação: o botão abre o lugar que resolve AQUELE item (a sessão, o arquivo, o comando pronto), nunca uma tela geral; a explicação vem da origem, não de frase genérica; e o item precisa poder sair da lista (Feito, Guardar para depois, Ignorar). (28/12/2026)

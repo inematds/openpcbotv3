@@ -1,5 +1,13 @@
 # CHANGELOG — openpcbotv3
 
+## 3.59.63 · 29/12/2026
+
+- Central, **Contas e Chavear o exb alinhadas** (Nei, 29/12: "a tela não está alinhada, isso confunde"):
+  - Contas: cartões lado a lado dividem as mesmas linhas. Título, barras, lista e botões ficam na mesma altura, e toda conta mostra as mesmas quatro linhas, com "nenhum" quando não há nada. As janelas de cota saem na mesma ordem nas contas da mesma plataforma, com "sem leitura" quando uma falta.
+  - Chavear: Quem confere quem, Quem assume e Papéis usam as mesmas cinco colunas; Modelo e Esforço ficam sempre no mesmo lugar em Quem assume e Papéis. Linha no rascunho não anda mais para o lado.
+  - "O que muda e quando": a resposta de cada linha começa na mesma coluna.
+  - Contas não rola mais para o lado em tela de 1024.
+
 ## 3.59.62 · 29/12/2026
 
 - Central, tela nova **Chavear o exb** (Nei, 29/12: "ter uma tela onde posso trocar e ali tem o que um depende do outro, que é a crítica cruzada, e ali posso selecionar quais os modelos vão assumir os papéis na chave"): passa exb, bots, etapas e papéis entre Claude e Codex num rascunho só.
