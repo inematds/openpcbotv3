@@ -35,6 +35,18 @@ describe('tela Central', () => {
     expect(rico('**https://exemplo.test/a**')).toContain('href="https://exemplo.test/a"');
     expect(rico('<img src=x onerror=1> https://x.test/"onmouseover=1')).not.toMatch(/<img|"onmouseover/);
   });
+  it('trocar a conta do Claude leva os papéis no rascunho, e voltar à conta aplicada desfaz', () => {
+    const js = CENTRAL_HTML, ini = js.indexOf('const R=new Map()'), fim = js.indexOf('const listaEsf=');
+    const t = new Function(`const D={papeis:{traducao:{},critico:{},revisor:{}}},S={'ativa:claude':'nei','reserva:critico':'','papel:traducao':{motor:'claude',conta:'segue'},'papel:critico':{motor:'codex',conta:'nei'},'papel:revisor':{motor:'claude',conta:'nei'}};${js.slice(ini, fim)};return{mexe,contaP,rasc:()=>[...R.keys()].sort()}`)() as { mexe: (k: string, c: string | null, v: string) => void; contaP: (k: string) => string; rasc: () => string[] };
+    t.mexe('ativa:claude', null, 'inematds');
+    expect(t.rasc()).toEqual(['ativa:claude', 'papel:critico', 'papel:revisor']);
+    expect([t.contaP('traducao'), t.contaP('revisor')]).toEqual(['inematds', 'inematds']);
+    t.mexe('ativa:claude', null, 'nei');
+    expect(t.rasc()).toEqual([]);
+    // O que já estava no rascunho antes da troca geral continua depois de desistir dela.
+    t.mexe('papel:revisor', 'conta', 'inematds'); t.mexe('ativa:claude', null, 'inematds'); t.mexe('ativa:claude', null, 'nei');
+    expect(t.rasc()).toEqual(['papel:revisor']);
+  });
   it('lê as etapas de um ia.yaml e ignora o resto', () => {
     expect(etapasIaYaml('api:\n  autorizada: false\netapas:\n  roteiro: # x\n    motor: codex\n    modelo: EXECUTOR # y\n  capa:\n    motor: claude\noutro:\n  z:\n    motor: codex\n'))
       .toEqual([{ etapa: 'roteiro', motor: 'codex', modelo: 'EXECUTOR' }, { etapa: 'capa', motor: 'claude', modelo: '' }]);

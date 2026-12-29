@@ -1,5 +1,15 @@
 # CHANGELOG — openpcbotv3
 
+## 3.58.62 · 29/12/2026
+
+- Central, contas (Nei, 29/12: "se eu mudar a conta do claude ele deveria mudar eles", "não dá para saber quais as contas ativas e no quê"):
+  - **Trocar a conta do Claude em Contas leva tradutor, crítico e revisor**, no mesmo rascunho; cada um tem "Tirar" e voltar à conta aplicada desfaz. Papéis ganhou "Trocar a conta de tudo" e, se algum papel ficou em outra conta, um botão que traz todos.
+  - O tradutor sem conta própria aparece como "Em uso": ele segue a conta geral (antes a tela dizia sempre "nei"). Crítico e revisor no Codex mostram a conta do Claude usada na reserva.
+  - **Contas em uso** no alto do menu, no quadro da leitura (celular) e no Visual, com o que roda em cada uma; a mesma lista fica no cartão de Contas.
+  - Dias que faltam para cada limite zerar; limite que só volta outro dia mostra a data, não só a hora.
+- **Voltar do navegador** anda pelas telas da Central em vez de sair para o Jarvis, e fecha a janela aberta. Tela aberta por um botão mostra "← Voltar para …"; o rascunho continua.
+- Limites de uso: o texto dizia que crítico e revisor seguem a troca automática; só o tradutor segue.
+
 ## 3.57.62 · 29/12/2026
 
 - Central, **Esperando você** (Nei, 29/12: "ficou bom, mas teria que ter alguma cor, algumas linhas para quebrar"): cada item vira um cartão com borda, e uma linha separa o conteúdo de Feito, Guardar para depois e Ignorar; a explicação aberta tem linha entre os blocos. Cada grupo ganha ícone, linha e contador na sua cor (perguntas azul, aprovar amarelo, trabalhos parados laranja, pendências cinza), e um botão amarelo por item mostra o próximo passo (no relatório já aberto, é Feito).

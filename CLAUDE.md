@@ -40,6 +40,8 @@ When I correct you, or you catch yourself making a mistake: before continuing, a
 
 ## Lessons
 
+- Painel: trocar uma conta muda tudo o que usa aquela conta (ou oferece "mudar tudo" ao lado); a conta em uso e o que roda nela ficam sempre à vista; e toda tela tem volta, pelo navegador e por botão. (29/12/2026)
+
 - Item do painel que pede ação: o botão abre o lugar que resolve AQUELE item (a sessão, o arquivo, o comando pronto), nunca uma tela geral; a explicação vem da origem, não de frase genérica; e o item precisa poder sair da lista (Feito, Guardar para depois, Ignorar). (28/12/2026)
 
 - Lista do painel: um item se separa do outro por borda visível (não só um fio quase da cor do fundo), cada grupo tem cor com ícone e nome, e só um botão por item é amarelo, o primeiro passo. Tela toda cinza não passa. (29/12/2026)
