@@ -121,7 +121,7 @@ export async function montarCentral(d: DepsPainel, p: Painel) {
     recursos: e.recursos ?? [], usos_imagem: e.usos_imagem ?? { motores: [], usos: [] },
     voz: { atual: [v.INEMA_VOZ_MOTOR, v.INEMA_VOZ_MODELO].filter(Boolean).join(':'), reserva: v.INEMA_VOZ_RESERVA ?? '', opcoes: VOZES }, som: v.INEMA_SOM_MOTOR ?? '',
     servicos: e.servicos ?? [],
-    sistemas: ag.map((a) => ({ id: a.id, nome: a.nome, etapas: (a.etapas as J[]).map((x) => ({ etapa: x.etapa, motor: x.motor, modelo: x.modelo, esforco: x.esforco, nivel: x.nivel ?? null, esforco_proprio: !!x.esforco_proprio, ajuste: x.ajuste ?? null, motivo: x.motivo ?? null, q: q[`${pasta(a.arquivo)}/${x.etapa}`] ?? null })) })),
+    sistemas: ag.map((a) => ({ id: a.id, nome: a.nome, etapas: (a.etapas as J[]).map((x) => ({ etapa: x.etapa, motor: x.motor, modelo: x.modelo, esforco: x.esforco, nivel: x.nivel ?? null, esforco_proprio: !!x.esforco_proprio, ajuste: x.ajuste ?? null, motivo: x.motivo ?? null, contas_fixas: Object.fromEntries(Object.entries((x.contas_fixas ?? {}) as Record<string, string>).map(([m, c]) => [m, cxNome(c)])), contas_sem: ((x.contas_sem ?? []) as string[]).map(cxNome), q: q[`${pasta(a.arquivo)}/${x.etapa}`] ?? null })) })),
     fora: foraDoExb(d, conhecidos, new Set(mo.filter((m) => m.execucoes_7d).map((m) => m.projeto))),
     pools: e.pools ?? [], exec24: e.execucoes_24h ?? [], exec7: e.execucoes_7d ?? [], dias: e.por_dia_7d ?? [], proj7: e.projetos_7d ?? [], proj24: e.projetos_24h ?? [], mudou: e.modelos_mudou_em ?? null, motores,
     hoje: ((pr.hoje ?? []) as J[]).map((h) => ({ unidade: h.unidade, inicio: h.inicio, fim: h.fim, resultado: h.resultado, motivo: h.motivo, interrompida: h.interrompida })),

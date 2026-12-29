@@ -465,7 +465,7 @@ function lerStatusTroca(d: DepsPainel): Promise<StatusTroca | null> {
   });
 }
 
-export interface EtapaAgendada { etapa: string; motor: string; modelo: string | null; esforco: string | null; capacidade?: string | null; trocavel: boolean; motivo: string | null; alerta?: string | null; nivel?: string | null; esforco_proprio?: boolean; ajuste?: 'tudo' | 'nivel' | null }
+export interface EtapaAgendada { etapa: string; motor: string; modelo: string | null; esforco: string | null; capacidade?: string | null; trocavel: boolean; motivo: string | null; alerta?: string | null; nivel?: string | null; esforco_proprio?: boolean; ajuste?: 'tudo' | 'nivel' | null; contas_fixas?: Record<string, string>; contas_sem?: string[] }
 export interface Agendado { id: string; nome: string; timers: string[]; cron: string[]; motor: string | null; trocavel: boolean; etapas: EtapaAgendada[]; conta: Record<string, string>; alertas?: string[]; motivo?: string; arquivo?: string }
 
 /** Card Agendados (Nei, 02/12/2026): cron e timers que chamam IA, com plataforma, modelo e esforço de cada etapa. */

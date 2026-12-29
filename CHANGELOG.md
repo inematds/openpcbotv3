@@ -1,5 +1,13 @@
 # CHANGELOG — openpcbotv3
 
+## 3.59.62 · 29/12/2026
+
+- Central, tela nova **Chavear o exb** (Nei, 29/12: "ter uma tela onde posso trocar e ali tem o que um depende do outro, que é a crítica cruzada, e ali posso selecionar quais os modelos vão assumir os papéis na chave"): passa exb, bots, etapas e papéis entre Claude e Codex num rascunho só.
+  - **Quem confere quem:** sete pares de autor e conferente, com "Cruzada" ou "Mesmo motor confere". Ao chavear, quem já é cruzado inverte e continua cruzado; os outros acompanham.
+  - **Quem assume:** modelo e esforço de cada nível no motor escolhido e de cada papel. A conta de cada motor também se escolhe ali.
+  - **O que não muda**, com o motivo, e o que a troca automática não faz (não mexe em tradutor, crítico e revisor).
+- Contas: etapa com a conta escrita no próprio arquivo (críticos do r7ex e do rtex) conta na conta em que roda de verdade.
+
 ## 3.58.62 · 29/12/2026
 
 - Central, contas (Nei, 29/12: "se eu mudar a conta do claude ele deveria mudar eles", "não dá para saber quais as contas ativas e no quê"):
