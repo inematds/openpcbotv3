@@ -1,5 +1,9 @@
 # CHANGELOG — openpcbotv3
 
+## 3.57.62 · 29/12/2026
+
+- Central, **Esperando você** (Nei, 29/12: "ficou bom, mas teria que ter alguma cor, algumas linhas para quebrar"): cada item vira um cartão com borda, e uma linha separa o conteúdo de Feito, Guardar para depois e Ignorar; a explicação aberta tem linha entre os blocos. Cada grupo ganha ícone, linha e contador na sua cor (perguntas azul, aprovar amarelo, trabalhos parados laranja, pendências cinza), e um botão amarelo por item mostra o próximo passo (no relatório já aberto, é Feito).
+
 ## 3.57.61 · 28/12/2026
 
 - Central, **Esperando você**, depois da revisão: ignorado e guardado mantêm a volta mesmo quando saem da origem; pendência reaberta volta para a lista; origem sem leitura é avisada, em vez de "Nada aqui"; sessão que fechou antes do clique ganha aviso no Jarvis; a tela se atualiza com a explicação aberta sem perder o ponto da leitura; só item que esteve na lista pode ser marcado ou explicado.

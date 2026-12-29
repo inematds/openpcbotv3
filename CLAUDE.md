@@ -42,6 +42,8 @@ When I correct you, or you catch yourself making a mistake: before continuing, a
 
 - Item do painel que pede ação: o botão abre o lugar que resolve AQUELE item (a sessão, o arquivo, o comando pronto), nunca uma tela geral; a explicação vem da origem, não de frase genérica; e o item precisa poder sair da lista (Feito, Guardar para depois, Ignorar). (28/12/2026)
 
+- Lista do painel: um item se separa do outro por borda visível (não só um fio quase da cor do fundo), cada grupo tem cor com ícone e nome, e só um botão por item é amarelo, o primeiro passo. Tela toda cinza não passa. (29/12/2026)
+
 - "Sem cota": antes de dizer qual conta travou, ler o `CLAUDE_CONFIG_DIR` do processo do v3 e a tabela `pools`; a conta padrão do código (`~/.claude`) não é a que está em uso. (22/12/2026)
 
 - O v3 não tem padrão próprio: regras e skills são as do terminal (`~/.claude/CLAUDE.md` + `~/.claude/skills`; Codex pelas mesmas em `~/.agents/skills`). Nada no prompt do bot pode apontar só `openpcbotv3/skills` nem premiar atalho sobre a skill do padrão. Skill global nova → conferir que o Codex a vê. (09/12/2026, job #192229)
