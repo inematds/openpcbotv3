@@ -1,5 +1,9 @@
 # CHANGELOG — openpcbotv3
 
+## 3.60.64 · 29/12/2026
+
+- **Cards x4v (máquina de cortes) e x4 (em teste)** (Nei, 29/12: "um botao ou menu ou card no painel jarvis e no central, tambem link do x4"): no Jarvis, um card de cada; na Central, dois itens no menu "Publicação", na lista de Sistemas e no Visual. O da x4v mostra cortes prontos, enviados e publicados, e se ela ainda espera o clique em Liberar. Cada um tem o botão que abre o painel (8241 e 8240), que só abre neste computador. Só leitura: Liberar continua sendo clique no painel dela. Painel que não responde aparece como "sem leitura".
+
 ## 3.59.64 · 29/12/2026
 
 - Central (Nei, 29/12: "pode tirar o menu no topo que você colocou e baixar ele, como estava; queria no Visual uma marca do que está ativo como temos no painel Jarvis"): as contas em uso voltaram para o pé do menu; saíram os cartões do alto do Visual e a linha do quadro da leitura no celular. **★ = conta em uso**, no pé do menu, nos anéis do Visual e na Visão geral.

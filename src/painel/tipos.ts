@@ -161,7 +161,7 @@ export function depsPadrao(p: Partial<DepsPainel> & { versao: string; concorrenc
   };
 }
 
-export type NomeGrupo = 'maquina' | 'bots' | 'producao' | 'publicacao' | 'creditos' | 'sites' | 'vagas' | 'radar' | 'escada' | 'tendencias' | 'pay' | 'inemapro' | 'portal' | 'terminais' | 'esperando' | 'vps' | 'apis' | 'v3' | 'inemaccbot' | 'v2' | 'relatorios' | 'zelador' | 'vigias' | 'enginebridge' | 'agendados' | 'motores' | 'pendencias' | 'temperatura' | 'x3' | 'metricool';
+export type NomeGrupo = 'maquina' | 'bots' | 'producao' | 'publicacao' | 'creditos' | 'sites' | 'vagas' | 'radar' | 'escada' | 'tendencias' | 'pay' | 'inemapro' | 'portal' | 'terminais' | 'esperando' | 'vps' | 'apis' | 'v3' | 'inemaccbot' | 'v2' | 'relatorios' | 'zelador' | 'vigias' | 'enginebridge' | 'agendados' | 'motores' | 'pendencias' | 'temperatura' | 'x3' | 'metricool' | 'x4v' | 'x4';
 
 export interface Grupo<T = Record<string, unknown>> {
   ok: boolean;
