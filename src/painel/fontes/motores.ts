@@ -516,6 +516,11 @@ export async function trocarMotor(d: DepsPainel, corpoBruto: string): Promise<{ 
   const r = await d.exec(d.caminhos.scriptMotorTroca, args, 30_000);
   d.cache.apagar('motores:troca'); d.cache.apagar('painel');
   if (!r.ok) return { status: 500, corpo: { erro: 'o motor-troca recusou', saida: (r.stderr || r.stdout || r.erro || '').slice(-500) } };
+  // `papeis`: quem troca a conta do Claude pelo Jarvis leva tradutor (vazio = segue a conta em uso), crítico e revisor. A Central manda cada um no rascunho.
+  if (b.papeis === true && s('acao') === 'conta' && s('plataforma') === 'claude') {
+    const dir = CONTA_CRITICO[s('conta')], erro = gravarModelosEnv(d, { INEMA_TRADUCAO_CLAUDE_DIR: '', INEMA_CRITICO_CLAUDE_DIR: dir, INEMA_REVISOR_CLAUDE_DIR: dir });
+    if (erro) return { status: 500, corpo: { erro: 'a conta trocou, mas tradutor, crítico e revisor não: ' + erro } };
+  }
   try { return { status: 200, corpo: JSON.parse(r.stdout) as unknown }; } catch { return { status: 200, corpo: { ok: true, saida: r.stdout.slice(0, 500) } }; }
 }
 

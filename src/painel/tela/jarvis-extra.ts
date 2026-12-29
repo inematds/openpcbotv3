@@ -62,9 +62,10 @@ function ebEsfOpts(p,sel){return(EB_ESF[p]||['']).map(function(e){return'<option
 function ebOpts(lista,sel){return lista.map(function(o){return'<option value="'+esc(o)+'"'+(o===sel?' selected':'')+'>'+esc(o)+'</option>'}).join('')}
 function ebEsf(m,e){return m?esc(m)+(e?' <span style="color:var(--mut)">'+esc(e)+'</span>':''):'–'}
 function ebTabelas(d){var sv=d.servicos||[],ct=d.contas||{},cl=(ct.claude||{}).escolhida||d.conta_claude||'nei',cx=(ct.codex||{}).escolhida||'tec';
-  var h='<p class="dica">Troque o motor de um serviço, a conta de uma plataforma ou tudo de uma vez. O botão pede um segundo clique. Troca de conta reinicia os bots sempre ligados (o que estiver ocupado fica de fora e aparece aqui).</p>';
-  h+='<h4>Mudar tudo</h4><div class="ebc"><select id="eb-tp" aria-label="Plataforma">'+ebOpts(['claude','codex'],'claude')+'</select><select id="eb-tc" aria-label="Conta">'+ebOpts(EB_CONTAS.claude,cl)+'</select><button type="button" data-eb="tudo">Todos neste motor e conta</button></div>';
-  h+='<h4>Contas e esforço padrão por plataforma</h4><div class="ebc">Claude <select id="eb-cc" aria-label="Conta Claude">'+ebOpts(EB_CONTAS.claude,cl)+'</select><button type="button" data-eb="conta" data-pl="claude">Trocar</button>  Codex <select id="eb-cx" aria-label="Conta Codex">'+ebOpts(EB_CONTAS.codex,cx)+'</select><button type="button" data-eb="conta" data-pl="codex">Trocar</button></div>';
+  var h='<p class="dica">Troque o motor de um serviço ou a conta de uma plataforma. O botão pede um segundo clique. Troca de conta reinicia os bots sempre ligados (o que estiver ocupado fica de fora e aparece aqui).</p>';
+  // Mudar tudo saiu daqui (Nei, 29/12/2026): trocava só o exb e os bots e deixava etapas e papéis para trás. Uma chave só, na Central.
+  h+='<h4>Mudar tudo de Claude para Codex, ou o contrário</h4><p class="dica">Leva exb, bots, etapas agendadas e papéis, mantém a conferência cruzada e mostra tudo antes de aplicar. <a href="/central#chave">Abrir Chavear o exb</a></p>';
+  h+='<h4>Contas e esforço padrão por plataforma</h4><div class="ebc">Claude <select id="eb-cc" aria-label="Conta Claude">'+ebOpts(EB_CONTAS.claude,cl)+'</select><button type="button" data-eb="conta" data-pl="claude">Trocar</button>  Codex <select id="eb-cx" aria-label="Conta Codex">'+ebOpts(EB_CONTAS.codex,cx)+'</select><button type="button" data-eb="conta" data-pl="codex">Trocar</button></div><p class="dica">A troca do Claude leva tradutor, crítico e revisor. <a href="/central#contas">O que muda e quando, na Central</a></p>';
   // Esforço padrão (sem --model) pelo card (Nei, 09/12/2026): Claude = settings.json do modelo padrão; Codex = config.toml. Arquivos compartilhados pelas contas.
   var pcE=(d.padrao_claude||{}).esforco||'',pxE=(d.padrao_codex||{}).esforco||'',eo=function(p,sel){return EB_ESF_PADRAO[p].map(function(e){return'<option value="'+e+'"'+(e===sel?' selected':'')+'>'+e+'</option>'}).join('')};
   h+='<div class="ebc">Esforço Claude <select id="eb-pce" aria-label="Esforço padrão Claude">'+eo('claude',pcE)+'</select><button type="button" data-eb="esfpadrao" data-pl="claude">Trocar</button>  Esforço Codex <select id="eb-pxe" aria-label="Esforço padrão Codex">'+eo('codex',pxE)+'</select><button type="button" data-eb="esfpadrao" data-pl="codex">Trocar</button></div><p class="dica">Esforço de quem abre sem --model (cc, cx, bots); vale nas sessões novas e para as contas da plataforma (o arquivo é o mesmo).</p>';
@@ -123,12 +124,11 @@ document.addEventListener('change',function(ev){if(ev.target&&(ev.target.id==='e
   if(ev.target&&ev.target.id==='eb-crm'){var m=ev.target.value,cm2=document.getElementById('eb-crmod'),ce=document.getElementById('eb-cre'),cc=document.getElementById('eb-crc'),o=(EB_CR.opcoes||{})[m]||[];if(cm2)cm2.innerHTML=ebOpts(o,o[0]);if(ce)ce.innerHTML=ebCrEsf(m,'medium');if(cc)cc.style.display=m==='claude'?'':'none'}
   if(ev.target&&ev.target.id==='eb-rvm'){var r=ev.target.value,rm2=document.getElementById('eb-rvmod'),re=document.getElementById('eb-rve'),rc=document.getElementById('eb-rvc'),ro=(EB_RV.opcoes||{})[r]||[];if(rm2)rm2.innerHTML=ebOpts(ro,ro[0]);if(re)re.innerHTML=ebRvEsf(r,'medium');if(rc)rc.style.display=r==='claude'?'':'none'}
   if(ev.target&&ev.target.id==='eb-trm'){var mm=document.getElementById('eb-trmod');if(mm)mm.innerHTML=ebOpts(EB_TR[ev.target.value]||[],(EB_TR[ev.target.value]||[])[0])}});
-document.addEventListener('change',function(ev){if(ev.target&&ev.target.id==='eb-tp'){var c=document.getElementById('eb-tc');if(c)c.innerHTML=ebOpts(EB_CONTAS[ev.target.value]||[],'inematds')}});
 document.addEventListener('click',function(ev){var b=ev.target.closest&&ev.target.closest('button[data-eb]');if(!b)return;
   if(!b.classList.contains('conf')){document.querySelectorAll('button[data-eb].conf').forEach(function(x){x.classList.remove('conf');x.textContent=x.dataset.rot});b.dataset.rot=b.textContent;b.classList.add('conf');b.textContent='Confirmar?';return}
   b.classList.remove('conf');b.textContent=b.dataset.rot;var a=b.dataset.eb,v=function(id){var e=document.getElementById(id);return e?e.value:''};
   if(a==='motor')ebEnviar({acao:'motor',servico:b.dataset.sv,motor:v('eb-m-'+b.dataset.sv)},b.dataset.det);
-  else if(a==='conta')ebEnviar({acao:'conta',plataforma:b.dataset.pl,conta:v(b.dataset.pl==='claude'?'eb-cc':'eb-cx')});
+  else if(a==='conta')ebEnviar({acao:'conta',plataforma:b.dataset.pl,conta:v(b.dataset.pl==='claude'?'eb-cc':'eb-cx'),papeis:true});
   else if(a==='esfpadrao')ebEnviar({acao:'esforco_padrao',plataforma:b.dataset.pl,esforco:v(b.dataset.pl==='claude'?'eb-pce':'eb-pxe')});
   else if(a==='esforco')ebEnviar({acao:'esforco',plataforma:v('eb-ep'),nivel:v('eb-en'),esforco:v('eb-ee')});
   else if(a==='modelo')ebEnviar({acao:'modelo',nivel:v('eb-mn'),modelo:v('eb-mm')});
@@ -138,8 +138,7 @@ document.addEventListener('click',function(ev){var b=ev.target.closest&&ev.targe
   else if(a==='revisor')ebEnviar({acao:'revisor',motor:v('eb-rvm'),modelo:v('eb-rvmod'),esforco:v('eb-rve'),conta:v('eb-rvc')});
   else if(a==='uso_imagem')ebEnviar({acao:'uso_imagem',uso:b.dataset.uso,motor:v('eb-ui-'+b.dataset.uso)});
   else if(a==='recurso')ebEnviar({acao:'recurso',recurso:b.dataset.rc,principal:v('eb-rcp-'+b.dataset.rc),reserva:v('eb-rcr-'+b.dataset.rc)});
-  else if(a==='traducao')ebEnviar({acao:'traducao',motor:v('eb-trm'),modelo:v('eb-trmod'),esforco:v('eb-tre')});
-  else if(a==='tudo')ebEnviar({acao:'tudo',plataforma:v('eb-tp'),conta:v('eb-tc')})});
+  else if(a==='traducao')ebEnviar({acao:'traducao',motor:v('eb-trm'),modelo:v('eb-trmod'),esforco:v('eb-tre')});});
 DET.enginebridge=function(d){return '<p><a href="/central#limites">Limites de uso: quando avisar e quando trocar de conta</a></p>'+ebTabelas(d)
   +bloco('Pools',(d.pools||[]).map(function(p){return lnt(p.pool,p.bloqueada?'bloqueada à mão':p.suspensa_ate?'suspensa até '+dia(p.suspensa_ate):'livre',p.bloqueada||p.suspensa_ate?'aviso':'')}).join('')||lnt('pools','nenhuma'))
   +bloco('Últimos erros',(d.erros_24h||[]).map(function(e){return lnt(e.projeto+' · '+e.etapa+' · '+dia(e.quando),e.motor+' '+e.modelo+' — '+e.erro,'erro')}).join(''))

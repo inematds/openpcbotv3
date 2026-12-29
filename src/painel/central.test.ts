@@ -47,6 +47,16 @@ describe('tela Central', () => {
     t.mexe('papel:revisor', 'conta', 'inematds'); t.mexe('ativa:claude', null, 'inematds'); t.mexe('ativa:claude', null, 'nei');
     expect(t.rasc()).toEqual(['papel:revisor']);
   });
+  it('conta trocada pelo Jarvis leva tradutor, crítico e revisor; sem o pedido, nada muda', async () => {
+    const h = mkdtempSync(join(tmpdir(), 'central-')); mkdirSync(join(h, '.config/inema'), { recursive: true });
+    const arq = join(h, '.config/inema/modelos.env'), ler = async () => (await import('node:fs')).readFileSync(arq, 'utf8'), txt = 'INEMA_TRADUCAO_CLAUDE_DIR=~/.claude-inematds\nINEMA_CRITICO_CLAUDE_DIR=\nINEMA_REVISOR_CLAUDE_DIR=\n';
+    writeFileSync(arq, txt);
+    await trocarMotor(deps(h), '{"acao":"conta","plataforma":"claude","conta":"inematds"}'); expect(await ler()).toBe(txt);
+    await trocarMotor(deps(h), '{"acao":"conta","plataforma":"codex","conta":"tec","papeis":true}'); expect(await ler()).toBe(txt);
+    expect((await trocarMotor(deps(h), '{"acao":"conta","plataforma":"claude","conta":"inematds","papeis":true}')).status).toBe(200);
+    expect(await ler()).toBe('INEMA_TRADUCAO_CLAUDE_DIR=\nINEMA_CRITICO_CLAUDE_DIR=~/.claude-inematds\nINEMA_REVISOR_CLAUDE_DIR=~/.claude-inematds\n');
+    expect(JARVIS_HTML).toContain('href="/central#chave"'); expect(JARVIS_HTML).not.toContain('data-eb="tudo"');
+  });
   it('lê as etapas de um ia.yaml e ignora o resto', () => {
     expect(etapasIaYaml('api:\n  autorizada: false\netapas:\n  roteiro: # x\n    motor: codex\n    modelo: EXECUTOR # y\n  capa:\n    motor: claude\noutro:\n  z:\n    motor: codex\n'))
       .toEqual([{ etapa: 'roteiro', motor: 'codex', modelo: 'EXECUTOR' }, { etapa: 'capa', motor: 'claude', modelo: '' }]);

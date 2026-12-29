@@ -6,7 +6,8 @@
   - **Quem confere quem:** sete pares de autor e conferente, com "Cruzada" ou "Mesmo motor confere". Ao chavear, quem já é cruzado inverte e continua cruzado; os outros acompanham.
   - **Quem assume:** modelo e esforço de cada nível no motor escolhido e de cada papel. A conta de cada motor também se escolhe ali.
   - **O que não muda**, com o motivo, e o que a troca automática não faz (não mexe em tradutor, crítico e revisor).
-- Contas, quadro **Quando cada um pega a conta nova** (Nei, 29/12: "quero claro o que muda de nei para tds, o que fica preso enquanto processa e quando pega a nova conta"): em segundos, no próximo trabalho, só quando terminar, só fechando o terminal, só reiniciando à mão e o que não muda, com quem está em cada caso agora.
+- Contas e Chavear, botão **O que muda e quando** ao lado de cada troca de conta (Nei, 29/12: "quero claro o que muda de nei para tds, o que fica preso enquanto processa e quando pega a nova conta"): em segundos, no próximo trabalho, só quando terminar, só fechando o terminal, só reiniciando à mão e o que não muda, com quem está em cada caso agora.
+- Painel Jarvis, card EngineBridge: **"Mudar tudo" deixava etapas agendadas e papéis para trás**; virou o link para Chavear o exb. A troca de conta do Claude por ali agora leva tradutor, crítico e revisor.
 - Contas: etapa com a conta escrita no próprio arquivo (críticos do r7ex e do rtex) conta na conta em que roda de verdade.
 
 ## 3.58.62 · 29/12/2026
