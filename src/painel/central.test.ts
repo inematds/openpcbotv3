@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { etapasIaYaml, montarCentral, sistemasCentral } from './fontes/central.js';
-import { trocarMotor } from './fontes/motores.js';
+import { coletarEngineBridge, trocarMotor } from './fontes/motores.js';
 import { CENTRAL_HTML } from './tela/central.js';
 import { JARVIS_HTML } from './tela/jarvis.js';
 import type { Painel } from './agregador.js';
@@ -66,6 +66,14 @@ describe('tela Central', () => {
     expect(c.ok).toBe(false);
     expect(c.sis.length).toBe(28);
     expect(c.sis.every((s) => s.estado === 'semdados')).toBe(true);
+  });
+  it('papel sem conta gravada vai marcado para a tela avisar (29/12/2026)', async () => {
+    const h = mkdtempSync(join(tmpdir(), 'central-')); mkdirSync(join(h, '.config/inema'), { recursive: true });
+    const grava = (x: string) => writeFileSync(join(h, '.config/inema/modelos.env'), 'INEMA_CLAUDE_TOPO=claude-opus-5-6\n' + x), le = async () => (await coletarEngineBridge(deps(h))).dados as unknown as Record<string, { conta_claude: string; conta_gravada: boolean }>;
+    grava('');
+    expect([(await le()).critico, (await le()).revisor].map((x) => [x.conta_claude, x.conta_gravada])).toEqual([['inematds', false], ['inematds', false]]);
+    grava('INEMA_CRITICO_CLAUDE_DIR=\nINEMA_REVISOR_CLAUDE_DIR=~/.claude-inematds\n');
+    expect([(await le()).critico, (await le()).revisor].map((x) => [x.conta_claude, x.conta_gravada])).toEqual([['nei', true], ['inematds', true]]);
   });
   it('produção com falha aparece como erro', () => {
     const p = { ...vazio, grupos: { producao: { ok: true, dados: { hoje: [1, 2], falhas: [1], presas: [] } } } } as unknown as Painel;

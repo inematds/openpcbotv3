@@ -184,6 +184,9 @@ function traducaoAtual(env: Record<string, string>, catalogo: string[]) {
 const PADRAO_CRITICO: Record<string, string> = { claude: 'claude-opus-5-5', codex: 'gpt-6-astra' };
 export const ESFORCOS_CRITICO: Record<string, string[]> = { claude: ['', 'low', 'medium', 'high', 'xhigh', 'max'], codex: ['', 'low', 'medium', 'high', 'xhigh'] };
 const CONTA_CRITICO: Record<string, string> = { nei: '', inematds: '~/.claude-inematds' };
+// Papel que ninguém escolheu continua sem escolha ao mudar outro campo ou ao desfazer uma troca (29/12/2026).
+const SEM_ESCOLHA = 'sem-escolha';
+const contaPapelOk = (c: string) => c in CONTA_CRITICO || c === SEM_ESCOLHA, dirPapel = (c: string) => (c === SEM_ESCOLHA ? null : CONTA_CRITICO[c]);
 function opcoesCritico(env: Record<string, string>, catalogo: string[] = []): Record<string, string[]> {
   const o: Record<string, string[]> = {};
   for (const m of ['claude', 'codex']) {
@@ -199,15 +202,16 @@ function criticoAtual(env: Record<string, string>, catalogo: string[]) {
   const dir = 'INEMA_CRITICO_CLAUDE_DIR' in env ? env.INEMA_CRITICO_CLAUDE_DIR : '~/.claude-inematds';
   return { motor, modelo: env.INEMA_CRITICO_MODELO || PADRAO_CRITICO[motor] || null,
     esforco: 'INEMA_CRITICO_EFFORT' in env ? env.INEMA_CRITICO_EFFORT : 'medium',
-    conta_claude: dir.includes('inematds') ? 'inematds' : 'nei', opcoes: opcoesCritico(env, catalogo), esforcos: ESFORCOS_CRITICO, contas: Object.keys(CONTA_CRITICO) };
+    // Sem a linha gravada, o programa usa a inematds sem avisar: a tela precisa dizer que ninguém escolheu (29/12/2026).
+    conta_claude: dir.includes('inematds') ? 'inematds' : 'nei', conta_gravada: 'INEMA_CRITICO_CLAUDE_DIR' in env, opcoes: opcoesCritico(env, catalogo), esforcos: ESFORCOS_CRITICO, contas: Object.keys(CONTA_CRITICO) };
 }
 function trocarCritico(d: DepsPainel, motor: string, modelo: string, esforco: string, conta: string): { status: number; corpo: unknown } {
   const txt = lerTexto(join(d.caminhos.home, '.config/inema/modelos.env'));
   if (txt === null) return { status: 500, corpo: { erro: 'modelos.env não encontrado' } };
   const env = lerEnv(txt);
   if (!MOTOR_TROCA.has(motor) || !(opcoesCritico(env, catalogoCodex(d))[motor] ?? []).includes(modelo) || !(ESFORCOS_CRITICO[motor] ?? []).includes(esforco)
-    || !(conta in CONTA_CRITICO)) return { status: 400, corpo: { erro: 'crítico fora da lista (motor, modelo, esforço ou conta)' } };
-  const erro = gravarModelosEnv(d, { INEMA_CRITICO_MOTOR: motor, INEMA_CRITICO_MODELO: modelo, INEMA_CRITICO_EFFORT: esforco, INEMA_CRITICO_CLAUDE_DIR: CONTA_CRITICO[conta] });
+    || !contaPapelOk(conta)) return { status: 400, corpo: { erro: 'crítico fora da lista (motor, modelo, esforço ou conta)' } };
+  const erro = gravarModelosEnv(d, { INEMA_CRITICO_MOTOR: motor, INEMA_CRITICO_MODELO: modelo, INEMA_CRITICO_EFFORT: esforco, INEMA_CRITICO_CLAUDE_DIR: dirPapel(conta) });
   if (erro) return { status: 500, corpo: { erro } };
   return { status: 200, corpo: { ok: true, critico: { motor, modelo, esforco, conta: motor === 'claude' ? conta : null } } };
 }
@@ -229,15 +233,15 @@ function revisorAtual(env: Record<string, string>, catalogo: string[]) {
   const dir = 'INEMA_REVISOR_CLAUDE_DIR' in env ? env.INEMA_REVISOR_CLAUDE_DIR : '~/.claude-inematds';
   return { motor, modelo: env.INEMA_REVISOR_MODELO || PADRAO_REVISOR[motor] || null,
     esforco: 'INEMA_REVISOR_EFFORT' in env ? env.INEMA_REVISOR_EFFORT : 'medium', gravado: 'INEMA_REVISOR_MOTOR' in env,
-    conta_claude: dir.includes('inematds') ? 'inematds' : 'nei', opcoes: opcoesRevisor(env, catalogo), esforcos: ESFORCOS_CRITICO, contas: Object.keys(CONTA_CRITICO) };
+    conta_claude: dir.includes('inematds') ? 'inematds' : 'nei', conta_gravada: 'INEMA_REVISOR_CLAUDE_DIR' in env, opcoes: opcoesRevisor(env, catalogo), esforcos: ESFORCOS_CRITICO, contas: Object.keys(CONTA_CRITICO) };
 }
 function trocarRevisor(d: DepsPainel, motor: string, modelo: string, esforco: string, conta: string): { status: number; corpo: unknown } {
   const txt = lerTexto(join(d.caminhos.home, '.config/inema/modelos.env'));
   if (txt === null) return { status: 500, corpo: { erro: 'modelos.env não encontrado' } };
   const env = lerEnv(txt);
   if (!MOTOR_TROCA.has(motor) || !(opcoesRevisor(env, catalogoCodex(d))[motor] ?? []).includes(modelo) || !(ESFORCOS_CRITICO[motor] ?? []).includes(esforco)
-    || !(conta in CONTA_CRITICO)) return { status: 400, corpo: { erro: 'revisor fora da lista (motor, modelo, esforço ou conta)' } };
-  const erro = gravarModelosEnv(d, { INEMA_REVISOR_MOTOR: motor, INEMA_REVISOR_MODELO: modelo, INEMA_REVISOR_EFFORT: esforco, INEMA_REVISOR_CLAUDE_DIR: CONTA_CRITICO[conta] });
+    || !contaPapelOk(conta)) return { status: 400, corpo: { erro: 'revisor fora da lista (motor, modelo, esforço ou conta)' } };
+  const erro = gravarModelosEnv(d, { INEMA_REVISOR_MOTOR: motor, INEMA_REVISOR_MODELO: modelo, INEMA_REVISOR_EFFORT: esforco, INEMA_REVISOR_CLAUDE_DIR: dirPapel(conta) });
   if (erro) return { status: 500, corpo: { erro } };
   return { status: 200, corpo: { ok: true, revisor: { motor, modelo, esforco, conta: motor === 'claude' ? conta : null } } };
 }
@@ -359,12 +363,13 @@ function gravarLimites(d: DepsPainel, b: Record<string, unknown>): { status: num
 }
 
 /** Reescreve só as linhas pedidas do modelos.env (cria as que faltam), com troca atômica. */
-function gravarModelosEnv(d: DepsPainel, novo: Record<string, string>): string | null {
+/** `null` tira a linha: volta ao valor de fábrica do programa. */
+function gravarModelosEnv(d: DepsPainel, novo: Record<string, string | null>): string | null {
   const arq = join(d.caminhos.home, '.config/inema/modelos.env'), txt = lerTexto(arq);
   if (txt === null) return 'modelos.env não encontrado';
   const vistos = new Set<string>();
-  let saida = txt.split('\n').map((l) => { const m = l.match(/^([A-Z0-9_]+)=/); if (m && m[1] in novo) { vistos.add(m[1]); return `${m[1]}=${novo[m[1]]}`; } return l; }).join('\n');
-  const faltam = Object.keys(novo).filter((k) => !vistos.has(k));
+  let saida = txt.split('\n').flatMap((l) => { const m = l.match(/^([A-Z0-9_]+)=/); if (m && m[1] in novo) { vistos.add(m[1]); return novo[m[1]] === null ? [] : [`${m[1]}=${novo[m[1]]}`]; } return [l]; }).join('\n');
+  const faltam = Object.keys(novo).filter((k) => !vistos.has(k) && novo[k] !== null);
   if (faltam.length) saida = saida.replace(/\n*$/, '\n') + faltam.map((k) => `${k}=${novo[k]}`).join('\n') + '\n';
   const tmp = `${arq}.painel-tmp`;
   writeFileSync(tmp, saida); renameSync(tmp, arq);

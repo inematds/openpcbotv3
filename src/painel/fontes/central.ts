@@ -113,7 +113,7 @@ export async function montarCentral(d: DepsPainel, p: Painel) {
   const conhecidos = new Set<string>([...ag, ...((e.servicos ?? []) as J[])].map((a) => a.arquivo).filter(Boolean));
   return {
     em: p.gerado_em, versao: p.versao, ok: !!e.niveis && !!e.servicos?.length && ag.length > 0,  // sem o motor-troca a leitura é parcial: a tela guarda a anterior
-    contas: ((cr.contas ?? []) as J[]).map((c) => ({ plat: String(c.servico).toLowerCase(), conta: c.conta, ativa: !!c.padrao, parada: !!c.parada, limites: c.limites, idade_s: c.idade_s })),
+    contas: ((cr.contas ?? []) as J[]).map((c) => ({ plat: String(c.servico).toLowerCase(), conta: c.conta, ativa: !!c.padrao, parada: !!c.parada, limites: c.limites, idade_s: c.idade_s, trocavel: c.trocavel !== false })),
     ativa: { claude: e.conta_claude ?? 'nei', codex: cxNome(e.conta_codex) },
     padrao: { claude: { modelo: e.padrao_claude?.id ?? e.padrao_claude?.modelo ?? null, esforco: e.padrao_claude?.esforco ?? null }, codex: e.padrao_codex },
     niveis: e.niveis ?? [], modelos: { claude: e.modelos_claude ?? [], codex: e.modelos_codex ?? [] }, modelo_imagem: e.modelo_imagem,

@@ -112,6 +112,10 @@ describe('tradutor, motor padrão e 7 dias (08/12/2026)', () => {
     expect(readFileSync(arq, 'utf8')).toBe('# x\nINEMA_CRITICO_MOTOR=codex\nINEMA_REVISOR_MOTOR=codex\nINEMA_REVISOR_MODELO=gpt-6.3-astra\nINEMA_REVISOR_EFFORT=high\nINEMA_REVISOR_CLAUDE_DIR=\n');
     expect((await trocarMotor(d, '{"acao":"revisor","motor":"claude","modelo":"claude-opus-5-5","esforco":"max","conta":"inematds"}')).status).toBe(200);
     expect(readFileSync(arq, 'utf8')).toContain('INEMA_REVISOR_CLAUDE_DIR=~/.claude-inematds\n');
+    // Desfazer para "ninguém escolheu" tira a linha, sem gravar a de fábrica no lugar; repetir não muda nada (29/12/2026).
+    for (let i = 0; i < 2; i++) expect((await trocarMotor(d, '{"acao":"revisor","motor":"claude","modelo":"claude-opus-5-5","esforco":"max","conta":"sem-escolha"}')).status).toBe(200);
+    expect(readFileSync(arq, 'utf8')).toBe('# x\nINEMA_CRITICO_MOTOR=codex\nINEMA_REVISOR_MOTOR=claude\nINEMA_REVISOR_MODELO=claude-opus-5-5\nINEMA_REVISOR_EFFORT=max\n');
+    expect((await trocarMotor(d, '{"acao":"revisor","motor":"claude","modelo":"claude-opus-5-5","esforco":"max"}')).status).toBe(400);
     for (const ruim of ['{"acao":"revisor","motor":"codex","modelo":"gpt-6.3-astra","esforco":"max","conta":"nei"}',
       '{"acao":"revisor","motor":"ollama","modelo":"x","esforco":"","conta":"nei"}', '{"acao":"revisor","motor":"codex","modelo":"x\\nY=1","esforco":"","conta":"nei"}',
       '{"acao":"revisor","motor":"codex","modelo":"gpt-6.3-astra","esforco":"","conta":"outra"}'])

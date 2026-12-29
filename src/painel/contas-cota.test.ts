@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { coletarCreditos, descobrirContasClaude, diasAte, emailCodex, lerLimitesClaude, rotuloConta } from './fontes/creditos.js';
+import { CONTA_PARADA_S, coletarCreditos, descobrirContasClaude, diasAte, emailCodex, lerLimitesClaude, rotuloConta } from './fontes/creditos.js';
 import { caminhosPadrao, type DepsPainel } from './tipos.js';
 import { Cache, type Executor } from './util.js';
 
@@ -122,6 +122,37 @@ describe('cotas por conta', () => {
     expect(dados.contas[2].limites[0]).toMatchObject({ nome: 'Janela de 5 h', pct: 12, dias: 0 });
     expect(dados.contas[2].plano).toBe('pro');
     expect(dados.claude.limites[0].pct).toBe(30); // campo antigo continua
+  });
+
+  it('conta do Claude sem leitura ou parada há mais de 7 dias aparece como parada, na mesma ordem (29/12/2026)', async () => {
+    const home = mkdtempSync(join(tmpdir(), 'cotas-home4-')), tmp = mkdtempSync(join(tmpdir(), 'cotas-tmp4-'));
+    writeFileSync(join(home, '.claude.json'), JSON.stringify({ oauthAccount: { emailAddress: 'nei.maldaner2014@x.com' } }));
+    for (const n of ['.claude-inematds', '.claude-mem', '.claude-outra']) mkdirSync(join(home, n));
+    writeFileSync(join(home, '.claude-outra', '.claude.json'), JSON.stringify({ oauthAccount: { emailAddress: 'outra@x.com' } }));  // login que a troca não aceita
+    writeFileSync(join(home, '.claude-inematds', '.claude.json'), JSON.stringify({ oauthAccount: { emailAddress: 'inematds@x.com' } }));
+    writeFileSync(join(home, '.claude-mem', '.claude.json'), '{}');  // pasta sem login não é conta
+    const caminhos = caminhosPadrao(home, home);
+    caminhos.ccLimitesPasta = tmp; caminhos.ccLimites = join(tmp, `cc_limits_${uid}.json`);
+    const ler = async (agora: number) => (await coletarCreditos({ versao: 't', caminhos, exec: semExec, agora: () => agora, cache: new Cache(), concorrenciaV3: {}, fetch, sitesLigado: false } as unknown as DepsPainel)).dados.contas;
+    const agora = Math.floor(Date.now() / 1000);
+    expect((await ler(agora)).map((c) => [c.conta, c.parada, c.padrao, c.limites.length, c.trocavel])).toEqual([['nei', true, true, 0, true], ['inematds', true, false, 0, true], ['outra', true, false, 0, false]]);
+    writeFileSync(join(tmp, `cc_limits_${uid}_.claude-inematds.json`), JSON.stringify({ limits: [{ kind: 'weekly_all', percent: 4 }] }));
+    writeFileSync(join(tmp, `cc_limits_${uid}.json`), '{"limits":[null]}');  // cache sem nada que sirva
+    expect((await ler(agora)).map((c) => [c.conta, !!c.parada])).toEqual([['nei', true], ['inematds', false], ['outra', true]]);
+    const velha = (await ler(agora + CONTA_PARADA_S + 60)).find((c) => c.conta === 'inematds');
+    expect(velha).toMatchObject({ parada: true, limites: [] }); expect(velha!.idade_s).toBeGreaterThan(CONTA_PARADA_S);
+  });
+
+  it('login com o mesmo apelido não some, e botão de troca só com pasta e nome certos (29/12/2026)', async () => {
+    const home = mkdtempSync(join(tmpdir(), 'cotas-home5-')), tmp = mkdtempSync(join(tmpdir(), 'cotas-tmp5-'));
+    const grava = (dir: string, email: string) => { if (dir) mkdirSync(join(home, dir), { recursive: true }); writeFileSync(join(home, dir, '.claude.json'), JSON.stringify({ oauthAccount: { emailAddress: email } })); };
+    const caminhos = caminhosPadrao(home, home); caminhos.ccLimitesPasta = tmp; caminhos.ccLimites = join(tmp, `cc_limits_${uid}.json`);
+    const ler = async () => (await coletarCreditos({ versao: 't', caminhos, exec: semExec, agora: () => AGORA, cache: new Cache(), concorrenciaV3: {}, fetch, sitesLigado: false } as unknown as DepsPainel)).dados.contas.map((c) => [c.conta, c.trocavel]);
+    grava('', 'nei.maldaner2014@x.com'); grava('.claude-extra', 'nei.outro@x.com'); grava('.claude-inematds', 'inematds@x.com');
+    expect(await ler()).toEqual(expect.arrayContaining([['nei', true], ['nei (extra)', false], ['inematds', true]]));
+    expect((await ler()).length).toBe(3);
+    grava('', 'outra@x.com');
+    expect(await ler()).toEqual(expect.arrayContaining([['outra', false], ['nei', false]]));
   });
 
   it('janela do Codex que já passou aparece zerada', async () => {

@@ -27,7 +27,7 @@ export function rotuloConta(email: string | null | undefined, reserva: string): 
 /** Leitura mais velha que isso = conta fora do ar: some do painel e volta quando for usada. */
 export const CONTA_PARADA_S = 7 * 86400;
 
-export interface ContaCota { servico: 'Claude' | 'Codex'; conta: string; limites: Limite[]; idade_s: number | null; plano?: string | null; parada?: boolean; padrao?: boolean }
+export interface ContaCota { servico: 'Claude' | 'Codex'; conta: string; limites: Limite[]; idade_s: number | null; plano?: string | null; parada?: boolean; padrao?: boolean; /** false = login que o motor-troca não aceita: aparece, sem botão de troca. */ trocavel?: boolean }
 
 /** Um cache de cota por pasta de login: cc_limits_<uid>.json (~/.claude) e cc_limits_<uid>_<pasta>.json. */
 export function descobrirContasClaude(pasta: string, uid: number, home: string): { arquivo: string; cfg: string; reserva: string }[] {
@@ -43,6 +43,18 @@ export function descobrirContasClaude(pasta: string, uid: number, home: string):
     out.push({ arquivo: join(pasta, n), cfg: dir ? join(home, dir, '.claude.json') : join(home, '.claude.json'), reserva: dir ? dir.replace(/^\.claude-?/, '') || dir : 'padrão' });
   }
   return out;
+}
+
+/** Logins do Claude nesta máquina: ~/.claude.json e cada ~/.claude-<nome>/.claude.json com conta dentro. O cache de cota mora
+ *  em /tmp e some ao reiniciar a máquina; o login não. */
+export function loginsClaude(home: string): { cfg: string; email: string; reserva: string }[] {
+  let pastas: string[] = [];
+  try { pastas = readdirSync(home).filter((n) => /^\.claude-[A-Za-z0-9._-]+$/.test(n)).sort(); } catch { return []; }
+  return [{ cfg: join(home, '.claude.json'), reserva: 'padrão' }, ...pastas.map((n) => ({ cfg: join(home, n, '.claude.json'), reserva: n.replace(/^\.claude-/, '') }))]
+    .flatMap((x) => {
+      const email = lerJson<{ oauthAccount?: { emailAddress?: string } }>(x.cfg)?.oauthAccount?.emailAddress;
+      return typeof email === 'string' && email ? [{ ...x, email }] : [];
+    });
 }
 
 /** Valor de CHAVE= num .env simples (claude-conta.env / codex-conta.env); null sem arquivo. */
@@ -66,7 +78,7 @@ export function lerLimitesClaude(j: Record<string, unknown> | null): Limite[] {
   const out: Limite[] = [];
   const lim = Array.isArray(j.limits) ? j.limits as { kind?: string; percent?: number; resets_at?: string; scope?: { model?: { display_name?: string } } | null }[] : [];
   for (const l of lim) {
-    if (typeof l.percent !== 'number') continue;
+    if (typeof l?.percent !== 'number') continue;
     const modelo = l.scope?.model?.display_name;
     const nome = l.kind === 'weekly_all' ? 'Semana (todos)' : l.kind === 'weekly_scoped' ? `Semana · ${modelo ?? 'escopo'}` : l.kind === 'five_hour' || l.kind === 'session' ? '5 horas' : String(l.kind ?? 'limite');
     out.push({ nome, pct: Math.round(l.percent), reset_em: paraEpoch(l.resets_at) });
@@ -201,6 +213,9 @@ export async function coletarCreditos(d: DepsPainel) {
   const ccPadrao = valorEnv(lerTexto(join(h, '.config/inema/claude-conta.env')), 'CONTA') || 'nei';
   const cxPadrao = valorEnv(lerTexto(join(h, '.config/inema/codex-conta.env')), 'CODEX_HOME');
   const uid = process.getuid?.() ?? 1000;
+  // A troca aceita só estas duas, e pelo nome: a pasta e o nome precisam bater, senão o botão seria recusado.
+  const trocaveis: Record<string, string> = { nei: join(h, '.claude.json'), inematds: join(h, '.claude-inematds', '.claude.json') };
+  const comLeitura = new Set<string>(), emails = new Set<string>();
   for (const c of descobrirContasClaude(d.caminhos.ccLimitesPasta, uid, d.caminhos.home)) {
     const j = lerJson<Record<string, unknown>>(c.arquivo);
     const lim = lerLimitesClaude(j);
@@ -209,8 +224,25 @@ export async function coletarCreditos(d: DepsPainel) {
     if (idade !== null && idade > CONTA_PARADA_S) continue;
     const email = (lerJson<{ oauthAccount?: { emailAddress?: string } }>(c.cfg))?.oauthAccount?.emailAddress;
     const padrao = ccPadrao === 'nei' ? c.cfg === join(h, '.claude.json') : c.cfg === join(h, '.claude-' + ccPadrao, '.claude.json');
-    contas.push({ servico: 'Claude', conta: rotuloConta(email, c.reserva), padrao, limites: lim.map((l) => ({ ...l, dias: l.nome === '5 horas' ? null : diasAte(l.reset_em, agora) })), idade_s: idadeArquivo(c.arquivo, agora) });
+    const conta = rotuloConta(email, c.reserva);
+    comLeitura.add(c.cfg); if (email) emails.add(email);
+    contas.push({ servico: 'Claude', conta, padrao, limites: lim.map((l) => ({ ...l, dias: l.nome === '5 horas' ? null : diasAte(l.reset_em, agora) })), idade_s: idadeArquivo(c.arquivo, agora), trocavel: trocaveis[conta] === c.cfg });
   }
+  // Conta do Claude com login e sem leitura (cache vazio, apagado ou de mais de 7 dias): aparece como parada, não some,
+  // como já era no Codex (Nei, 29/12/2026).
+  const caches = descobrirContasClaude(d.caminhos.ccLimitesPasta, uid, h);
+  for (const l of loginsClaude(h)) {
+    if (comLeitura.has(l.cfg) || emails.has(l.email)) continue;
+    emails.add(l.email);
+    // Dois logins com o mesmo apelido (nei.a@ e nei.b@): o segundo leva o nome da pasta, para não sumir.
+    const apelido = rotuloConta(l.email, l.reserva), conta = contas.some((c) => c.conta === apelido) ? `${apelido} (${l.reserva})` : apelido;
+    const cache = caches.find((c) => c.cfg === l.cfg);
+    const padrao = l.cfg === (ccPadrao === 'nei' ? join(h, '.claude.json') : join(h, '.claude-' + ccPadrao, '.claude.json'));
+    contas.push({ servico: 'Claude', conta, padrao, limites: [], idade_s: cache ? idadeArquivo(cache.arquivo, agora) : null, parada: true, trocavel: trocaveis[conta] === l.cfg });
+  }
+  // Sempre na mesma ordem (a de ~/.claude primeiro), com ou sem leitura.
+  const ordem = loginsClaude(h).map((l) => rotuloConta(l.email, l.reserva)), pos = (c: ContaCota) => { const i = ordem.indexOf(c.conta); return i < 0 ? 99 : i; };
+  contas.sort((a, b) => pos(a) - pos(b));
   // Duas pastas podem ser o mesmo login (.codex e .codex-2): um cartão só, com a leitura mais nova (Nei, 22/12).
   const porLogin = new Map<string, ContaCota>();
   const juntar = (login: string, c: ContaCota) => {

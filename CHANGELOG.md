@@ -1,5 +1,14 @@
 # CHANGELOG — openpcbotv3
 
+## 3.59.64 · 29/12/2026
+
+- Central (Nei, 29/12: "pode tirar o menu no topo que você colocou e baixar ele, como estava; queria no Visual uma marca do que está ativo como temos no painel Jarvis"): as contas em uso voltaram para o pé do menu; saíram os cartões do alto do Visual e a linha do quadro da leitura no celular. **★ = conta em uso**, no pé do menu, nos anéis do Visual e na Visão geral.
+- Central, três avisos que enganavam (Nei, 29/12: "corrige os 3 problemas, começando pelo selo Livre"):
+  - **Selo:** conta sem leitura de cota mostra "Sem leitura de cota", em laranja, e nunca mais "Livre". Com leitura só de 5 horas, mostra o número dela.
+  - **Conta do Claude sem leitura** (cache vazio, apagado ou de mais de 7 dias) continua na tela e nos seletores, com o aviso de sem leitura, como já era no Codex. Vale também para o Jarvis (resumo, ícone, anel e detalhe). Conta sem leitura não é mais oferecida como saída quando outra chega ao limite.
+  - **Papel sem conta escolhida:** crítico e revisor usavam a inematds sem dizer. Agora aparece "Conta não escolhida: usa a inematds" em Chavear, Papéis e Mapa, e um toque fixa a conta. Mudar outro campo ou desfazer uma troca não escolhe conta por você.
+  - **O que muda e quando:** bot ocupado saiu de "Em segundos" e ganhou a linha "Quando terminar o trabalho de agora".
+
 ## 3.59.63 · 29/12/2026
 
 - Central, **Contas e Chavear o exb alinhadas** (Nei, 29/12: "a tela não está alinhada, isso confunde"):
