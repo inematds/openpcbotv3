@@ -12,6 +12,8 @@ export class Alertas {
     private readonly log: (m: string) => void,
     private readonly agora: () => number = () => Math.floor(Date.now() / 1000),
     private readonly cooldownSeg = 1800,
+    /** Erro e aviso pelo bot escolhido no painel; false = segue no v3 (config/bot-erro.ts). */
+    private readonly outroBot: (texto: string, volta: () => void) => boolean = () => false,
   ) {}
 
   disparar(a: Alerta): boolean {
@@ -22,8 +24,10 @@ export class Alertas {
     const icone = a.nivel === 'erro' ? '🔴' : a.nivel === 'aviso' ? '🟡' : 'ℹ️';
     this.log(`[alerta:${a.nivel}] ${a.chave}: ${a.texto}`);
     this.bus.emit('alerta', a);
-    if (this.destino) {
-      this.bus.emit('mensagem.enviar', { canal: this.destino.canal, chatId: this.destino.chatId, texto: `${icone} ${a.texto}` });
+    const d = this.destino, texto = `${icone} ${a.texto}`;
+    if (d) {
+      const aqui = () => { this.bus.emit('mensagem.enviar', { canal: d.canal, chatId: d.chatId, texto }); };
+      if (a.nivel === 'info' || !this.outroBot(texto, aqui)) aqui();
     }
     return true;
   }

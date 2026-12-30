@@ -16,6 +16,7 @@ import { CONCORRENCIAS, FILAS } from './fila/filas.js';
 import { ClaudeRunner } from './fila/runner-claude.js';
 import { CodexRunner } from './fila/runner-codex.js';
 import { lerAgentesIA, perfilAgente } from './config/agentes-ia.js';
+import { alertaPeloOutroBot } from './config/bot-erro.js';
 import { GestorOllama } from './ollama/gestor.js';
 import { GatewayLLM } from './custo/gateway.js';
 import { RegistroCusto } from './custo/registro.js';
@@ -83,7 +84,7 @@ export function montarApp(): App {
   const cerebro = new Cerebro(db, agora);
   const ingestao = new Ingestao(db, cerebro, gateway, agora);
   const vault = new Vault(db, cfg.vaultPath, agora);
-  const alertas = new Alertas(bus, cfg.chatPermitido ? { canal: 'telegram', chatId: cfg.chatPermitido } : null, log, agora);
+  const alertas = new Alertas(bus, cfg.chatPermitido ? { canal: 'telegram', chatId: cfg.chatPermitido } : null, log, agora, undefined, alertaPeloOutroBot);
   const cron = new Cron(db, fila, agora);
   const tarefas = new TarefasUsuario(db, agora);
   const heartbeat = new Heartbeat(db, fila, agora, TIMEOUT_AGENTE_MS / 1000);

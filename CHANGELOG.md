@@ -1,5 +1,9 @@
 # CHANGELOG — openpcbotv3
 
+## 3.62.65 · 30/12/2026
+
+- **Mensagens de erro no bot que você escolher** (Nei, 30/12: "quero que todas as mensagens de erro que iam para o v3 vão para o v2"): bloco novo no card do exb (Jarvis) e em Central → Bots e serviços. Grava `INEMA_ERRO_BOT` (v2 ou v3) no `modelos.env`, lido a cada envio. Vale para o `avisa-v3.sh`, o `envia-v3-arquivo.sh`, os `enviar_bot_v3.mjs` e os alertas do próprio v3. Pergunta, aprovação, relatório e vídeo entregue continuam no v3; se o v2 não aceitar, a mensagem vai ao v3. Resposta com erro a um pedido feito no chat do v3 continua no chat.
+
 ## 3.61.65 · 29/12/2026
 
 - **ccc aberto sem o "s" pedia a senha de novo** (Nei, 29/12: "se já tenho senha autenticada… por que me pediu"): `http://ccc.inema.pro` agora passa para o `https`, onde o login guardado vale. Na rede local e no Tailscale nada muda.
