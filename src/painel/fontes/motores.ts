@@ -14,7 +14,7 @@ import type { DepsPainel } from '../tipos.js';
 import { lerFim, lerJson, lerTexto } from '../util.js';
 import { OPCOES_DECISAO } from '../../provedores/decisao.js';
 import { OPCOES_RESERVA_AGENTE } from '../../config/reserva-agente.js';
-import { BOTS_ERRO } from '../../config/bot-erro.js';
+import { DESTINOS, destinosAtuais } from '../../config/bot-erro.js';
 
 export const QUARENTENA_LIMPAS = 10;
 // Janela longa: etapa semanal leva 10 semanas para somar 10 limpas; a troca não pode sair da janela antes.
@@ -97,7 +97,7 @@ export async function coletarEngineBridge(d: DepsPainel) {
   for (const e of dia) { const k = e.motor + ' · ' + e.modelo; porMotor[k] = porMotor[k] ?? { ok: 0, erro: 0 }; if (e.status === 'ok') porMotor[k].ok++; else porMotor[k].erro++; }
   const erros = dia.filter((e) => e.status !== 'ok').slice(-10).reverse().map((e) => ({ quando: Math.round(e.t), projeto: e.projeto, etapa: e.etapa, motor: e.motor, modelo: e.modelo, erro: e.erro ?? e.status }));
   return { dados: { pools, conta_claude: claude, conta_codex: codexHome ? contaCodexNome(codexHome) : null, niveis, padrao_claude, padrao_codex,
-    traducao: traducaoAtual(env, catalogo), critico: criticoAtual(env, catalogo), revisor: revisorAtual(env, catalogo), recursos: recursosAtuais(env), bot_erro: { atual: env.INEMA_ERRO_BOT === 'v2' ? 'v2' : 'v3', gravado: BOTS_ERRO.includes(env.INEMA_ERRO_BOT), opcoes: BOTS_ERRO }, usos_imagem: usosImagem(env), modelo_imagem: env.INEMA_CODEX_IMAGEM || padrao_codex.modelo, modelos_codex: opcoesNivelCodex(env, catalogo), modelos_claude: opcoesNivelClaude(env),
+    traducao: traducaoAtual(env, catalogo), critico: criticoAtual(env, catalogo), revisor: revisorAtual(env, catalogo), recursos: recursosAtuais(env), destinos: destinosAtuais(env), usos_imagem: usosImagem(env), modelo_imagem: env.INEMA_CODEX_IMAGEM || padrao_codex.modelo, modelos_codex: opcoesNivelCodex(env, catalogo), modelos_claude: opcoesNivelClaude(env),
     // Ajuste individual por sistema e etapa (Nei, 22/12/2026), no mesmo card dos modelos.
     sistemas: (st?.agendados ?? []).filter((a) => a.etapas.some((e) => e.ajuste)).map((a) => ({ id: a.id, nome: a.nome, etapas: a.etapas.filter((e) => e.ajuste) })),
     servicos: st?.servicos ?? [], contas: st?.contas ?? null, modelos_mudou_em: envMudou, execucoes_24h: Object.entries(porMotor).map(([k, v]) => ({ motor: k, ...v })).sort((a, b) => b.ok + b.erro - a.ok - a.erro), erros_24h: erros,
@@ -511,10 +511,11 @@ export async function trocarMotor(d: DepsPainel, corpoBruto: string): Promise<{ 
   if (s('acao') === 'quarentena_ok') return okQuarentena(d, s('projeto'), s('etapa'));
   if (s('acao') === 'chaveamento') return gravarLimites(d, b);
   if (s('acao') === 'aviso_baixa') return baixaAviso(d, s('titulo'), s('ate'));
-  if (s('acao') === 'bot_erro') {
-    if (!BOTS_ERRO.includes(s('bot'))) return { status: 400, corpo: { erro: 'bot fora da lista (v2 ou v3)' } };
-    const erro = gravarModelosEnv(d, { INEMA_ERRO_BOT: s('bot') });
-    return erro ? { status: 500, corpo: { erro } } : { status: 200, corpo: { ok: true, bot_erro: s('bot') } };
+  if (s('acao') === 'destino') {
+    const t = Object.hasOwn(DESTINOS, s('tipo')) ? DESTINOS[s('tipo')] : undefined;
+    if (!t || !t.bots.includes(s('bot'))) return { status: 400, corpo: { erro: 'destino fora da lista (tipo ou bot)' } };
+    const erro = gravarModelosEnv(d, { [t.chave]: s('bot') });
+    return erro ? { status: 500, corpo: { erro } } : { status: 200, corpo: { ok: true, destino: { nome: t.nome, bot: s('bot') } } };
   }
   if (s('acao') === 'uso_imagem') return trocarUsoImagem(d, s('uso'), s('motor'));
   if (s('acao') === 'recurso') return trocarRecurso(d, s('recurso'), s('principal'), s('reserva'));

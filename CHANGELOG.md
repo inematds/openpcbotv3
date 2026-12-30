@@ -1,5 +1,9 @@
 # CHANGELOG — openpcbotv3
 
+## 3.62.66 · 30/12/2026
+
+- **Destino das mensagens** (Nei, 30/12: "só devem ir para o v3 algo que tem de ter minha resposta, ou que foi específico em algum lugar, ou eu pedi"; "os vídeos prontos vão para o ytbot"): o bloco Mensagens de erro virou duas escolhas, no card do exb e em Central → Bots e serviços. Erros e avisos (`INEMA_ERRO_BOT`, hoje v2) levam também relatório e novidade; Vídeos prontos (`INEMA_ENTREGA_BOT`, hoje ytbot). Pergunta, aprovação e vídeo que espera o sim ficam no v3. Bot que não aceita → a mensagem vai ao v3.
+
 ## 3.62.65 · 30/12/2026
 
 - **Mensagens de erro no bot que você escolher** (Nei, 30/12: "quero que todas as mensagens de erro que iam para o v3 vão para o v2"): bloco novo no card do exb (Jarvis) e em Central → Bots e serviços. Grava `INEMA_ERRO_BOT` (v2 ou v3) no `modelos.env`, lido a cada envio. Vale para o `avisa-v3.sh`, o `envia-v3-arquivo.sh`, os `enviar_bot_v3.mjs` e os alertas do próprio v3. Pergunta, aprovação, relatório e vídeo entregue continuam no v3; se o v2 não aceitar, a mensagem vai ao v3. Resposta com erro a um pedido feito no chat do v3 continua no chat.

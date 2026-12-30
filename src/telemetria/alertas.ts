@@ -12,7 +12,7 @@ export class Alertas {
     private readonly log: (m: string) => void,
     private readonly agora: () => number = () => Math.floor(Date.now() / 1000),
     private readonly cooldownSeg = 1800,
-    /** Erro e aviso pelo bot escolhido no painel; false = segue no v3 (config/bot-erro.ts). */
+    /** Alerta pelo bot escolhido no painel; false = segue no v3 (config/bot-erro.ts). */
     private readonly outroBot: (texto: string, volta: () => void) => boolean = () => false,
   ) {}
 
@@ -27,7 +27,7 @@ export class Alertas {
     const d = this.destino, texto = `${icone} ${a.texto}`;
     if (d) {
       const aqui = () => { this.bus.emit('mensagem.enviar', { canal: d.canal, chatId: d.chatId, texto }); };
-      if (a.nivel === 'info' || !this.outroBot(texto, aqui)) aqui();
+      if (!this.outroBot(texto, aqui)) aqui();
     }
     return true;
   }

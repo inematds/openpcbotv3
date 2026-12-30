@@ -149,23 +149,25 @@ describe('tradutor, motor padrão e 7 dias (08/12/2026)', () => {
     expect(readFileSync(arq, 'utf8')).toContain('INEMA_DECISAO_MOTOR=gemini\nINEMA_DECISAO_MODELO=gemini-decision-2\nINEMA_DECISAO_RESERVA=jev:latest\n');
   });
 
-  it('mensagens de erro: grava só INEMA_ERRO_BOT e recusa fora da lista (30/12/2026)', async () => {
+  it('destino das mensagens: grava só a chave do tipo e recusa fora da lista (30/12/2026)', async () => {
     const { mkdtempSync, mkdirSync, writeFileSync, readFileSync } = await import('node:fs');
     const { join } = await import('node:path');
-    const { lerBotErro } = await import('../config/bot-erro.js');
+    const { lerBotErro, destinosAtuais } = await import('../config/bot-erro.js');
     const home = mkdtempSync(join(tmpdir(), 'boterro-'));
     mkdirSync(join(home, '.config/inema'), { recursive: true });
     const arq = join(home, '.config/inema/modelos.env');
     writeFileSync(arq, 'INEMA_IMAGEM_MOTOR=codex\n');
     expect(lerBotErro(arq)).toBe('v3');
     const d = { ...deps([]), caminhos: caminhosPadrao(home, home) } as DepsPainel;
-    const pede = (bot: string) => trocarMotor(d, JSON.stringify({ acao: 'bot_erro', bot }));
-    expect((await pede('v2')).status).toBe(200);
-    expect(readFileSync(arq, 'utf8')).toBe('INEMA_IMAGEM_MOTOR=codex\nINEMA_ERRO_BOT=v2\n');
+    const pede = (tipo: string, bot: string) => trocarMotor(d, JSON.stringify({ acao: 'destino', tipo, bot }));
+    expect((await pede('AVISO', 'v2')).status).toBe(200);
+    expect((await pede('VIDEO', 'ytbot')).status).toBe(200);
+    expect(readFileSync(arq, 'utf8')).toBe('INEMA_IMAGEM_MOTOR=codex\nINEMA_ERRO_BOT=v2\nINEMA_ENTREGA_BOT=ytbot\n');
     expect(lerBotErro(arq)).toBe('v2');
-    for (const ruim of ['', 'v9', 'constructor', 'v2\nX=1']) expect((await pede(ruim)).status).toBe(400);
-    expect((await pede('v3')).status).toBe(200);
+    for (const [t, b] of [['AVISO', ''], ['AVISO', 'ytbot'], ['VIDEO', 'v9'], ['constructor', 'v2'], ['OUTRO', 'v2'], ['AVISO', 'v2\nX=1']]) expect((await pede(t, b)).status).toBe(400);
+    expect((await pede('AVISO', 'v3')).status).toBe(200);
     expect(lerBotErro(arq)).toBe('v3');
+    expect(destinosAtuais({ INEMA_ENTREGA_BOT: 'ytbot' }).map((x) => [x.id, x.atual, x.gravado])).toEqual([['AVISO', 'v3', false], ['VIDEO', 'ytbot', true]]);
   });
 
   it('imagem por skill: grava só a linha da skill, vazio volta ao padrão, recusa fora da lista (22/12/2026)', async () => {

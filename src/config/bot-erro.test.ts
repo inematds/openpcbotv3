@@ -16,14 +16,14 @@ describe('alertas do v3 no bot escolhido (30/12/2026)', () => {
     return { aqui, al: new Alertas(bus, { canal: 'telegram', chatId: '1' }, () => {}, () => 1000, 1800, outro) };
   };
 
-  it('erro e aviso saem pelo outro bot; info fica no v3', () => {
+  it('alerta não pede resposta: todos saem pelo outro bot', () => {
     const fora: string[] = [];
     const { aqui, al } = monta((t) => { fora.push(t); return true; });
     al.disparar({ nivel: 'erro', chave: 'a', texto: 'caiu' });
     al.disparar({ nivel: 'aviso', chave: 'b', texto: 'quase' });
     al.disparar({ nivel: 'info', chave: 'c', texto: 'oi' });
-    expect(fora).toEqual(['🔴 caiu', '🟡 quase']);
-    expect(aqui).toEqual(['ℹ️ oi']);
+    expect(fora).toEqual(['🔴 caiu', '🟡 quase', 'ℹ️ oi']);
+    expect(aqui).toEqual([]);
   });
 
   it('escolha v3 = manda pelo v3; envio que falha volta ao v3', async () => {

@@ -23,7 +23,7 @@ Fase 8 (corte) **não** começa sem ordem explícita. O v2 (`openpcbot`) continu
 - **Banco próprio** (`store/openpcbotv3.db`). O banco do v2 só é lido por snapshot (`src/cli/importar.ts`).
 - **Slack desligado** aqui (token do v2). **WhatsApp ligado pela Evolution (3.35.17)**, fase 1 só "eu comigo"; ver README §10. Nunca abrir contato/grupo sem o Nei pedir.
 - Restart: `bash scripts/instalar-servico.sh` (rebuild + `systemctl --user restart openpcbotv3`). Sem sudo.
-- **Mensagens de erro vão ao bot de `INEMA_ERRO_BOT`** (`modelos.env`; painel: exb, bloco Mensagens de erro). Alerta novo do v3 passa por `Alertas`; script passa pelo `avisa-v3.sh`. Nunca fixar o bot no código. (30/12/2026)
+- **Destino das mensagens** (Nei, 30/12/2026): v3 só com o que pede resposta, está escrito ou ele pediu; erro e aviso no bot de `INEMA_ERRO_BOT` (v2); vídeo pronto no de `INEMA_ENTREGA_BOT` (ytbot). Chaves no `modelos.env`, trocadas no painel (exb, bloco Destino das mensagens). Alerta novo do v3 passa por `Alertas`; script passa pelo `avisa-v3.sh`. Nunca fixar o bot no código.
 - Diagnóstico: `npm run doctor`; logs `journalctl --user -u openpcbotv3 -n 50 --no-pager -o cat`.
 
 ## Motores dos agentes (3.36.17)

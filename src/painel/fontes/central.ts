@@ -123,7 +123,7 @@ export async function montarCentral(d: DepsPainel, p: Painel) {
     padrao: { claude: { modelo: e.padrao_claude?.id ?? e.padrao_claude?.modelo ?? null, esforco: e.padrao_claude?.esforco ?? null }, codex: e.padrao_codex },
     niveis: e.niveis ?? [], modelos: { claude: e.modelos_claude ?? [], codex: e.modelos_codex ?? [] }, modelo_imagem: e.modelo_imagem,
     papeis: { traducao: e.traducao, critico: e.critico, revisor: e.revisor }, critico_reserva: v.INEMA_CRITICO_RESERVA ?? '',
-    bot_erro: e.bot_erro ?? null, recursos: e.recursos ?? [], usos_imagem: e.usos_imagem ?? { motores: [], usos: [] },
+    destinos: e.destinos ?? [], recursos: e.recursos ?? [], usos_imagem: e.usos_imagem ?? { motores: [], usos: [] },
     voz: { atual: [v.INEMA_VOZ_MOTOR, v.INEMA_VOZ_MODELO].filter(Boolean).join(':'), reserva: v.INEMA_VOZ_RESERVA ?? '', opcoes: VOZES }, som: v.INEMA_SOM_MOTOR ?? '',
     servicos: e.servicos ?? [],
     sistemas: ag.map((a) => ({ id: a.id, nome: a.nome, etapas: (a.etapas as J[]).map((x) => ({ etapa: x.etapa, motor: x.motor, modelo: x.modelo, esforco: x.esforco, nivel: x.nivel ?? null, esforco_proprio: !!x.esforco_proprio, ajuste: x.ajuste ?? null, motivo: x.motivo ?? null, contas_fixas: Object.fromEntries(Object.entries((x.contas_fixas ?? {}) as Record<string, string>).map(([m, c]) => [m, cxNome(c)])), contas_sem: ((x.contas_sem ?? []) as string[]).map(cxNome), q: q[`${pasta(a.arquivo)}/${x.etapa}`] ?? null })) })),
