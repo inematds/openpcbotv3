@@ -53,7 +53,7 @@ const NOMES: [string, string, (g: J, t: J) => [string | number, string, string]]
   ['producao', 'Produção', (g) => [g.hoje.length, 'rodadas hoje', `${pl(g.falhas.length, 'falha', 'falhas')} em 24 h, ${pl(g.presas.length, 'presa', 'presas')}`]],
   ['publicacao', 'Publicação', (g) => [g.hoje, 'vídeos hoje', Object.entries(g.hoje_por_canal ?? {}).map(([c, n]) => `${c}: ${n}`).join(', ')]],
   ['x3', 'x3', (g) => [g.fila ? g.fila.youtube : '–', g.fila ? 'vídeos na fila' : 'sem leitura da fila', `${g.fila ? `${g.fila.hoje} no YouTube hoje, ${g.fila.hoje_redes} enviados às redes. ${g.fila.travas?.length ? `${pl(g.fila.travas.length, 'destino travado', 'destinos travados')}. ` : ''}` : ''}${g.canais.filter((c: J) => c.youtube).length} com YouTube, ${g.canais.filter((c: J) => c.redes_ligadas).length} com redes`]],
-  ['metricool', 'Metricool', (g) => [g.marcas.length, 'marcas', `${pl(g.sem_marca.length, 'live sem marca', 'lives sem marca')}`]],
+  ['metricool', 'Metricool', (g) => [g.ligacoes ? g.ligacoes.total : '–', g.ligacoes ? (g.ligacoes.total === 1 ? 'ligação' : 'ligações') : 'sem leitura das ligações', `${g.ligacoes ? `${g.ligacoes.por_rede.map((r: J) => `${r.rede} ${r.n}`).join(', ')}. ` : ''}${pl(g.ligacoes?.marcas.length ?? g.marcas.length, 'marca', 'marcas')}, ${pl(g.sem_marca.length, 'live sem marca', 'lives sem marca')}`]],
   ['x4v', 'x4v (cortes)', (g) => [g.maquinas.reduce((a: number, m: J) => a + m.prontos, 0), 'cortes prontos', g.maquinas.map(fraseX4v).join('. ')]],
   ['x4', 'x4 (painel)', (g) => [g.no_ar ? 'no ar' : '–', 'na VPS6', 'O painel novo do x3, sobre a mesma fila']],
   ['radar', 'Radar Viral', (g) => [g.no_x3 ?? 0, 'na fila', `${pl(g.hoje ?? 0, 'publicado', 'publicados')} hoje`]],
@@ -139,7 +139,7 @@ export async function montarCentral(d: DepsPainel, p: Painel) {
     maquina: dados('maquina').memoria ? dados('maquina') : null, temperatura: dados('temperatura').limites ? dados('temperatura') : null, vagas: dados('vagas').classes ?? [], publicados: dados('publicacao').hoje ?? 0,
     quarentena: mo.reduce((a, m) => a + m.quarentena.length, 0), quar_sis: mo.filter((m) => m.quarentena.length).length, alertas: p.alertas.length, sis: sistemasCentral(p),
     limites: lerLimites(d),
-    x3: dados('x3').canais ?? [], x3fila: dados('x3').fila ?? null, marcas: dados('metricool').marcas ?? [], x4v: ((v4) => ({ ...v4, maquinas: (v4.maquinas ?? []).map((m: J) => ({ ...m, frase: fraseX4v(m as never) })) }))(dados('x4v')), x4: dados('x4'),
+    x3: dados('x3').canais ?? [], x3fila: dados('x3').fila ?? null, marcas: dados('metricool').marcas ?? [], ligacoes: dados('metricool').ligacoes ?? null, x4v: ((v4) => ({ ...v4, maquinas: (v4.maquinas ?? []).map((m: J) => ({ ...m, frase: fraseX4v(m as never) })) }))(dados('x4v')), x4: dados('x4'),
     rodando: await coletarRodando(d, p).catch(() => null),
   };
 }

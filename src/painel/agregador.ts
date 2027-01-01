@@ -22,6 +22,7 @@ import { coletarCardPendencias, coletarPendencias, coletarTerminais } from './fo
 import { coletarTemperatura } from './fontes/temperatura.js';
 import { coletarVagas } from './fontes/vagas.js';
 import { coletarRelatorios, coletarVigias, coletarZelador } from './fontes/rotinas.js';
+import { lerLigacoes } from './fontes/metricool-ligacoes.js';
 import { coletarX3 } from './fontes/x3.js';
 import { coletarX4, coletarX4v } from './fontes/cortes.js';
 import { coletarAgendados, coletarEngineBridge, coletarMotores } from './fontes/motores.js';
@@ -126,7 +127,7 @@ export async function montarPainel(d: DepsPainel): Promise<Painel> {
   if (d.enviarTelegram) {
     try { avisarNovos(alertas, d.caminhos.estadoTelegram, d.enviarTelegram, d.agora()); } catch { /* nunca derruba o painel */ }
   }
-  const metricool = { ...x3, dados: x3.dados ? { marcas: x3.dados.marcas, sem_marca: x3.dados.canais.filter((c) => !c.marca).map((c) => c.live) } : undefined };
+  const metricool = { ...x3, dados: x3.dados ? { ligacoes: lerLigacoes(d, x3.dados.marcas), marcas: x3.dados.marcas, sem_marca: x3.dados.canais.filter((c) => !c.marca).map((c) => c.live) } : undefined };
   // Um quadro por bot (Nei, 11/11): mesmos dados do grupo "bots", fatiados.
   const fatia = <T>(f: (b: NonNullable<typeof bots.dados>) => T) => ({ ...bots, dados: bots.dados ? f(bots.dados) : undefined });
   const v3 = fatia((b) => ({ servico: b.servicos.openpcbotv3 ?? 'desconhecido', bot: b.v3 }));
