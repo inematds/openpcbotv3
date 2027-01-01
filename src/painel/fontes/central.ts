@@ -55,7 +55,7 @@ const NOMES: [string, string, (g: J, t: J) => [string | number, string, string]]
   ['x3', 'x3', (g) => [g.canais.length, 'canais', `${g.canais.filter((c: J) => c.youtube).length} com YouTube, ${g.canais.filter((c: J) => c.redes_ligadas).length} com redes`]],
   ['metricool', 'Metricool', (g) => [g.marcas.length, 'marcas', `${pl(g.sem_marca.length, 'live sem marca', 'lives sem marca')}`]],
   ['x4v', 'x4v (cortes)', (g) => [g.maquinas.reduce((a: number, m: J) => a + m.prontos, 0), 'cortes prontos', g.maquinas.map(fraseX4v).join('. ')]],
-  ['x4', 'x4 (teste)', (g) => [g.no_ar ? 'no ar' : '–', 'porta 8240', 'O x3 melhorado, em teste ao lado do que está publicando']],
+  ['x4', 'x4 (painel)', (g) => [g.no_ar ? 'no ar' : '–', 'na VPS6', 'O painel novo do x3, sobre a mesma fila']],
   ['radar', 'Radar Viral', (g) => [g.no_x3 ?? 0, 'na fila', `${pl(g.hoje ?? 0, 'publicado', 'publicados')} hoje`]],
   ['tendencias', 'Tendências de rede', (g) => [g.videos, 'vídeos lidos', (g.assuntos ?? []).slice(0, 3).map((a: J) => a.assunto ?? a.nome ?? a.termo ?? '').filter(Boolean).join(', ')]],
   ['agendados', 'Agendados', (g) => [g.agendados.length, 'com IA', 'Cron e timers que chamam Claude ou Codex']],

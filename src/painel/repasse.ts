@@ -1,4 +1,5 @@
 // /x4v e /x4 dentro do ccc (Nei, 29/12/2026: "dentro do ccc.inema.pro/x4v, o mesmo para o ccc.inema.pro/x4").
+// /x3 entrou em 01/01/2027: x3 e x4 publicam e rodam na VPS6, e as portas 8090 e 8240 daqui são a ponte até lá.
 // Os dois painéis só escutam em 127.0.0.1 e não têm senha: quem chega aqui JÁ passou pelo login da 3143.
 // Destinos fixos (o pedido nunca escolhe endereço nem porta) e só a tela e /api/. O cookie do ccc não vai para eles,
 // e nada que eles mandem vira cookie aqui. Escrita exige a marca própria de cada painel; a origem é conferida por quem chama.
@@ -8,6 +9,7 @@ export interface Alvo { nome: string; porta: number; marca: string }
 export const ALVOS: Record<string, Alvo> = {
   x4v: { nome: 'x4v', porta: 8241, marca: 'x-cortes' },
   x4: { nome: 'x4', porta: 8240, marca: 'x-x3' },
+  x3: { nome: 'x3', porta: 8090, marca: 'x-x3' },
 };
 const CAMINHO = /^\/(?:api\/[\w/-]+)?$/;
 const CORPO_MAX = 65_536;
@@ -19,7 +21,7 @@ const CSP = "default-src 'self' 'unsafe-inline'; form-action 'self'; frame-ances
 
 /** O painel de destino e o caminho lá dentro; null se a rota não é destes painéis. */
 export function acharAlvo(p: string): { alvo: Alvo; resto: string } | null {
-  const m = /^\/(x4v|x4)(\/.*)?$/.exec(p);
+  const m = /^\/(x4v|x4|x3)(\/.*)?$/.exec(p);
   return m ? { alvo: ALVOS[m[1]!]!, resto: m[2] ?? '' } : null;
 }
 

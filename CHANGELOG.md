@@ -1,5 +1,9 @@
 # CHANGELOG — openpcbotv3
 
+## 3.62.67 · 01/01/2027
+
+- **x3 e x4 na VPS6** (Nei, 01/01: "atualize o link para o central e terminal e jarvis"): botão **Abrir o painel do x3** na Central e no Jarvis, em `/x3/` do próprio ccc, com o mesmo login; os textos do x4 deixam de dizer "em teste". As portas 8090 e 8240 deste computador são a ponte até a VPS6 (`~/projetos/publicador-vps6`).
+
 ## 3.62.66 · 30/12/2026
 
 - **Destino das mensagens** (Nei, 30/12: "só devem ir para o v3 algo que tem de ter minha resposta, ou que foi específico em algum lugar, ou eu pedi"; "os vídeos prontos vão para o ytbot"): o bloco Mensagens de erro virou duas escolhas, no card do exb e em Central → Bots e serviços. Erros e avisos (`INEMA_ERRO_BOT`, hoje v2) levam também relatório e novidade; Vídeos prontos (`INEMA_ENTREGA_BOT`, hoje ytbot). Pergunta, aprovação e vídeo que espera o sim ficam no v3. Bot que não aceita → a mensagem vai ao v3.

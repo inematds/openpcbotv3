@@ -1,7 +1,7 @@
 // Servidor do painel em porta PRÓPRIA (PAINEL_PORT, padrão 3143), separado da
 // 3142 — a 3142 tem o POST /mensagem (agente com permissão total) e NUNCA sai
 // do loopback. Aqui só existem: /login, /logout, /, /painel e /jarvis, /bombando/ (youtube-bombando), /api/painel*,
-// /x4v/ e /x4/ (repasse aos painéis locais, sempre com login),
+// /x4v/, /x4/ e /x3/ (repasse aos painéis locais, sempre com login),
 // POST /api/vagas. Qualquer outra rota → 404.
 // Autenticação: sessão por senha (cookie HttpOnly, 365 dias deslizante: o aparelho
 // fica lembrado) ou JWT do Cloudflare Access.

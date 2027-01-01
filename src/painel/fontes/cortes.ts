@@ -1,4 +1,4 @@
-// Cards x4v (máquina de cortes) e x4 (publicador em teste), Nei, 29/12/2026. Só leitura: um GET em cada painel local.
+// Cards x4v (máquina de cortes) e x4 (painel novo do x3, na VPS6), Nei, 29/12/2026. Só leitura: um GET em cada painel, pelas portas daqui.
 // Os dois só atendem neste computador; o botão abre /x4v/ e /x4/ do próprio ccc, com o login dele (repasse.ts).
 // Liberar a máquina é clique do dono no painel dela: daqui não sai nenhum POST.
 import type { DepsPainel } from '../tipos.js';

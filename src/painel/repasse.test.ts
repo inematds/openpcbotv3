@@ -103,6 +103,8 @@ describe('repasse /x4v e /x4', () => {
   it('só a tela e /api/: o resto não chega lá', async () => {
     for (const p of ['/x4v/segredo', '/x4v/api/%2e%2e%2fx', '/x4v/http://outro.example/', '/x4v//outro.example/api/x', '/x4vv/', '/x5/']) expect((await pede(p)).status, p).toBe(404);
     expect(vistos).toEqual([]);
+    expect(acharAlvo('/x3/')).toMatchObject({ alvo: { nome: 'x3', porta: 8090, marca: 'x-x3' }, resto: '/' });
+    expect(acharAlvo('/x3x')).toBeNull();
     expect(acharAlvo('/x4')).toMatchObject({ alvo: { nome: 'x4' }, resto: '' });
     expect(ajustarPagina('"/apis/" "/api/x"', 'x4')).toBe('"/apis/" "/x4/api/x"');
     expect(ajustarPagina('<a href="/">a</a><a href=\'/\'>b</a><a href="/x">c</a>', 'x4')).toBe('<a href="/x4/">a</a><a href=\'/x4/\'>b</a><a href="/x">c</a>');
