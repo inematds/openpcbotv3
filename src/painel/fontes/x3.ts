@@ -9,6 +9,7 @@ import yaml from 'js-yaml';
 
 import type { DepsPainel } from '../tipos.js';
 import { lerTexto } from '../util.js';
+import { lerFilaX3 } from './x3-fila.js';
 
 const REDES = ['tiktok', 'instagram', 'facebook'] as const;
 type Rede = (typeof REDES)[number];
@@ -41,7 +42,9 @@ export function coletarX3(d: DepsPainel) {
       if (c) canais.push(c); else ausentes.push(arq);
     } catch { ausentes.push(arq); }  // ficha quebrada ou com tipo errado não leva as outras junto
   }
-  return { dados: { canais, marcas: porMarca(canais) }, ausentes };
+  const fila = lerFilaX3(d);
+  if (!fila) ausentes.push('fila do x3');
+  return { dados: { canais, marcas: porMarca(canais), fila }, ausentes };
 }
 
 function chavesDoPainel(arquivo: string): Map<string, boolean> | null {

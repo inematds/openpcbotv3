@@ -1,7 +1,8 @@
-// Publicação: histórico do yt-pubx (só o fim do JSONL) e filas de publicação
+// Publicação: histórico do yt-pubx (só o fim do JSONL) mais o que o x3 pôs no YouTube, e filas de publicação
 // (espanhol, cidades, r7ex). Registros antigos sem todos os campos são aceitos.
 import type { DepsPainel } from '../tipos.js';
 import { coletarFilas } from './filas.js';
+import { uploadsX3 } from './x3-fila.js';
 import { corta, inicioDoDia, lerFim, lerJson, linhasJson, paraEpoch } from '../util.js';
 
 const ID_YT = /^[\w-]{11}$/;
@@ -58,8 +59,11 @@ export function coletarPublicacao(d: DepsPainel) {
   const texto = lerFim(d.caminhos.ytHistorico, 384 * 1024);
   let hoje: Upload[] = [], semana: Record<string, number> = {}, ultimos: Upload[] = [];
   if (texto === null) ausentes.push('historico do yt-pubx');
-  else {
-    const todos = lerHistorico(texto);
+  const doX3 = uploadsX3(d, agora - 7 * 86400);
+  if (doX3 === null) ausentes.push('banco do x3');
+  if (texto !== null || doX3 !== null) {
+    const direto = lerHistorico(texto ?? ''), ja = new Set(direto.map((u) => u.video_id).filter(Boolean));
+    const todos = [...direto, ...(doX3 ?? []).filter((u) => !u.video_id || !ja.has(u.video_id))].sort((a, b) => b.quando - a.quando);
     const ini = inicioDoDia(agora);
     hoje = todos.filter((u) => u.quando >= ini);
     for (const u of todos.filter((x) => agora - x.quando < 7 * 86400)) semana[u.canal] = (semana[u.canal] ?? 0) + 1;

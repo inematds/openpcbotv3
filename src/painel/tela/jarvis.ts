@@ -326,7 +326,7 @@ var EXPLICA={
   maquina:'A saúde do computador (spark-922b): quanta memória sobra, quanto do disco está cheio, a carga dos processadores e quantas vezes a placa de vídeo falhou ao pedir memória (a GPU usa a mesma RAM do sistema). Se a GPU fica sem memória, render e voz local falham.',
   bots:'Os robôs de atendimento: o v3 (este bot, que recebe seus pedidos no Telegram) e o inemaccbot (que executa vídeos e fluxos). Mostra o que está rodando, o que está na fila e o que falhou nas últimas 24 h.',
   producao:'As rodadas automáticas de vídeo (finviral, saudeviral, clima…): quantas rodaram hoje, se alguma travou ("presa") ou falhou, as esperas longas (HeyGen) e a agenda dos próximos timers.',
-  publicacao:'O que foi publicado no YouTube: quantos vídeos hoje, quantos por canal na semana e os últimos, com link.',
+  publicacao:'O que foi publicado no YouTube, pelo x3 (na VPS6) e pelo envio direto: quantos vídeos hoje, quantos por canal na semana e os últimos, com link.',
   creditos:'Quanto já foi usado do limite da semana e da janela de 5 horas da assinatura: Claude (e o do Fable) e Codex, e quando zera. Os avisos de login estão em Outras APIs.',
   sites:'Os sites do ecossistema (inema.club, inema.pro…): se responderam e em quanto tempo. É checado a cada 5 min enquanto o painel está aberto.',
   vagas:'As vagas da máquina: quantos trabalhos pesados podem rodar ao mesmo tempo em cada classe (GPU, render, estúdio, Claude, Codex), quem está ocupando e quem espera. Mudar: "vagas <classe> <n>" no terminal.',

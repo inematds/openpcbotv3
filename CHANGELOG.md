@@ -1,5 +1,9 @@
 # CHANGELOG — openpcbotv3
 
+## 3.62.68 · 01/01/2027
+
+- **Publicações do x3 no Jarvis e na Central** (Nei, 01/01: "o status das publicações está atualizado no jarvis e no central"; "também o que temos de fila no dgx"): os números de vídeos do dia, da semana e os últimos publicados liam só o histórico do envio direto e nunca contaram o x3; agora somam os dois. Os cards x3 e x4 mostram o que saiu hoje, a fila pronta na VPS6, o que ainda está no DGX (esperando, a caminho, no HD), os canais travados pelo alerta de poucas views e uma linha por live. Tudo vem da cópia do banco que a ponte traz a cada 2 min, com a hora da leitura na tela; sem contato há mais de 10 min, o quadro avisa (`src/painel/fontes/x3-fila.ts`).
+
 ## 3.62.67 · 01/01/2027
 
 - **x3 e x4 na VPS6** (Nei, 01/01: "atualize o link para o central e terminal e jarvis"): botão **Abrir o painel do x3** na Central e no Jarvis, em `/x3/` do próprio ccc, com o mesmo login; os textos do x4 deixam de dizer "em teste". As portas 8090 e 8240 deste computador são a ponte até a VPS6 (`~/projetos/publicador-vps6`).

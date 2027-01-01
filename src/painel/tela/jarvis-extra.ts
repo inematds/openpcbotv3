@@ -24,7 +24,15 @@ var FRASE_EXTRA={
 NOMES.x3='x3';NOMES.metricool='Metricool';GLIFO.x3='▤';GLIFO.metricool='▥';
 EXPLICA.x3='Publica a partir da VPS6. Cada live do x3 com o canal no YouTube, a marca do Metricool e o que está ligado. Vem das fichas e das chaves do yt-pub-x3.';
 EXPLICA.metricool='Cada marca do Metricool com as lives que publicam por ela e as contas. Vem das fichas e das chaves do yt-pub-x3; o Metricool não é consultado.';
-FRASE_EXTRA.x3=function(d){var c=d.canais||[];return c.length+' canais · '+c.filter(function(x){return x.youtube}).length+' com YouTube · '+c.filter(function(x){return x.redes_ligadas}).length+' com redes · '+c.filter(function(x){return x.marca&&!x.redes_ligadas}).length+' com redes desligadas'};
+// Fila e publicações do x3 (Nei, 01/01/2027): cópia do banco da VPS6, com a hora da leitura sempre à vista.
+function x3Hora(f){return f.lido_em?(f.fresca?'atualizado '+dia(f.lido_em):'SEM CONTATO com a VPS6 desde '+dia(f.lido_em)):'sem hora da leitura'}
+function x3Resumo(f){return f?f.hoje+' no YouTube hoje · '+f.hoje_redes+' enviados às redes · '+f.youtube+' na fila'+((f.travas||[]).length?' · '+plural(f.travas.length,'destino travado','destinos travados'):'')+(f.fresca?'':' · '+x3Hora(f)):'sem leitura da fila'}
+function x3Fila(f){if(!f)return'<p class="dica">Sem leitura da fila do x3.</p>';return bloco('Publicado hoje',lnt('YouTube',n(f.hoje,0))+lnt('enviados às redes',n(f.hoje_redes,0))+lnt('leitura da VPS6',x3Hora(f),f.fresca?'':'erro'))
+  +bloco('Fila na VPS6',lnt('YouTube',n(f.youtube,0))+lnt('redes',n(f.redes,0))+lnt('para conferir ou com erro',n(f.conferir,0),f.conferir?'aviso':''))
+  +bloco('Travados: têm fila, mas não publicam',f.travas?f.travas.map(function(t){return lnt(t.live+' · '+(t.destino==='redes'?'redes':'YouTube')+' · '+t.na_fila+' na fila',t.motivo+(t.desde?' · desde '+dia(t.desde):'')+(t.volta?' · volta '+dia(t.volta):''),'aviso')}).join('')||lnt('travas','nenhuma'):lnt('travas','sem leitura','aviso'))
+  +bloco('Ainda no DGX',lnt('esperando a VPS6 responder',f.espera==null?'sem leitura':n(f.espera,0),f.espera?'aviso':'')+lnt('a caminho da VPS6',n(f.a_caminho,0))+lnt('no HD, pausados',n(f.no_hd,0))+lnt('pausados por outro motivo',n(f.guardados,0)))}
+function x3Lives(f){return f?x3Tab(['Live','YouTube hoje','Redes hoje','Fila YouTube','Fila redes','No DGX','Conferir'],f.lives.map(function(l){return[esc(l.live),l.hoje,l.hoje_redes,l.youtube,l.redes,l.no_dgx,l.conferir]}),1):''}
+FRASE_EXTRA.x3=function(d){var c=d.canais||[];return x3Resumo(d.fila)+' · '+c.length+' canais · '+c.filter(function(x){return x.youtube}).length+' com YouTube · '+c.filter(function(x){return x.redes_ligadas}).length+' com redes · '+c.filter(function(x){return x.marca&&!x.redes_ligadas}).length+' com redes desligadas'};
 FRASE_EXTRA.metricool=function(d){return plural((d.marcas||[]).length,'marca','marcas')+' · '+plural((d.sem_marca||[]).length,'live sem marca','lives sem marca')};
 // x4v (máquina de cortes) e x4 (Nei, 29/12/2026): os botões abrem /x4v/, /x4/ e /x3/ do próprio ccc. Desde 01/01/2027 x3 e x4 rodam na VPS6.
 NOMES.x4v='x4v (cortes)';NOMES.x4='x4 (painel)';GLIFO.x4v='✂';GLIFO.x4='▦';
@@ -33,7 +41,7 @@ EXPLICA.x4='O painel novo do x3, na VPS6, sobre a mesma fila: os botões valem. 
 function estadoX4(nome,d){if(nome==='x4')return d.no_ar?'ok':'semdados';var m=d.maquinas||[];return!m.length?'semdados':m.some(function(x){return!x.liberada})?'aviso':'ok'}
 function x4vFrase(m){return m.liberada?'trabalhando desde '+m.liberada.slice(0,16):'parada até você clicar em Liberar · '+(m.x3_corta?'o x3 corta o '+m.canal:'ninguém corta o '+m.canal+' agora')}
 FRASE_EXTRA.x4v=function(d){var m=d.maquinas||[];return m.length?m.map(function(x){return x.prontos+' cortes prontos · '+x4vFrase(x)}).join(' · '):'o painel não respondeu'};
-FRASE_EXTRA.x4=function(d){return d.no_ar?'no ar, na VPS6':'o painel não respondeu'};
+FRASE_EXTRA.x4=function(d){var x=dg('x3');return(d.no_ar?'no ar, na VPS6':'o painel não respondeu')+' · mesma fila do x3: '+x3Resumo(x&&x.fila)};
 function x4Abre(d,t){return'<p><a class="selo" href="'+esc(d.link)+'" target="_blank" rel="noopener">'+t+'</a></p>'}
 Object.keys(FRASE_EXTRA).forEach(function(k){FRASE[k]=FRASE_EXTRA[k]});
 var numeroBase=numero;
@@ -44,18 +52,18 @@ numero=function(nome){var d=dg(nome);if(!d||!FRASE_EXTRA[nome])return numeroBase
   if(nome==='enginebridge'){var t=0;(d.execucoes_24h||[]).forEach(function(x){t+=x.ok+x.erro});return[String(t),'execuções 24 h']}
   if(nome==='pendencias')return[String(d.abertas||0),'pendências abertas'];
   if(nome==='agendados'){var a=d.agendados||[];return[String(a.filter(function(x){return x.motor==='claude'}).length)+'/'+a.length,'no Claude']}
-  if(nome==='x3')return[String((d.canais||[]).length),'canais'];
+  if(nome==='x3')return d.fila?[String(d.fila.youtube),'vídeos na fila']:['–','sem leitura da fila'];
   if(nome==='metricool')return[String((d.marcas||[]).length),'marcas'];
   if(nome==='x4v')return(d.maquinas||[]).length?[String(d.maquinas.reduce(function(a,m){return a+m.prontos},0)),'cortes prontos']:['–','sem leitura'];
   if(nome==='x4')return d.no_ar?['no ar','na VPS6']:['–','sem leitura'];
   return[String((d.motores||[]).filter(function(x){return x.quarentena.length}).length),'em quarentena']};
 function dia(t){return t?new Date(t*1000).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'–'}
 function x3Conta(v,on){return v?(on?'✅ ':'⛔ ')+esc(v):'—'}
-function x3Tab(cab,linhas){return'<div class="ebw"><table class="ebt"><thead><tr>'+cab.map(function(c){return'<th>'+c+'</th>'}).join('')+'</tr></thead><tbody>'+linhas.map(function(l){return'<tr>'+l.map(function(v){return'<td style="white-space:normal">'+v+'</td>'}).join('')+'</tr>'}).join('')+'</tbody></table></div><p class="dica">✅ ligado · ⛔ desligado · — não tem</p>'}
-DET.x3=function(d){return x4Abre({link:'/x3/'},'Abrir o painel do x3')+'<p><a href="/central#x3">Abrir na Central</a></p>'+x3Tab(['Live','Canal','Marca','YouTube','TikTok','Instagram','Facebook'],(d.canais||[]).map(function(c){return[esc(c.live),esc(c.canal),esc(c.marca||'—'),c.youtube?'✅':'⛔',x3Conta(c.tiktok,c.redes_ligadas),x3Conta(c.instagram,c.redes_ligadas),x3Conta(c.facebook,c.redes_ligadas)]}))};
+function x3Tab(cab,linhas,semLegenda){return'<div class="ebw"><table class="ebt"><thead><tr>'+cab.map(function(c){return'<th>'+c+'</th>'}).join('')+'</tr></thead><tbody>'+linhas.map(function(l){return'<tr>'+l.map(function(v){return'<td style="white-space:normal">'+v+'</td>'}).join('')+'</tr>'}).join('')+'</tbody></table></div>'+(semLegenda?'':'<p class="dica">✅ ligado · ⛔ desligado · — não tem</p>')}
+DET.x3=function(d){return x4Abre({link:'/x3/'},'Abrir o painel do x3')+'<p><a href="/central#x3">Abrir na Central</a></p>'+x3Fila(d.fila)+'<h4>Por live</h4>'+x3Lives(d.fila)+'<h4>Canais e contas</h4>'+x3Tab(['Live','Canal','Marca','YouTube','TikTok','Instagram','Facebook'],(d.canais||[]).map(function(c){return[esc(c.live),esc(c.canal),esc(c.marca||'—'),c.youtube?'✅':'⛔',x3Conta(c.tiktok,c.redes_ligadas),x3Conta(c.instagram,c.redes_ligadas),x3Conta(c.facebook,c.redes_ligadas)]}))};
 DET.metricool=function(d){return'<p><a href="/central#metricool">Abrir na Central</a></p>'+x3Tab(['Marca','Lives','TikTok','Instagram','Facebook'],(d.marcas||[]).map(function(m){var cs=function(l){return l.map(function(c){return x3Conta(c.nome,c.ligada)}).join('<br>')||'—'};return['<b>'+esc(m.marca)+'</b>',m.lives.map(function(l){return(l.ligadas?'✅ ':'⛔ ')+esc(l.live)}).join('<br>'),cs(m.tiktok),cs(m.instagram),cs(m.facebook)]}))+((d.sem_marca||[]).length?'<p class="dica">Sem marca: '+esc(d.sem_marca.join(', '))+'</p>':'')};
 DET.x4v=function(d){return x4Abre(d,'Abrir o painel da x4v')+((d.maquinas||[]).map(function(m){return bloco(esc(m.nome),lnt('situação',x4vFrase(m),m.liberada?'':'aviso')+lnt('lives cortadas',n(m.lives_cortadas,0))+lnt('cortes feitos',n(m.feitos,0))+lnt('prontos',n(m.prontos,0))+lnt('enviados ao x3',n(m.entregues,0))+lnt('publicados',m.publicados==null?'sem leitura':n(m.publicados,0))+(m.x3?lnt('cortes antigos do x3',n(m.x3.publicados,0)+' publicados · '+n(m.x3.na_fila,0)+' na fila'):''))}).join('')||'<p>O painel da x4v não respondeu.</p>')};
-DET.x4=function(d){return x4Abre(d,'Abrir o painel do x4')+bloco('x4',lnt('situação',d.no_ar?'no ar, na VPS6':'o painel não respondeu',d.no_ar?'':'aviso')+lnt('quem publica hoje','o x3, também na VPS6'))};
+DET.x4=function(d){return x4Abre(d,'Abrir o painel do x4')+bloco('x4',lnt('situação',d.no_ar?'no ar, na VPS6':'o painel não respondeu',d.no_ar?'':'aviso')+lnt('quem publica hoje',dg('x3')&&dg('x3').fila&&dg('x3').fila.publica==='x4'?'o x4':'o x3, também na VPS6'))+'<p class="dica">A fila é a mesma do x3:</p>'+x3Fila(dg('x3')&&dg('x3').fila)};
 DET.relatorios=function(d){return bloco('Hoje ('+(d.hoje||'').split('-').reverse().join('/')+')',(d.relatorios||[]).map(function(r){return lnt(r.rotulo+' · '+r.hora,(r.chegou?'chegou · ':r.rodando?'gerando agora · ':r.falhou?'FALHOU · ':'não chegou · ')+r.resumo,r.falhou?'erro':r.chegou?'':'aviso')}).join(''))
   +bloco('Onde ler',(d.relatorios||[]).map(function(r){return lnt(r.rotulo,r.onde)}).join(''))
   +bloco('Rotinas',(d.relatorios||[]).map(function(r){return lnt(r.nome,'última '+dia(r.ultima)+' · próxima '+dia(r.proxima))}).join(''))};
