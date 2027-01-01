@@ -76,11 +76,16 @@ const NOMES: [string, string, (g: J, t: J) => [string | number, string, string]]
   ['vigias', 'Vigias', (g) => { const r = g.vigias.filter((v: J) => !(v.ok && v.ligado)); return [`${g.vigias.length - r.length}/${g.vigias.length}`, 'vigias ok', r.map((v: J) => v.nome).join(', ')]; }],
   ['portal', 'Portal', (g) => [g.visitas_24h?.visitas ?? 0, 'visitas em 24 h', `${g.visitas_7d?.visitas ?? 0} em 7 dias`]],
   ['inemapro', 'INEMA.PRO', (g) => [g.acessos_7d?.pessoas ?? 0, 'pessoas em 7 dias', pl(g.pedidos_abertos ?? 0, 'pedido aberto', 'pedidos abertos')]],
-  ['pay', 'Pay e bancos', (g, t) => { const a = t.alertas.filter((x: J) => x.grupo === 'pay'); return [a.length, a.length === 1 ? 'aviso' : 'avisos', a.map((x: J) => x.texto).join('. ')]; }],
+  ['pay', 'Pay e bancos', (g, t) => { const a = t.alertas.filter((x: J) => x.grupo === 'pay'); return [a.length, a.length === 1 ? 'aviso' : 'avisos', a.length ? a.map((x: J) => x.texto).join('. ') : payResumo(g.robos)]; }],
   ['relatorios', 'Relatórios da manhã', (g) => { const f = g.relatorios.filter((r: J) => !r.chegou); return [`${g.relatorios.length - f.length}/${g.relatorios.length}`, 'chegaram hoje', f.length ? `Falta: ${f.map((r: J) => r.rotulo).join(', ')}` : '']; }],
   ['zelador', 'Zelador', (g) => [g.pendentes, 'sem decisão', `${g.decididos} de ${g.total} decididas nesta semana`]],
   ['pendencias', 'Pendências', (g) => [g.abertas, 'abertas', `${g.novas_7d} novas em 7 dias`]],
 ];
+
+/** Uma frase por robô de pagamento; sem número lido, diz "sem leitura" (Nei, 01/01/2027: aviso de renovação no Jarvis e na Central). */
+function payResumo(robos: J[] = []): string {
+  return robos.map((r) => `${r.nome}: ${r.pix_7d == null ? 'sem leitura' : `${r.pix_7d} ${r.rotulo} em 7 dias`}`).join('. ');
+}
 
 export function sistemasCentral(p: Painel): SisCentral[] {
   const gr = p.grupos as unknown as Record<string, { ok: boolean; erro?: string; dados: J | null }>, al = p.alertas as unknown as J[];
@@ -139,7 +144,7 @@ export async function montarCentral(d: DepsPainel, p: Painel) {
     maquina: dados('maquina').memoria ? dados('maquina') : null, temperatura: dados('temperatura').limites ? dados('temperatura') : null, vagas: dados('vagas').classes ?? [], publicados: dados('publicacao').hoje ?? 0,
     quarentena: mo.reduce((a, m) => a + m.quarentena.length, 0), quar_sis: mo.filter((m) => m.quarentena.length).length, alertas: p.alertas.length, sis: sistemasCentral(p),
     limites: lerLimites(d),
-    x3: dados('x3').canais ?? [], x3fila: dados('x3').fila ?? null, marcas: dados('metricool').marcas ?? [], ligacoes: dados('metricool').ligacoes ?? null, x4v: ((v4) => ({ ...v4, maquinas: (v4.maquinas ?? []).map((m: J) => ({ ...m, frase: fraseX4v(m as never) })) }))(dados('x4v')), x4: dados('x4'),
+    x3: dados('x3').canais ?? [], x3fila: dados('x3').fila ?? null, pay: dados('pay').robos ?? [], marcas: dados('metricool').marcas ?? [], ligacoes: dados('metricool').ligacoes ?? null, x4v: ((v4) => ({ ...v4, maquinas: (v4.maquinas ?? []).map((m: J) => ({ ...m, frase: fraseX4v(m as never) })) }))(dados('x4v')), x4: dados('x4'),
     rodando: await coletarRodando(d, p).catch(() => null),
   };
 }

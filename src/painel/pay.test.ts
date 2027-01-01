@@ -21,6 +21,13 @@ describe('Pay e bancos (pay-monitor)', () => {
     expect(it0.nivel).toBe('erro');
     expect(it0.grupo).toBe('pay');
   });
+  it('aviso de renovação: fila e estado do envio chegam ao painel; falha vira alerta', () => {
+    const r = { ...robo('erro', '2 falhas seguidas'), nome: 'Aviso de renovação', rotulo: 'avisos enviados', extra: [['envio a membros', 'TRAVADO (só conta, não envia)'], ['na fila para avisar', '37']] };
+    const p = normalizarPay({ atualizado: AGORA - 60, robos: [r] }, AGORA);
+    expect(p.robos[0].rotulo).toBe('avisos enviados');
+    expect(p.robos[0].extra[1]).toEqual(['na fila para avisar', '37']);
+    expect(alertasPay(p)[0].chave).toBe('pay:Aviso de renovação:erro');
+  });
   it('arquivo velho (> 30 min) = monitor parado (erro); estado desconhecido vira erro', () => {
     const p = normalizarPay({ atualizado: AGORA - 3600, robos: [robo('xyz')] }, AGORA);
     expect(p.parado).toBe(true);

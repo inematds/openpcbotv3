@@ -87,7 +87,7 @@ G.pay={tile:function(d,g){if(g.ausentes&&g.ausentes.length)return{frase:'<p clas
     +(r.token_vence?linhaTx('token do Gmail vence',quando(r.token_vence),'mut'):'')}).join('');
   return{frase:fr,corpo:c+linhaTx('<span class="fraco">atualizado</span>',quando(d.atualizado),'mut')}},
  detalhe:function(d){var rs=d.robos||[];
-  return sec('Pay e bancos','<p class="fraco">Robôs e contas de pagamento vigiados a cada 10 min pelo pay-monitor (~/projetos/wifi/pay-monitor): PIX Nubank por SSH na VPS1 e Asaas pela API, ambos só leitura. Falha = aviso 🟥 no v3 e item em Esperando você.</p>'+(d.parado?'<p class="s-erro">O pay-monitor não atualiza há mais de 30 min.</p>':''),1)
+  return sec('Pay e bancos','<p class="fraco">Robôs e contas de pagamento vigiados a cada 10 min pelo pay-monitor (~/projetos/wifi/pay-monitor): PIX Nubank e Aviso de renovação por SSH na VPS1 e Asaas pela API, só leitura. Falha = aviso 🟥 no v3 e item em Esperando você.</p>'+(d.parado?'<p class="s-erro">O pay-monitor não atualiza há mais de 30 min.</p>':''),1)
   +rs.map(function(r){var e=PAYE[r.estado]||PAYE.erro;return sec(esc(r.nome)+' · '+esc(r.onde),tabela(['',''],[
     ['Estado','<span class="'+e[0]+'">'+e[1]+'</span>'+(r.motivo?' — '+esc(r.motivo):'')],
     ['Última leitura',quando(r.ultima_execucao)]]

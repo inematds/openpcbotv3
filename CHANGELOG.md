@@ -1,5 +1,9 @@
 # CHANGELOG — openpcbotv3
 
+## 3.62.70 · 01/01/2027
+
+- **Aviso de renovação no Jarvis e na Central** (Nei, 01/01: "quero ter monitoramento disso no jarvis e no central"): a rotina que avisa quem vai vencer ou venceu (VPS1, `cobranca-vip.timer`) entra em Pay e bancos pelo pay-monitor: avisos em 24 h e 7 dias, fila, quem ficou com a Tiza, bot bloqueado, quantos renovaram e se o envio está ligado ou travado. O card da Central ganha o detalhe de cada robô; no Jarvis a linha "PIX 7 dias" passa a usar o nome do que cada robô conta.
+
 ## 3.62.69 · 01/01/2027
 
 - **Ligações do Metricool no Jarvis e na Central** (Nei, 01/01: "no jarvis e no central coloque o número de ligações do metricool também"): o card Metricool passa a mostrar quantas redes estão ligadas, com o total por rede e por marca, o que o x3 não usa e o que ele espera e não está ligado. O número vem do próprio Metricool, da coleta diária das 06:30 do `verdade-das-redes` (`dados/metricool/marcas.json`), com a data da leitura; sem o arquivo, diz "sem leitura".
